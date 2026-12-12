@@ -1,0 +1,70 @@
+import type { CallSession } from '../../../types'
+import { Avatar, Card, Divider, Heading, Pill } from '../../atoms'
+import { DataItem } from '../../molecules'
+
+export function Customer360Card({ call }: { call: CallSession }) {
+  const { caller } = call
+  const p = caller.profile
+  const guest = caller.mode === 'GUEST'
+  return (
+    <Card className="gap-5 pt-5" labelledBy="c360-title">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Heading id="c360-title" size="lg">Customer 360</Heading>
+        {guest ? (
+          <Pill tone="teal" size="md">
+            Tamu terverifikasi · Core Banking
+          </Pill>
+        ) : (
+          <Pill tone="teal" size="md">
+            Terhubung otomatis · JWT wondr
+          </Pill>
+        )}
+      </div>
+
+      <div className="flex items-center gap-4">
+        <Avatar initials={caller.initials} size="lg" />
+        <div className="min-w-0">
+          <p className="truncate text-xl leading-6.5 font-bold">{caller.name}</p>
+          <div className="mt-1 flex flex-wrap items-center gap-2">
+            <span className="text-[13px] leading-4.5 text-ink-soft">
+              {guest ? `Tamu · callback ${caller.maskedPhone}` : `${caller.maskedCif} · Nasabah sejak ${p?.since}`}
+            </span>
+            {p && <Pill tone="limeStrong">{p.tier}</Pill>}
+          </div>
+        </div>
+      </div>
+
+      <Divider />
+      {p ? (
+        <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3">
+          <DataItem label="No. HP" value={caller.maskedPhone} />
+          <DataItem label="Email" value={p.maskedEmail} />
+          <DataItem label="Kanal" value={p.channel} />
+          <DataItem label="Status KYC" value={p.kyc} />
+          <DataItem label="Kota" value={p.city} />
+          <DataItem label="Panggilan 30 hari" value={p.calls30d} />
+        </dl>
+      ) : (
+        <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3">
+          <DataItem label="Nomor callback" value={caller.maskedPhone} />
+          <DataItem label="Verifikasi" value={`Berhasil · percobaan ${call.attempts.length}`} />
+          <DataItem label="Sesi" value="Token tamu 15 menit" />
+        </dl>
+      )}
+
+      {p && (
+        <>
+          <Divider />
+          <div>
+            <p className="text-[13px] leading-4.5 font-bold">Riwayat terakhir</p>
+            <ul className="mt-1.5 flex flex-wrap gap-x-10 gap-y-1 text-[13px] leading-4.5 text-ink-soft">
+              {p.recent.map((r) => (
+                <li key={r}>{r}</li>
+              ))}
+            </ul>
+          </div>
+        </>
+      )}
+    </Card>
+  )
+}

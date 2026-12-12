@@ -1,0 +1,72 @@
+import { formatClock } from '../../../lib/time'
+import type { CallSession } from '../../../types'
+import { Button, MicMuteIcon, Pill, RestartIcon } from '../../atoms'
+
+// Design: "Panggilan Aktif" card of "Agent – Panggilan Aktif".
+
+export function ActiveCallCard({
+  call,
+  durationSeconds,
+  onToggleMute,
+  onToggleHold,
+  onEnd,
+}: {
+  call: CallSession
+  durationSeconds: number
+  onToggleMute: () => void
+  onToggleHold: () => void
+  onEnd: () => void
+}) {
+  const { caller } = call
+  const guest = caller.mode === 'GUEST'
+  return (
+    <section
+      aria-labelledby="active-call-name"
+      className="relative isolate flex flex-col overflow-hidden rounded-3xl bg-orange p-6 shadow-card"
+    >
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
+        <div className="absolute -top-27.5 -right-12.5 size-62.5 rounded-full bg-[#fea86b]" />
+        <div className="absolute -top-37.5 -right-47.5 size-62.5 rounded-full bg-orange" />
+      </div>
+
+      <div className="flex items-center gap-2">
+        <span className="inline-flex h-6 items-center gap-1.5 rounded-full bg-white px-2.5 text-[11px] leading-3.75 font-bold">
+          <span aria-hidden="true" className={`size-2 rounded-full bg-[#e5484d] ${call.onHold ? '' : 'animate-pulse'}`} />
+          {call.onHold ? 'DITAHAN' : 'LIVE'}
+        </span>
+        <span className="text-[13px] leading-5 font-medium">{call.onHold ? 'Panggilan ditahan' : 'Panggilan aktif'}</span>
+      </div>
+
+      <p className="mt-3 text-5xl leading-14.5 font-bold tabular-nums" role="timer" aria-label="Durasi panggilan">
+        {formatClock(durationSeconds)}
+      </p>
+      <h2 id="active-call-name" className="text-xl leading-6.5 font-bold">
+        {caller.name}
+      </h2>
+      <p className="mt-0.5 text-[13px] leading-4.5">
+        {guest ? `Tamu · callback ${caller.maskedPhone}` : `${caller.maskedCif} · ${caller.maskedPhone}`}
+      </p>
+      <div className="mt-3 flex flex-wrap gap-1.5">
+        <Pill tone={guest ? 'purple' : 'whiteTeal'}>{caller.mode}</Pill>
+        <Pill tone="dark">
+          {caller.category}
+          {caller.emergency ? ' · Darurat' : ''}
+        </Pill>
+      </div>
+
+      <div className="mt-4 grid grid-cols-[1fr_1fr_1.25fr] gap-2 border-t border-[#ffb07a] pt-4">
+        <Button variant="white" size="md" onClick={onToggleMute} aria-pressed={call.muted} className="gap-1.5 px-3 text-[13px]">
+          <MicMuteIcon className="size-4" />
+          {call.muted ? 'Bunyikan' : 'Bisukan'}
+        </Button>
+        <Button variant="white" size="md" onClick={onToggleHold} aria-pressed={call.onHold} className="gap-1.5 px-3 text-[13px]">
+          <RestartIcon className="size-4" />
+          {call.onHold ? 'Lanjutkan' : 'Tahan'}
+        </Button>
+        <Button variant="dark" size="md" onClick={onEnd}>
+          Akhiri
+        </Button>
+      </div>
+    </section>
+  )
+}

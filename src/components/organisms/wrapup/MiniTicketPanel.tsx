@@ -1,0 +1,64 @@
+import { useState } from 'react'
+import type { NewTicket } from '../../../hooks/useAgentConsole'
+import type { CallSession } from '../../../types'
+import { Button, Heading, Pill } from '../../atoms'
+import { MiniTicketForm, type MiniTicketDefaults } from '../call'
+
+/** Right column of the wrap-up: the Mini-Ticket form, or the tickets already created. */
+export function MiniTicketPanel({
+  call,
+  defaults,
+  onCreate,
+}: {
+  call: CallSession
+  defaults: MiniTicketDefaults
+  onCreate: (ticket: NewTicket) => void
+}) {
+  const [formKey, setFormKey] = useState(0)
+  const [formOpen, setFormOpen] = useState(call.ticketIds.length === 0)
+
+  return (
+    <section className={`rounded-[20px] bg-white px-8 py-7 shadow-card xl:sticky xl:top-6 ${formOpen ? 'xl:min-h-200' : ''}`}>
+      {formOpen ? (
+        <MiniTicketForm
+          key={formKey}
+          titleId="wrap-ticket-title"
+          callUuid={call.uuid}
+          defaults={defaults}
+          onCancel={() => setFormOpen(false)}
+          onSubmit={(ticket) => {
+            onCreate(ticket)
+            setFormOpen(false)
+          }}
+        />
+      ) : (
+        <div className="flex flex-col gap-4">
+          <Heading size="xl">Mini-Ticket</Heading>
+          {call.ticketIds.length > 0 ? (
+            <ul className="flex flex-col gap-2">
+              {call.ticketIds.map((tid) => (
+                <li key={tid} className="flex items-center justify-between rounded-2xl bg-surface px-4 py-3">
+                  <span className="text-sm font-bold">{tid}</span>
+                  <Pill tone="soft">Dibuat</Pill>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm leading-5 text-ink-soft">
+              Tidak ada tiket untuk panggilan ini. Buat Mini-Ticket jika masalah belum selesai.
+            </p>
+          )}
+          <Button
+            variant="primary"
+            onClick={() => {
+              setFormKey((k) => k + 1)
+              setFormOpen(true)
+            }}
+          >
+            {call.ticketIds.length > 0 ? 'Buat tiket lain' : 'Buat Mini-Ticket'}
+          </Button>
+        </div>
+      )}
+    </section>
+  )
+}

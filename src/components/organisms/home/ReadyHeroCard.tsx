@@ -1,0 +1,84 @@
+import { formatClock } from '../../../lib/time'
+import type { AgentStatus } from '../../../types'
+import { Button, Dot } from '../../atoms'
+
+const STATUS_COPY: Record<AgentStatus, { pill: string; dot: string; desc: string; timerLabel: string }> = {
+  available: {
+    pill: 'AVAILABLE · menunggu panggilan',
+    dot: 'bg-teal',
+    desc: 'Anda siap menerima panggilan. Panggilan dirutekan ke agent yang paling lama idle — screen-pop akan muncul otomatis.',
+    timerLabel: 'Idle',
+  },
+  away: {
+    pill: 'AWAY · sedang istirahat',
+    dot: 'bg-purple',
+    desc: 'Anda tidak menerima panggilan baru. Pilih AVAILABLE saat siap kembali melayani nasabah.',
+    timerLabel: 'Istirahat',
+  },
+  offline: {
+    pill: 'OFFLINE · tidak menerima panggilan',
+    dot: 'bg-[#b5b5b5]',
+    desc: 'Anda sedang offline. Pilih AVAILABLE untuk mulai menerima panggilan dari antrean.',
+    timerLabel: 'Offline',
+  },
+}
+
+/** "Siap Menerima Panggilan" hero of the Beranda. */
+export function ReadyHeroCard({
+  greeting,
+  status,
+  statusSeconds,
+  statusSince,
+  onTestAudio,
+  onToggleBreak,
+}: {
+  greeting: string
+  status: AgentStatus
+  statusSeconds: number
+  statusSince: string
+  onTestAudio: () => void
+  onToggleBreak: () => void
+}) {
+  const copy = STATUS_COPY[status]
+  return (
+    <section aria-labelledby="home-greeting" className="relative isolate flex h-full flex-col overflow-hidden rounded-3xl bg-orange p-6 shadow-card">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
+        <div className="absolute -top-30 -right-21.5 size-70 rounded-full bg-[#fea86b]" />
+        <div className="absolute -top-42.5 -right-44 size-70 rounded-full bg-orange" />
+        <div className="absolute top-37.5 -right-19 size-50 rounded-full border-32 border-[#deed5c]" />
+      </div>
+
+      <span className="inline-flex h-6 w-fit items-center gap-2 rounded-full bg-white px-3 text-xs leading-4 font-bold">
+        <Dot color={copy.dot} />
+        {copy.pill}
+      </span>
+
+      <div className="mt-4 flex flex-wrap items-start gap-x-8 gap-y-4">
+        <div className="max-w-100 flex-1 basis-72">
+          <h1 id="home-greeting" className="text-[30px] leading-9.5 font-bold">
+            {greeting}
+          </h1>
+          <p className="mt-1 text-sm leading-5 font-medium">{copy.desc}</p>
+        </div>
+        <div className="flex flex-col gap-1">
+          <span className="text-[13px] leading-4.5 font-medium">{copy.timerLabel}</span>
+          <span className="text-5xl leading-14 font-bold tabular-nums" role="timer" aria-live="off">
+            {formatClock(statusSeconds)}
+          </span>
+          <span className="text-xs leading-4">sejak {statusSince}</span>
+        </div>
+      </div>
+
+      <div className="mt-auto border-t border-[#ffb07a] pt-4">
+        <div className="flex flex-wrap gap-2">
+          <Button variant="white" onClick={onTestAudio}>
+            Tes headset &amp; audio
+          </Button>
+          <Button variant="dark" onClick={onToggleBreak}>
+            {status === 'available' ? 'Istirahat (AWAY)' : 'Siap (AVAILABLE)'}
+          </Button>
+        </div>
+      </div>
+    </section>
+  )
+}

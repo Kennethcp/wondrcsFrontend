@@ -1,0 +1,21 @@
+import { Card, Heading } from '../../atoms'
+import { KpiTile } from '../../molecules'
+
+export type TodaySummary = { completed: number; aht: string; rating: string; ticketsCreated: number }
+
+export function TodaySummaryCard({ summary, shift }: { summary: TodaySummary; shift: string }) {
+  return (
+    <Card className="gap-4" labelledBy="home-today">
+      <div className="flex items-center justify-between gap-2">
+        <Heading id="home-today">Hari ini</Heading>
+        <span className="text-xs leading-4 text-ink-soft">{shift}</span>
+      </div>
+      <dl className="grid flex-1 grid-cols-2 gap-3">
+        <KpiTile label="Panggilan selesai" value={String(summary.completed)} />
+        <KpiTile label="AHT" value={summary.aht} />
+        <KpiTile label="Rating rata-rata" value={summary.rating} />
+        <KpiTile label="Tiket dibuat" value={String(summary.ticketsCreated)} />
+      </dl>
+    </Card>
+  )
+}

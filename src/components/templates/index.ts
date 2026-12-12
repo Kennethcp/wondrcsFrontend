@@ -1,0 +1,7 @@
+export { AuthTemplate } from './AuthTemplate'
+export { CallTemplate } from './CallTemplate'
+export { ConsoleTemplate } from './ConsoleTemplate'
+export { HomeTemplate } from './HomeTemplate'
+export { ListDetailTemplate } from './ListDetailTemplate'
+export { PageTemplate } from './PageTemplate'
+export { WrapUpTemplate } from './WrapUpTemplate'

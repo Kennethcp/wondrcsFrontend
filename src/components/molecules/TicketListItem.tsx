@@ -1,0 +1,30 @@
+import { TICKET_STATUS } from '../../lib/tones'
+import type { Ticket } from '../../types'
+import { Pill } from '../atoms'
+
+/** Selectable ticket in the Ticket page list. */
+export function TicketListItem({ ticket: t, active, onSelect }: { ticket: Ticket; active: boolean; onSelect: () => void }) {
+  const isOpen = t.status !== 'COMPLETED' && t.status !== 'CANCELLED'
+  const s = TICKET_STATUS[t.status]
+  return (
+    <li>
+      <button
+        type="button"
+        onClick={onSelect}
+        aria-current={active ? 'true' : undefined}
+        className={`flex w-full flex-col gap-1 rounded-2xl p-4 text-left transition ${
+          active ? 'bg-[#fff3ea] ring-2 ring-orange' : 'bg-surface hover:bg-field'
+        }`}
+      >
+        <span className="flex items-center justify-between gap-2">
+          <span className="text-sm leading-5 font-bold">{t.id}</span>
+          {t.sla && isOpen ? <Pill tone="red">{t.sla}</Pill> : <Pill tone={s.tone}>{s.label}</Pill>}
+        </span>
+        <span className="truncate text-[13px] leading-4.5 font-medium">{t.subject}</span>
+        <span className="truncate text-xs leading-4 text-ink-soft">
+          {t.category} · {t.customer}
+        </span>
+      </button>
+    </li>
+  )
+}

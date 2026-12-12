@@ -1,0 +1,111 @@
+import type { SVGProps } from 'react'
+
+// Icons exported from Dashboard.figcraft (at-icons, iconamoon, nrk, akar-icons, bi).
+// They draw in `currentColor`, so set the colour with a text-* class.
+
+type IconProps = SVGProps<SVGSVGElement>
+
+export function MicMuteIcon(props: IconProps) {
+  return (
+    <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" {...props}>
+      <path
+        transform="translate(1 0)"
+        d="M3.125 5.957C3.299 6.67 3.665 7.321 4.183 7.839C4.702 8.358 5.353 8.724 6.065 8.897L8.081 10.912L8.008 10.927C8.011 10.955 8.012 10.984 8.012 11.012L8.012 12.012L9.012 12.012C9.278 12.012 9.532 12.118 9.719 12.305C9.907 12.493 10.012 12.747 10.012 13.012C10.012 13.278 9.907 13.532 9.719 13.719C9.532 13.907 9.278 14.012 9.012 14.012L5.012 14.012C4.747 14.012 4.493 13.907 4.305 13.719C4.118 13.532 4.012 13.278 4.012 13.012C4.012 12.747 4.118 12.493 4.305 12.305C4.493 12.118 4.747 12.012 5.012 12.012L6.012 12.012L6.012 11.012C6.012 10.984 6.014 10.955 6.016 10.927C4.618 10.692 3.348 9.969 2.432 8.886C1.516 7.803 1.013 6.431 1.012 5.012C1.012 4.861 1.047 4.712 1.113 4.575C1.179 4.439 1.275 4.32 1.394 4.226L3.125 5.957ZM7.012 0.012C7.808 0.012 8.571 0.328 9.134 0.891C9.696 1.454 10.012 2.217 10.012 3.012L10.012 5.012C10.012 5.99 9.542 6.855 8.817 7.402L9.529 8.115C9.992 7.741 10.366 7.269 10.622 6.732C10.879 6.195 11.012 5.607 11.012 5.012C11.012 4.747 11.118 4.493 11.305 4.305C11.493 4.118 11.747 4.012 12.012 4.012C12.278 4.012 12.532 4.118 12.719 4.305C12.907 4.493 13.012 4.747 13.012 5.012C13.013 5.87 12.829 6.717 12.472 7.497C12.116 8.277 11.596 8.971 10.947 9.532L13.719 12.305C13.815 12.398 13.891 12.508 13.943 12.63C13.996 12.752 14.023 12.883 14.025 13.016C14.026 13.149 14 13.28 13.95 13.403C13.9 13.526 13.826 13.638 13.732 13.732C13.638 13.826 13.526 13.9 13.403 13.95C13.28 14 13.149 14.026 13.016 14.025C12.883 14.023 12.752 13.996 12.63 13.943C12.508 13.891 12.398 13.815 12.305 13.719L0.305 1.719C0.21 1.627 0.134 1.517 0.081 1.395C0.029 1.273 0.001 1.141 0 1.009C-0.001 0.876 0.024 0.744 0.074 0.621C0.125 0.498 0.199 0.387 0.293 0.293C0.387 0.199 0.498 0.125 0.621 0.074C0.744 0.024 0.876 -0.001 1.009 0C1.141 0.001 1.273 0.029 1.395 0.081C1.517 0.134 1.627 0.21 1.719 0.305L4.037 2.623C4.132 1.901 4.486 1.238 5.033 0.758C5.58 0.277 6.284 0.012 7.012 0.012Z"
+      />
+    </svg>
+  )
+}
+
+export function RestartIcon(props: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      {...props}
+    >
+      <path
+        transform="translate(2 2)"
+        d="M6 0C7.415 0 8.785 0.5 9.867 1.413C10.95 2.325 11.674 3.59 11.914 4.985C12.153 6.38 11.891 7.815 11.175 9.036C10.459 10.257 9.334 11.185 8 11.657C6.666 12.129 5.207 12.113 3.883 11.614C2.559 11.115 1.453 10.163 0.763 8.928C0.072 7.692 -0.159 6.253 0.109 4.863C0.377 3.473 1.128 2.223 2.229 1.333"
+      />
+      <path transform="translate(2 3)" d="M0 0L2.667 0L2.667 2.667" />
+    </svg>
+  )
+}
+
+export function ArrowDropdownIcon(props: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" {...props}>
+      <path d="M12 15L17 10L7 10Z" />
+    </svg>
+  )
+}
+
+export function ClockIcon(props: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      {...props}
+    >
+      <circle cx="12" cy="12" r="10" />
+      <path d="M15 16L12.586 13.586C12.211 13.211 12 12.702 12 12.172L12 6" />
+    </svg>
+  )
+}
+
+export function PersonCircleIcon(props: IconProps) {
+  return (
+    <svg viewBox="0 0 68 68" fill="currentColor" aria-hidden="true" {...props}>
+      <circle cx="34" cy="25.5" r="12.75" />
+      <path
+        fillRule="evenodd"
+        d="M0 34C0 24.983 3.582 16.335 9.958 9.958C16.335 3.582 24.983 0 34 0C43.017 0 51.665 3.582 58.042 9.958C64.418 16.335 68 24.983 68 34C68 43.017 64.418 51.665 58.042 58.042C51.665 64.418 43.017 68 34 68C24.983 68 16.335 64.418 9.958 58.042C3.582 51.665 0 43.017 0 34ZM34 4.25C28.398 4.25 22.909 5.833 18.166 8.815C13.423 11.797 9.619 16.057 7.191 21.106C4.763 26.155 3.81 31.787 4.441 37.354C5.073 42.921 7.263 48.196 10.761 52.572C13.779 47.71 20.421 42.5 34 42.5C47.579 42.5 54.217 47.706 57.239 52.572C60.737 48.196 62.927 42.921 63.559 37.354C64.19 31.787 63.237 26.155 60.809 21.106C58.381 16.057 54.577 11.797 49.834 8.815C45.091 5.833 39.602 4.25 34 4.25Z"
+      />
+    </svg>
+  )
+}
+
+export function BellIcon(props: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      {...props}
+    >
+      <path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+      <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+    </svg>
+  )
+}
+
+export function CheckIcon(props: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 12 8"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      {...props}
+    >
+      <path d="M1 4l3 3 7-6" />
+    </svg>
+  )
+}
