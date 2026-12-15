@@ -7,7 +7,8 @@ export const AGENT = { name: 'Rina Prameswari', id: 'P123456', initials: 'RP' }
 
 export const SHIFT = 'Shift pagi · 08:00–16:00'
 
-export const TODAY_BASELINE = { completed: 14, aht: '04:21', rating: '4,7 / 5', ticketsCreated: 3 }
+// Calls today and AHT come from MY_PERIODS.today (data/agentPerformanceSample.ts).
+export const TODAY_BASELINE = { rating: '4,7 / 5', ticketsCreated: 3 }
 
 export const QUEUES = [
   { title: 'Antrean darurat', sla: 'SLA 60 dtk', tone: 'red', waiting: 1, longest: '00:12' },
@@ -90,7 +91,7 @@ export const SAMPLE_HISTORY: CallRecord[] = [
   { id: 'h2', at: at(10, 5), name: 'Tamu', detail: '0813 •••• 9921 · GUEST terverifikasi', mode: 'GUEST', category: 'FRAUD_REPORT', outcome: 'COMPLETED', verification: 'VERIFIED', durationSeconds: 520 },
   { id: 'h3', at: at(9, 47), name: 'Siti Rahma', detail: 'CIF •••• 3310 · Nasabah login', mode: 'AUTHENTICATED', category: 'LOGIN_ISSUE', outcome: 'COMPLETED', verification: 'AUTHENTICATED', durationSeconds: 185 },
   { id: 'h4', at: at(9, 31), name: 'Andreas Tanoto', detail: 'CIF •••• 5521 · Nasabah login', mode: 'AUTHENTICATED', category: 'GENERAL', outcome: 'COMPLETED', verification: 'AUTHENTICATED', durationSeconds: 138 },
-  { id: 'h5', at: at(9, 12), name: 'Dewi Lestari', detail: 'CIF •••• 7740 · Nasabah login', mode: 'AUTHENTICATED', category: 'CARD_REPLACEMENT', outcome: 'COMPLETED', verification: 'AUTHENTICATED', durationSeconds: 351 },
+  { id: 'h5', at: at(9, 12), name: 'Dewi Lestari', detail: 'CIF •••• 7740 · Nasabah login', mode: 'AUTHENTICATED', category: 'BLOCK_CARD', outcome: 'COMPLETED', verification: 'AUTHENTICATED', durationSeconds: 351 },
   { id: 'h6', at: at(8, 54), name: 'Tamu', detail: '0857 •••• 1123 · GUEST terverifikasi', mode: 'GUEST', category: 'LOGIN_ISSUE', outcome: 'COMPLETED', verification: 'VERIFIED', durationSeconds: 164 },
   { id: 'h7', at: at(8, 41), name: 'Tamu', detail: '0821 •••• 5502 · GUEST', mode: 'GUEST', category: 'GENERAL', outcome: 'MISSED', verification: 'UNVERIFIED', durationSeconds: 0 },
   { id: 'h8', at: at(15, 22, 1), name: 'Rudi Hartono', detail: 'CIF •••• 1047 · Nasabah login', mode: 'AUTHENTICATED', category: 'BLOCK_CARD', outcome: 'COMPLETED', verification: 'AUTHENTICATED', durationSeconds: 297 },

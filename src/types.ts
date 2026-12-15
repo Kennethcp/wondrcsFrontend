@@ -2,7 +2,8 @@
 
 export type AgentStatus = 'available' | 'away' | 'offline'
 
-export type CallCategory = 'BLOCK_CARD' | 'FRAUD_REPORT' | 'LOGIN_ISSUE' | 'GENERAL' | 'CARD_REPLACEMENT'
+/** Call reasons as the backend knows them (CARD_REPLACEMENT is a ticket category only). */
+export type CallCategory = 'BLOCK_CARD' | 'FRAUD_REPORT' | 'LOGIN_ISSUE' | 'GENERAL'
 export type CallerMode = 'AUTHENTICATED' | 'GUEST'
 
 export type TicketCategory =
@@ -110,7 +111,8 @@ export type CallRecord = {
   detail: string
   mode: CallerMode
   category: CallCategory
-  outcome: 'COMPLETED' | 'MISSED'
+  /** FAILED = connection lost for good. */
+  outcome: 'COMPLETED' | 'MISSED' | 'FAILED'
   verification: 'AUTHENTICATED' | 'VERIFIED' | 'FAILED' | 'UNVERIFIED'
   durationSeconds: number
   blockRef?: string
@@ -129,4 +131,132 @@ export type Ticket = {
   /** Short SLA label, e.g. "SLA 2 jam lagi". */
   sla?: string
   notes: TicketNote[]
+  /** Loaded with the ticket's detail. */
+  description?: string
+  resolutionNotes?: string
 }
+
+// ── Supervisor Dashboard (see Features.md › B) ─────────────────────────────
+
+/** Avatar fill; matches the atoms' AvatarTone keys. */
+export type PersonTone = 'mint' | 'teal' | 'orange' | 'lime' | 'purple' | 'gray'
+
+/** `id` is the staff id; `code` the employee code shown to people (e.g. P123456). */
+export type TeamAgent = { id: string; name: string; initials: string; tone: PersonTone; code?: string }
+
+export type FloorStatus = 'AVAILABLE' | 'BUSY' | 'WRAP_UP' | 'AWAY' | 'OFFLINE'
+
+/** One agent on the live floor (wallboard). */
+export type FloorAgent = TeamAgent & {
+  status: FloorStatus
+  since: number
+  /** Category of the current call while BUSY. */
+  category?: CallCategory
+  /** Reason shown while AWAY or OFFLINE. */
+  note?: string
+}
+
+export type QueueName = 'emergency' | 'standard'
+
+/** A caller still waiting in a queue. */
+export type QueuedCall = {
+  id: string
+  queue: QueueName
+  category: CallCategory
+  mode: CallerMode
+  caller: string
+  since: number
+}
+
+export type WatchAlertType = 'FRAUD_REPORTED' | 'VERIFICATION_FAILED'
+export type WatchAlertStatus = 'NEW' | 'REVIEWED' | 'CLOSED'
+
+export type WatchAlert = {
+  id: string
+  type: WatchAlertType
+  at: number
+  caller: string
+  mode: CallerMode
+  /** Masked phone or CIF, e.g. "0813 •••• 9921". */
+  reference: string
+  agentId: string
+  summary: string
+  duration: string
+  verification: string
+  action: string
+  status: WatchAlertStatus
+  events: TimelineEvent[]
+  investigationTicketId?: string
+}
+
+export type RecoveryKind = 'MISSED' | 'FAILED'
+
+export type RecoveryItem = {
+  id: string
+  kind: RecoveryKind
+  at: number
+  caller: string
+  initials: string
+  mode: CallerMode
+  reference: string
+  category: CallCategory
+  reason: string
+  attempts: number
+  assignee?: string
+}
+
+export type EscalationTicket = {
+  id: string
+  category: TicketCategory
+  subject: string
+  status: 'CREATED' | 'IN_PROGRESS' | 'WAITING_CUSTOMER'
+  assigneeId?: string
+  assigneeName?: string
+  dueAt: number
+  waitingSince?: number
+}
+
+export type RecordingMarker = { second: number; label: string; tone: TimelineTone }
+
+export type NetworkStats = {
+  path: 'DIRECT' | 'RELAY'
+  jitterMs: number
+  lossPct: number
+  /** RTT samples (ms) across the call. */
+  rttMs: number[]
+}
+
+export type Recording = {
+  id: string
+  customer: string
+  agentId: string
+  at: number
+  durationSeconds: number
+  markers: RecordingMarker[]
+  network: NetworkStats
+}
+
+export type LowRating = {
+  id: string
+  customer: string
+  stars: 1 | 2
+  comment: string
+  agentId: string
+  at: number
+  /** Absent when the caller declined recording. */
+  recordingId?: string
+  contacted: boolean
+}
+
+/** One agent's figures for the reporting week. */
+export type AgentWeek = {
+  agentId: string
+  calls: number
+  escalated: number
+  ahtSeconds: number
+  /** % resolved on the call in the three weeks before this one, oldest first. */
+  fcrHistory: [number, number, number]
+}
+
+/** Reporting period on the Performa pages. */
+export type PeriodKey = 'today' | 'week' | 'month'

@@ -1,6 +1,5 @@
 import {
   FollowUpTicketsCard,
-  QueueCard,
   ReadinessCard,
   ReadyHeroCard,
   RecentCallsCard,
@@ -8,7 +7,7 @@ import {
   type TodaySummary,
 } from '../components/organisms/home'
 import { HomeTemplate } from '../components/templates'
-import { ANNOUNCEMENTS, DEVICE_CHECKS, QUEUES, SHIFT } from '../data/sample'
+import { ANNOUNCEMENTS, DEVICE_CHECKS, SHIFT } from '../data/sample'
 import type { AgentStatus, CallRecord, Ticket } from '../types'
 
 // Design: "Agent – Beranda (Setelah Login)".
@@ -52,9 +51,7 @@ export function HomePage({
           onToggleBreak={onToggleBreak}
         />
       }
-      queues={QUEUES.map((queue) => (
-        <QueueCard key={queue.title} queue={queue} />
-      ))}
+      // Queue cards are hidden: agents have no queue endpoint (the snapshot is supervisor-only).
       today={<TodaySummaryCard summary={summary} shift={SHIFT} />}
       history={<RecentCallsCard calls={recentCalls} onOpenHistory={onOpenHistory} />}
       tickets={<FollowUpTicketsCard tickets={tickets} onOpenTickets={onOpenTickets} />}

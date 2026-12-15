@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { Card } from '../components/atoms'
 import {
   CallHistoryFilters,
@@ -14,7 +14,8 @@ import type { CallRecord } from '../types'
 
 // "Riwayat" page, restyled from the old "Agent - Riwayat" frame into the Agent Console design.
 
-export function HistoryPage({ history, now }: { history: CallRecord[]; now: number }) {
+/** `notice` is the loading / error line for the history from the backend. */
+export function HistoryPage({ history, now, notice }: { history: CallRecord[]; now: number; notice?: ReactNode }) {
   const id = useId()
   const [query, setQuery] = useState('')
   const [outcome, setOutcome] = useState<OutcomeFilter>('all')
@@ -36,7 +37,8 @@ export function HistoryPage({ history, now }: { history: CallRecord[]; now: numb
   }
 
   return (
-    <PageTemplate title="Riwayat panggilan" description="Semua panggilan yang dirutekan ke Anda, tercatat di CALL_EVENT.">
+    <PageTemplate title="Riwayat panggilan" description="Panggilan yang dirutekan ke Anda dalam 7 hari terakhir, tercatat di CALL_EVENT.">
+      {notice}
       <HistoryKpis history={history} now={now} />
       <Card className="gap-5" labelledBy={`${id}-list`}>
         <h2 id={`${id}-list`} className="sr-only">

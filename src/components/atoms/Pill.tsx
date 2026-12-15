@@ -15,6 +15,10 @@ const TONES = {
   white: { pill: 'bg-white text-ink', dot: 'bg-teal' },
   whiteTeal: { pill: 'bg-white text-[#138a84]', dot: 'bg-teal' },
   brand: { pill: 'bg-orange text-ink', dot: 'bg-ink' },
+  danger: { pill: 'bg-[#e5484d] text-white', dot: 'bg-white' },
+  muted: { pill: 'bg-[#ededed] text-ink-soft', dot: 'bg-[#b5b5b5]' },
+  good: { pill: 'bg-[#e3f6ec] text-[#1b7a50]', dot: 'bg-[#1b7a50]' },
+  outline: { pill: 'bg-white text-ink ring-1 ring-hairline', dot: 'bg-ink' },
 } as const
 
 export type PillTone = keyof typeof TONES

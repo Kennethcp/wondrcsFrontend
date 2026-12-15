@@ -79,12 +79,12 @@ function CallHistoryRow({ call: c }: { call: CallRecord }) {
           </Pill>
         ) : (
           <Pill tone="red" dot>
-            Terlewat
+            {c.outcome === 'FAILED' ? 'Terputus' : 'Terlewat'}
           </Pill>
         )}
       </td>
       <td className="rounded-r-2xl px-4 py-3 text-right font-bold tabular-nums">
-        {c.outcome === 'MISSED' ? '—' : formatClock(c.durationSeconds)}
+        {c.outcome === 'MISSED' || !c.durationSeconds ? '—' : formatClock(c.durationSeconds)}
       </td>
     </tr>
   )

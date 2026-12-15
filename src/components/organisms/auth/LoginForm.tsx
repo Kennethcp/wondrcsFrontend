@@ -4,19 +4,30 @@ import { Button } from '../../atoms'
 // Login card of "Login Page - Final".
 
 export type LoginCredentials = {
-  identifier: string
+  email: string
   password: string
   remember: boolean
 }
 
-type FieldErrors = Partial<Record<'identifier' | 'password', string>>
+type FieldErrors = Partial<Record<'email' | 'password', string>>
+
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 const inputClass =
   'h-14 w-full rounded-2xl border-[1.5px] bg-[#f6f6f6] px-5 text-[15px] leading-5.5 text-[#1c1c1c] outline-none transition placeholder:text-[#8f8f8f] focus:border-[#007976] focus:bg-white focus:ring-4 focus:ring-teal/25'
 
-export function LoginForm({ onLogin }: { onLogin: (credentials: LoginCredentials) => void }) {
+/** `pending` while the login request runs; `error` is the server's answer (wrong password, rate limit…). */
+export function LoginForm({
+  onLogin,
+  pending = false,
+  error = null,
+}: {
+  onLogin: (credentials: LoginCredentials) => void
+  pending?: boolean
+  error?: string | null
+}) {
   const id = useId()
-  const [identifier, setIdentifier] = useState('')
+  const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [remember, setRemember] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
@@ -25,11 +36,12 @@ export function LoginForm({ onLogin }: { onLogin: (credentials: LoginCredentials
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const next: FieldErrors = {}
-    if (!identifier.trim()) next.identifier = 'Email atau kode pegawai wajib diisi.'
+    if (!email.trim()) next.email = 'Email wajib diisi.'
+    else if (!EMAIL.test(email.trim())) next.email = 'Format email tidak valid.'
     if (!password) next.password = 'Password wajib diisi.'
     setErrors(next)
     if (Object.keys(next).length === 0) {
-      onLogin({ identifier: identifier.trim(), password, remember })
+      onLogin({ email: email.trim(), password, remember })
     }
   }
 
@@ -54,24 +66,25 @@ export function LoginForm({ onLogin }: { onLogin: (credentials: LoginCredentials
 
       <div className="flex flex-col gap-5">
         <div className="flex flex-col gap-2">
-          <label htmlFor={`${id}-identifier`} className="text-sm leading-5 font-medium">
-            Email atau Kode Pegawai
+          <label htmlFor={`${id}-email`} className="text-sm leading-5 font-medium">
+            Email
           </label>
           <input
-            id={`${id}-identifier`}
-            name="identifier"
-            type="text"
+            id={`${id}-email`}
+            name="email"
+            type="email"
+            inputMode="email"
             autoComplete="username"
             placeholder="nama@bni.co.id"
-            value={identifier}
-            onChange={(e) => setIdentifier(e.target.value)}
-            aria-invalid={Boolean(errors.identifier)}
-            aria-describedby={errors.identifier ? `${id}-identifier-error` : undefined}
-            className={`${inputClass} ${borderFor('identifier')}`}
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            aria-invalid={Boolean(errors.email)}
+            aria-describedby={errors.email ? `${id}-email-error` : undefined}
+            className={`${inputClass} ${borderFor('email')}`}
           />
-          {errors.identifier && (
-            <p id={`${id}-identifier-error`} className="text-[13px] leading-4.5 text-danger-soft">
-              {errors.identifier}
+          {errors.email && (
+            <p id={`${id}-email-error`} className="text-[13px] leading-4.5 text-danger-soft">
+              {errors.email}
             </p>
           )}
         </div>
@@ -129,8 +142,14 @@ export function LoginForm({ onLogin }: { onLogin: (credentials: LoginCredentials
         </a>
       </div>
 
-      <Button type="submit" variant="lime" size="xl" className="w-full">
-        Masuk
+      {error && (
+        <p role="alert" className="rounded-[14px] bg-[#fde8e8] px-4 py-3 text-sm leading-5 font-medium text-[#b4262b]">
+          {error}
+        </p>
+      )}
+
+      <Button type="submit" variant="lime" size="xl" className="w-full" disabled={pending}>
+        {pending ? 'Memeriksa…' : 'Masuk'}
       </Button>
 
       <p className="rounded-[14px] bg-[#f5f5f5] px-4 py-3 text-[13px] leading-4.5 text-[#5a5a5a]">

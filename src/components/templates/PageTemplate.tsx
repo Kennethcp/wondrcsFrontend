@@ -1,15 +1,28 @@
 import type { ReactNode } from 'react'
 import { Heading } from '../atoms'
 
-/** Secondary console page (Riwayat, Ticket): title, description, content. */
-export function PageTemplate({ title, description, children }: { title: string; description: string; children: ReactNode }) {
+/** Secondary workspace page: title, description, optional actions on the right, content. */
+export function PageTemplate({
+  title,
+  description,
+  actions,
+  children,
+}: {
+  title: string
+  description: ReactNode
+  actions?: ReactNode
+  children: ReactNode
+}) {
   return (
     <div className="flex flex-col gap-5">
-      <div>
-        <Heading as="h1" size="display">
-          {title}
-        </Heading>
-        <p className="mt-1 text-sm leading-5 text-ink-soft">{description}</p>
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+        <div className="min-w-0">
+          <Heading as="h1" size="display">
+            {title}
+          </Heading>
+          <p className="mt-1 text-sm leading-5 text-ink-soft">{description}</p>
+        </div>
+        {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
       </div>
       {children}
     </div>
