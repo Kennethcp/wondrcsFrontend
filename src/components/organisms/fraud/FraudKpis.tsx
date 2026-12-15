@@ -1,30 +1,24 @@
-import { WATCHLIST_TOTALS } from '../../../data/supervisorSample'
-import type { WatchAlert } from '../../../types'
+import type { FraudTotals } from '../../../hooks/useFraudWatchlist'
 import { StatCard } from '../../molecules'
 
-export function FraudKpis({ alerts }: { alerts: WatchAlert[] }) {
-  const unreviewed = alerts.filter((a) => a.type === 'FRAUD_REPORTED' && a.status === 'NEW').length
+/** Today's security figures, counted from the calls' events and the live stream. */
+export function FraudKpis({ totals, streaming }: { totals: FraudTotals; streaming: boolean }) {
   return (
     <dl aria-label="Ringkasan keamanan hari ini" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-      <StatCard
-        tone="purple"
-        label="VERIFICATION_FAILED hari ini"
-        value={WATCHLIST_TOTALS.verificationFailed}
-        caption="Tamu gagal 3x verifikasi"
-      />
+      <StatCard tone="purple" label="VERIFICATION_FAILED hari ini" value={totals.verificationFailed} caption="Tamu gagal 3x verifikasi" />
       <StatCard
         tone="red"
-        alert
+        alert={totals.fraudReported > 0}
         label="FRAUD_REPORTED hari ini"
-        value={WATCHLIST_TOTALS.fraudReported}
-        caption={unreviewed ? `${unreviewed} belum ditinjau` : 'Semua sudah ditinjau'}
+        value={totals.fraudReported}
+        caption="Dilaporkan agent saat panggilan"
       />
-      <StatCard tone="orange" label="Kartu diblokir" value={WATCHLIST_TOTALS.cardsBlocked} caption={WATCHLIST_TOTALS.cardsBlockedDetail} />
+      <StatCard tone="orange" label="Kartu diblokir hari ini" value={totals.cardsBlocked} caption="Blokir instan via Core Banking" />
       <StatCard
         tone="teal"
-        label="Rata-rata respons alert"
-        value={WATCHLIST_TOTALS.avgResponse}
-        caption={WATCHLIST_TOTALS.responseTarget}
+        label="Alert live sesi ini"
+        value={totals.live}
+        caption={streaming ? 'Stream SSE tersambung' : 'Stream terputus · menyambung ulang'}
       />
     </dl>
   )

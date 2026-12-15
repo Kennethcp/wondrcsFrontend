@@ -1,8 +1,10 @@
-import { AGENT_WEEK, CATEGORY_WEEK, PERIODS, teamAgent } from '../data/supervisorSample'
 import type { PeriodKey, TeamAgent } from '../types'
 import { toCsv } from './download'
-import { distribute, formatNumber, formatPercent } from './format'
+import { formatNumber, formatPercent } from './format'
 import { formatClock, shortDate, startOfWeek } from './time'
+
+// Shared figures of the Performa pages. The reports themselves are computed
+// from real calls and tickets in lib/myPerformance.ts (agent and team).
 
 export type AgentStats = {
   agent: TeamAgent
@@ -12,12 +14,11 @@ export type AgentStats = {
   /** Share resolved on the call (first-contact resolution), 0–1. */
   fcr: number
   ahtSeconds: number
-  /** FCR % over the last four weeks, oldest first (this week last). */
+  /** FCR % of the last four weeks that had calls, oldest first. */
   fcrTrend: number[]
 }
 
 export type CategoryStats = { category: string; calls: number; escalated: number; resolved: number; ticketShare: number }
-export type TrendPoint = { label: string; calls: number; fcr: number }
 export type Delta = { label: string; tone: 'good' | 'red' | 'muted' }
 
 export type PerformanceTotals = { calls: number; resolved: number; escalated: number; fcr: number; ticketShare: number; ahtSeconds: number }
@@ -36,11 +37,8 @@ export type PerformanceSummary = {
   deltas: { calls: Delta; fcr: Delta; tickets: Delta; aht: Delta }
 }
 
-export type PerformanceReport = PerformanceSummary & {
-  trendTitle: string
-  agents: AgentStats[]
-  trend: TrendPoint[]
-}
+/** The team report: the summary plus one row per agent. */
+export type PerformanceReport = PerformanceSummary & { agents: AgentStats[] }
 
 /** "Minggu ini, 7–12 Des 2026" */
 export function rangeLabel(period: PeriodKey, now: number) {
@@ -60,7 +58,7 @@ function pointsDelta(now: number, before: number, higherIsBetter: boolean): Delt
   return { label: `${diff > 0 ? '▲' : '▼'} ${Math.abs(diff)} poin`, tone: good ? 'good' : 'red' }
 }
 
-/** Totals from calls, follow-up tickets and the call-weighted AHT. */
+/** Totals from calls, follow-up tickets and the average handle time. */
 export function totalsOf(calls: number, escalated: number, ahtSeconds: number): PerformanceTotals {
   return {
     calls,
@@ -90,68 +88,6 @@ export function deltasFor(totals: PerformanceTotals, prev: PeriodBaseline): Perf
   }
 }
 
-/**
- * Splits a period's calls and tickets over categories in proportion to a
- * reference mix, so the parts add up to the totals; highest ticket share first.
- */
-export function splitCategories(
-  calls: number,
-  escalated: number,
-  mix: readonly { category: string; calls: number; escalated: number }[],
-): CategoryStats[] {
-  const categoryCalls = distribute(calls, mix.map((c) => c.calls))
-  const categoryEscalated = distribute(escalated, mix.map((c) => c.escalated))
-  return mix
-    .map((c, i) => {
-      const total = categoryCalls[i]
-      const esc = Math.min(total, categoryEscalated[i])
-      return { category: c.category, calls: total, escalated: esc, resolved: total - esc, ticketShare: total ? esc / total : 0 }
-    })
-    .sort((a, b) => b.ticketShare - a.ticketShare)
-}
-
-/** Builds the Performa agent report for a period from the weekly figures. */
-export function buildReport(period: PeriodKey, now: number): PerformanceReport {
-  const config = PERIODS[period]
-  const scale = (n: number) => Math.max(0, Math.round(n * config.factor))
-
-  const agents: AgentStats[] = AGENT_WEEK.map((w) => {
-    const calls = scale(w.calls)
-    const escalated = Math.min(calls, scale(w.escalated))
-    const fcr = calls ? (calls - escalated) / calls : 0
-    return {
-      agent: teamAgent(w.agentId),
-      calls,
-      escalated,
-      resolved: calls - escalated,
-      fcr,
-      ahtSeconds: w.ahtSeconds,
-      fcrTrend: [...w.fcrHistory, Math.round(((w.calls - w.escalated) / w.calls) * 1000) / 10],
-    }
-  })
-
-  const calls = agents.reduce((s, a) => s + a.calls, 0)
-  const escalated = agents.reduce((s, a) => s + a.escalated, 0)
-  const ahtSeconds = calls ? Math.round(agents.reduce((s, a) => s + a.ahtSeconds * a.calls, 0) / calls) : 0
-  const totals = totalsOf(calls, escalated, ahtSeconds)
-
-  const trendCalls = distribute(calls, config.trend.weights)
-  const trend = config.trend.buckets.map((label, i) => ({ label, calls: trendCalls[i], fcr: config.trend.fcr[i] }))
-
-  return {
-    period,
-    periodLabel: config.label,
-    rangeLabel: rangeLabel(period, now),
-    trendTitle: config.trend.title,
-    agents,
-    categories: splitCategories(calls, escalated, CATEGORY_WEEK),
-    trend,
-    totals,
-    previous: config.previous,
-    deltas: deltasFor(totals, config.previous),
-  }
-}
-
 /** Agents ordered by first-contact resolution, best first. */
 export function ranking(report: PerformanceReport) {
   return [...report.agents].sort((a, b) => b.fcr - a.fcr || b.calls - a.calls)
@@ -160,10 +96,12 @@ export function ranking(report: PerformanceReport) {
 /** The team report as CSV (semicolon-separated, for Excel in id-ID). */
 export function reportCsv(report: PerformanceReport) {
   return toCsv([
+    ['Periode', report.rangeLabel],
+    [],
     ['Peringkat', 'Kode pegawai', 'Agent', 'Panggilan', 'Selesai langsung', '% selesai langsung', 'Butuh tiket', 'AHT'],
     ...ranking(report).map((a, i) => [
       String(i + 1),
-      a.agent.id,
+      a.agent.code ?? a.agent.id,
       a.agent.name,
       formatNumber(a.calls),
       formatNumber(a.resolved),

@@ -1,33 +1,22 @@
-import { Card, Divider, Heading } from '../../atoms'
+import type { ReadinessCheck } from '../../../hooks/useReadiness'
+import { Card, Heading } from '../../atoms'
 import { ChecklistItem } from '../../molecules'
 
-export type Announcement = { title: string; body: string; highlight: boolean }
-
-/** "Kesiapan perangkat" checks plus Supervisor announcements. */
-export function ReadinessCard({ checks, announcements }: { checks: string[]; announcements: Announcement[] }) {
+/** "Kesiapan perangkat": live checks of the microphone, the call server and the TURN relay. */
+export function ReadinessCard({ checks }: { checks: ReadinessCheck[] }) {
   return (
     <Card className="h-full gap-3" labelledBy="home-readiness">
       <Heading id="home-readiness">Kesiapan perangkat</Heading>
-      <ul className="flex flex-col gap-3">
+      <ul className="flex flex-col gap-3" aria-live="polite">
         {checks.map((check) => (
-          <ChecklistItem key={check} state="done" size="compact" soft>
-            {check}
+          <ChecklistItem key={check.label} state={check.state} size="compact" soft muted={check.state === 'todo'} srStatus>
+            {check.label}
           </ChecklistItem>
         ))}
       </ul>
-
-      <Divider />
-
-      <div className="flex items-center justify-between gap-2">
-        <Heading>Pengumuman</Heading>
-        <span className="text-xs leading-4 text-ink-soft">dari Supervisor</span>
-      </div>
-      {announcements.map((item) => (
-        <article key={item.title} className={`flex flex-col gap-1 rounded-2xl p-4 ${item.highlight ? 'bg-[#f4f8cf]' : 'bg-surface'}`}>
-          <h3 className="text-[13px] leading-4.5 font-bold">{item.title}</h3>
-          <p className={`text-xs leading-4.5 ${item.highlight ? '' : 'text-ink-soft'}`}>{item.body}</p>
-        </article>
-      ))}
+      <p className="mt-auto text-xs leading-4.5 text-ink-soft">
+        Semua harus tercentang agar panggilan bisa dijawab dengan audio dua arah.
+      </p>
     </Card>
   )
 }

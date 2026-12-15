@@ -1,15 +1,24 @@
 import { useId, useState, type ChangeEvent, type FormEvent } from 'react'
 import { MAX_VERIFY_ATTEMPTS } from '../../../hooks/useAgentConsole'
+import { toIsoDate } from '../../../lib/time'
 import type { CallSession, GuestAnswers } from '../../../types'
 import { Button, Card, Divider, TextInput } from '../../atoms'
 import { Field } from '../../molecules'
 
 const EMPTY_ANSWERS: GuestAnswers = { phone: '', birthDate: '', motherName: '' }
 
-export function GuestVerificationCard({ call, onVerify }: { call: CallSession; onVerify: (answers: GuestAnswers) => void }) {
+export function GuestVerificationCard({
+  call,
+  onVerify,
+}: {
+  call: CallSession
+  /** POST /api/calls/:uuid/verify; resolves once the backend answered. */
+  onVerify: (answers: GuestAnswers) => Promise<unknown>
+}) {
   const id = useId()
   const [answers, setAnswers] = useState<GuestAnswers>(EMPTY_ANSWERS)
   const [error, setError] = useState<string | null>(null)
+  const [pending, setPending] = useState(false)
 
   const used = call.attempts.length
   const locked = !call.verified && used >= MAX_VERIFY_ATTEMPTS
@@ -18,15 +27,25 @@ export function GuestVerificationCard({ call, onVerify }: { call: CallSession; o
   const lastFailedIndex = call.attempts.findLastIndex((a) => !a.ok)
   const lastFailed = lastFailedIndex >= 0 ? call.attempts[lastFailedIndex] : undefined
 
-  const submit = (e: FormEvent<HTMLFormElement>) => {
+  const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
+    if (pending) return
     if (!answers.phone.trim() || !answers.birthDate.trim() || !answers.motherName.trim()) {
       setError('Isi ketiga jawaban sebelum dicocokkan.')
       return
     }
+    if (!toIsoDate(answers.birthDate)) {
+      setError('Tanggal lahir harus berformat DD/MM/YYYY.')
+      return
+    }
     setError(null)
-    onVerify(answers)
-    setAnswers(EMPTY_ANSWERS)
+    setPending(true)
+    try {
+      await onVerify(answers)
+      setAnswers(EMPTY_ANSWERS)
+    } finally {
+      setPending(false)
+    }
   }
 
   const set = (key: keyof GuestAnswers) => (e: ChangeEvent<HTMLInputElement>) =>
@@ -115,8 +134,8 @@ export function GuestVerificationCard({ call, onVerify }: { call: CallSession; o
             disabled={locked}
           />
         </Field>
-        <Button type="submit" variant="primary" size="lg" disabled={locked} className="mt-3.5 w-full">
-          Cocokkan ke Core Banking
+        <Button type="submit" variant="primary" size="lg" disabled={locked || pending} className="mt-3.5 w-full">
+          {pending ? 'Mencocokkan…' : 'Cocokkan ke Core Banking'}
         </Button>
       </form>
 

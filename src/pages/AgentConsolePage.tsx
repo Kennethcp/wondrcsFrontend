@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { listMyCalls, listTickets } from '../api/endpoints'
+import { listMyCalls, listMyCallsSince, listTicketedCalls, listTickets } from '../api/endpoints'
 import { errorMessage } from '../api/http'
-import { isHistoryCall, toCallRecord, toTicket } from '../api/mappers'
+import { isHistoryCall, toCallRecord, toHandledCall, toTicket } from '../api/mappers'
 import type { ApiStaff } from '../api/types'
 import { DataNotice, Toast } from '../components/molecules'
 import { IncomingCallModal } from '../components/organisms/call'
@@ -9,12 +9,15 @@ import { AvailabilityBar, CallBanner, Header, type NavItem } from '../components
 import { ConsoleTemplate } from '../components/templates'
 import { RING_SECONDS, WRAP_UP_SECONDS, useAgentConsole } from '../hooks/useAgentConsole'
 import { useNow } from '../hooks/useNow'
+import { useReadiness } from '../hooks/useReadiness'
 import { useResource } from '../hooks/useResource'
+import { reportSince } from '../lib/myPerformance'
 import { initialsOf } from '../lib/people'
-import { formatClock, isSameDay, timeOfDay } from '../lib/time'
+import { formatClock, isSameDay, longDate, timeOfDay } from '../lib/time'
 import { ActiveCallPage } from './ActiveCallPage'
 import { HistoryPage } from './HistoryPage'
 import { HomePage } from './HomePage'
+import { MyPerformancePage } from './MyPerformancePage'
 import { TicketsPage } from './TicketsPage'
 import { WrapUpPage } from './WrapUpPage'
 
@@ -29,27 +32,36 @@ function greetingFor(date: Date) {
 const secondsSince = (from: number, now: number) => Math.max(0, Math.floor((now - from) / 1000))
 
 const HISTORY_DAYS = 7
+/** Pages of 100 calls read for "Performa Saya" (about four months of history). */
+const PERFORMANCE_MAX_PAGES = 30
 
 /**
- * Signed-in Agent Console. History and tickets come from the backend; the call
- * flow (ring, answer, verify, wrap-up) is still simulated until the Socket.IO
- * integration (tahap 5).
+ * Signed-in Agent Console, fully on the backend: REST for history, tickets and
+ * every call action; Socket.IO for rings and call events; mediasoup for audio.
  */
 export function AgentConsolePage({ staff, onSignOut }: { staff: ApiStaff; onSignOut: () => void }) {
   const agent = { name: staff.fullName, id: staff.agent?.employeeCode ?? `#${staff.id}`, initials: initialsOf(staff.fullName) }
-  const { state, actions } = useAgentConsole()
   const [page, setPage] = useState<NavItem>('Halaman Utama')
   const [notice, setNotice] = useState<string | null>(null)
   const now = useNow()
 
+  const notify = (message: string) => {
+    setNotice(message)
+    setTimeout(() => setNotice((current) => (current === message ? null : current)), 3500)
+  }
+  const { state, actions } = useAgentConsole(staff, {
+    notify,
+    // A call ended or a ticket was created: history and ticket lists are stale.
+    onDataChanged: () => {
+      calls.reload()
+      tickets.reload()
+    },
+  })
+  const readiness = useReadiness(state.connected)
+
   const { call, status } = state
   const phase = call?.phase
   const inCall = phase === 'active' || phase === 'wrapUp'
-
-  const notify = (message: string) => {
-    setNotice(message)
-    setTimeout(() => setNotice((current) => (current === message ? null : current)), 2800)
-  }
 
   const statusSeconds = secondsSince(state.statusSince, now)
   const ringElapsed = call ? secondsSince(call.ringAt, now) : 0
@@ -65,6 +77,19 @@ export function AgentConsolePage({ staff, onSignOut }: { staff: ApiStaff; onSign
   const tickets = useResource(`tickets:${staff.id}`, async (signal) => {
     const page = await listTickets({}, signal)
     return page.items.filter((t) => t.createdBy === staff.id || t.assignedTo?.id === staff.id)
+  })
+  // Loaded when "Performa" opens; calls handled since the oldest month on its trend chart.
+  const performance = useResource(page === 'Performa' ? `performance:${staff.id}` : null, async (signal) => {
+    const loadedAt = Date.now()
+    const [mine, ticketed] = await Promise.all([
+      listMyCallsSince(staff.id, reportSince(loadedAt), signal, PERFORMANCE_MAX_PAGES),
+      listTicketedCalls(signal),
+    ])
+    return {
+      loadedAt,
+      calls: mine.calls.filter((c) => c.status === 'ENDED').map((c) => toHandledCall(c, ticketed.uuids)),
+      partial: !mine.complete || !ticketed.complete,
+    }
   })
   const history = calls.data ?? []
   const myTickets = (tickets.data ?? []).map((t) => toTicket(t, now))
@@ -103,23 +128,46 @@ export function AgentConsolePage({ staff, onSignOut }: { staff: ApiStaff; onSign
   let content
   if (page === 'Riwayat') {
     content = <HistoryPage history={history} now={now} notice={historyNotice} />
+  } else if (page === 'Performa') {
+    content = (
+      <MyPerformancePage
+        agent={agent}
+        calls={performance.data?.calls}
+        loadedAt={performance.data?.loadedAt ?? now}
+        partial={performance.data?.partial}
+        notice={
+          <DataNotice
+            loading={performance.loading}
+            error={performance.error ? errorMessage(performance.error) : null}
+            onRetry={performance.reload}
+            what="data performa"
+          />
+        }
+        notify={notify}
+      />
+    )
   } else if (page === 'Ticket') {
     content = <TicketsPage tickets={myTickets} notice={ticketsNotice} onChanged={tickets.reload} notify={notify} />
   } else if (call && phase === 'active') {
-    content = <ActiveCallPage call={call} durationSeconds={callSeconds} tickets={state.tickets} actions={actions} notify={notify} />
+    content = <ActiveCallPage call={call} durationSeconds={callSeconds} actions={actions} notify={notify} />
   } else if (call && phase === 'wrapUp') {
     content = <WrapUpPage key={call.uuid} call={call} secondsLeft={wrapLeft} actions={actions} notify={notify} />
   } else {
     content = (
       <HomePage
         greeting={`${greetingFor(new Date(now))}, ${agent.name.split(' ')[0]}`}
+        today={longDate(now)}
         status={status}
         statusSeconds={statusSeconds}
         statusSince={timeOfDay(state.statusSince)}
         summary={summary}
         recentCalls={history.filter((h) => isSameDay(h.at, now)).slice(0, 6)}
         tickets={myTickets.filter((t) => t.status !== 'COMPLETED' && t.status !== 'CANCELLED')}
-        onTestAudio={() => notify('Tes audio: headset & mikrofon berfungsi')}
+        readiness={readiness.checks}
+        onTestAudio={async () => {
+          const device = await readiness.testMicrophone()
+          notify(device ? `Mikrofon berfungsi · ${device}` : 'Akses mikrofon ditolak · izinkan di pengaturan browser')
+        }}
         onToggleBreak={() => actions.setStatus(status === 'available' ? 'away' : 'available')}
         onOpenHistory={() => navigate('Riwayat')}
         onOpenTickets={() => navigate('Ticket')}
@@ -152,7 +200,7 @@ export function AgentConsolePage({ staff, onSignOut }: { staff: ApiStaff; onSign
           <IncomingCallModal
             caller={phase === 'ringing' && call ? call.caller : null}
             secondsLeft={ringLeft}
-            waitSeconds={(call?.caller.queueWaitSeconds ?? 0) + ringElapsed}
+            waitSeconds={call ? secondsSince(call.caller.queuedAt, now) : 0}
             onAnswer={() => {
               actions.answer()
               setPage('Halaman Utama')

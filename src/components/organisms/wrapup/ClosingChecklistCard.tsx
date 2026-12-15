@@ -7,7 +7,6 @@ export function ClosingChecklistCard({ call, onFinish }: { call: CallSession; on
     { label: 'Catatan tersimpan', done: Boolean(call.notes && call.notesSavedAt) },
     { label: 'Kartu aksi terkirim', done: call.actionCardPushed },
     { label: 'Mini-Ticket dibuat', done: call.ticketIds.length > 0 },
-    { label: 'Survei CSAT terkirim', done: true },
   ]
 
   return (

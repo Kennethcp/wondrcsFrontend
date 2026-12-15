@@ -1,7 +1,6 @@
 import { WorkspaceHeader } from '../shell'
 
-// "Performa" is hidden until the backend has an agent performance endpoint (pages/MyPerformancePage.tsx).
-const NAV_ITEMS = ['Halaman Utama', 'Riwayat', 'Ticket'] as const
+const NAV_ITEMS = ['Halaman Utama', 'Riwayat', 'Ticket', 'Performa'] as const
 export type NavItem = (typeof NAV_ITEMS)[number]
 
 export type AgentProfile = { name: string; id: string; initials: string }

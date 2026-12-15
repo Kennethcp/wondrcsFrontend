@@ -8,7 +8,6 @@ import type {
   QueuedCall,
   QueueName,
   RecoveryItem,
-  WatchAlertStatus,
   WatchAlertType,
 } from '../types'
 import { formatSpan, secondsSince } from './time'
@@ -80,12 +79,6 @@ export function slaBreaches(calls: QueuedCall[], now: number): SlaBreach[] {
 export const ALERT_TYPE_TONE: Record<WatchAlertType, PillTone> = {
   FRAUD_REPORTED: 'red',
   VERIFICATION_FAILED: 'purple',
-}
-
-export const ALERT_STATUS: Record<WatchAlertStatus, { label: string; tone: PillTone }> = {
-  NEW: { label: 'Baru', tone: 'brand' },
-  REVIEWED: { label: 'Ditinjau', tone: 'lime' },
-  CLOSED: { label: 'Selesai', tone: 'muted' },
 }
 
 // ── Recovery queue ─────────────────────────────────────────────────────────

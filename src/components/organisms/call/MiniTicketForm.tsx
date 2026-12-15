@@ -15,7 +15,8 @@ export type MiniTicketDefaults = { category: TicketCategory; subject: string }
 type MiniTicketFormProps = {
   callUuid: string
   defaults: MiniTicketDefaults
-  onSubmit: (ticket: NewTicket) => void
+  /** Resolves once the backend answered; the form stays disabled until then. */
+  onSubmit: (ticket: NewTicket) => unknown
   onCancel: () => void
   /** Heading id for the surrounding dialog/region. */
   titleId: string
@@ -28,14 +29,25 @@ export function MiniTicketForm({ callUuid, defaults, onSubmit, onCancel, titleId
   const [publicNote, setPublicNote] = useState('')
   const [internalNote, setInternalNote] = useState('')
   const [error, setError] = useState<string | null>(null)
+  const [pending, setPending] = useState(false)
 
-  const submit = (e: FormEvent<HTMLFormElement>) => {
+  const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
+    if (pending) return
     if (!subject.trim()) {
       setError('Subjek wajib diisi.')
       return
     }
-    onSubmit({ category, subject, publicNote, internalNote })
+    if (subject.trim().length > 150 || publicNote.trim().length > 1000 || internalNote.trim().length > 1000) {
+      setError('Subjek maks. 150 karakter, catatan maks. 1000 karakter.')
+      return
+    }
+    setPending(true)
+    try {
+      await onSubmit({ category, subject, publicNote, internalNote })
+    } finally {
+      setPending(false)
+    }
   }
 
   return (
@@ -118,8 +130,8 @@ export function MiniTicketForm({ callUuid, defaults, onSubmit, onCancel, titleId
         <Button variant="outline" size="lg" onClick={onCancel}>
           Batal
         </Button>
-        <Button type="submit" variant="primary" size="lg">
-          Buat tiket
+        <Button type="submit" variant="primary" size="lg" disabled={pending}>
+          {pending ? 'Menyimpan…' : 'Buat tiket'}
         </Button>
       </div>
     </form>

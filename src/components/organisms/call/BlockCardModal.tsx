@@ -17,7 +17,8 @@ export function BlockCardModal({
   card: DebitCard | null
   ownerName: string
   onCancel: () => void
-  onConfirm: (reason: BlockReason, note: string) => void
+  /** Resolves once Core Banking answered. */
+  onConfirm: (reason: BlockReason, note: string) => Promise<unknown>
 }) {
   return (
     <Modal open={card !== null} onClose={onCancel} labelledBy="block-title" className="max-w-140">
@@ -36,18 +37,25 @@ function BlockCardForm({
   card: DebitCard
   ownerName: string
   onCancel: () => void
-  onConfirm: (reason: BlockReason, note: string) => void
+  onConfirm: (reason: BlockReason, note: string) => Promise<unknown>
 }) {
   const id = useId()
+  const [pending, setPending] = useState(false)
   const [reason, setReason] = useState<BlockReason>('LOST')
   const [note, setNote] = useState('')
 
   return (
     <form
       className="flex flex-col p-8"
-      onSubmit={(e) => {
+      onSubmit={async (e) => {
         e.preventDefault()
-        onConfirm(reason, note.trim())
+        if (pending) return
+        setPending(true)
+        try {
+          await onConfirm(reason, note.trim())
+        } finally {
+          setPending(false)
+        }
       }}
     >
       <h2 id="block-title" className="text-2xl leading-8 font-bold">
@@ -122,8 +130,8 @@ function BlockCardForm({
         <Button variant="outline" size="lg" onClick={onCancel}>
           Batal
         </Button>
-        <Button type="submit" variant="danger" size="lg">
-          Blokir sekarang
+        <Button type="submit" variant="danger" size="lg" disabled={pending}>
+          {pending ? 'Memblokir…' : 'Blokir sekarang'}
         </Button>
       </div>
     </form>

@@ -2,15 +2,17 @@ import { useId } from 'react'
 import type { FcrPoint } from '../../../lib/myPerformance'
 import { ChartCard } from '../../molecules'
 
-const STEP = 10
+/** Gridline step: 10 points for a narrow range, 25 for a wide one (e.g. 0–100%). */
+const stepFor = (spread: number) => (spread > 40 ? 25 : 10)
 
 /** % resolved on the call over the last four periods; the current one is emphasised. */
 export function FcrTrendCard({ description, points }: { description: string; points: FcrPoint[] }) {
   const gradient = useId()
   const values = points.map((p) => p.pct)
-  const low = Math.max(0, Math.floor((Math.min(...values) - 5) / STEP) * STEP)
-  const high = Math.min(100, Math.ceil((Math.max(...values) + 5) / STEP) * STEP)
-  const ticks = Array.from({ length: (high - low) / STEP + 1 }, (_, i) => high - i * STEP)
+  const step = stepFor(Math.max(...values) - Math.min(...values))
+  const low = Math.max(0, Math.floor((Math.min(...values) - 5) / step) * step)
+  const high = Math.min(100, Math.ceil((Math.max(...values) + 5) / step) * step)
+  const ticks = Array.from({ length: (high - low) / step + 1 }, (_, i) => high - i * step)
   const y = (v: number) => ((high - v) / (high - low)) * 100
   const x = (i: number) => (points.length > 1 ? 5 + (i / (points.length - 1)) * 90 : 50)
   const line = points.map((p, i) => `${x(i)},${y(p.pct)}`).join(' ')
@@ -19,14 +21,14 @@ export function FcrTrendCard({ description, points }: { description: string; poi
   return (
     <ChartCard title="Tren selesai langsung" description={description}>
       <div className="grid grid-cols-[32px_1fr] gap-x-3">
-        <div aria-hidden="true" className="relative h-56">
+        <div aria-hidden="true" className="relative mt-6 h-56">
           {ticks.map((t) => (
             <span key={t} className="absolute right-0 -translate-y-1/2 text-xs text-ink-soft tabular-nums" style={{ top: `${y(t)}%` }}>
               {t}%
             </span>
           ))}
         </div>
-        <div className="relative h-56">
+        <div className="relative mt-6 h-56">
           {ticks.map((t) => (
             <span
               key={t}

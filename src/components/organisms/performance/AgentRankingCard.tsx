@@ -35,7 +35,7 @@ export function AgentRankingCard({ report }: { report: PerformanceReport }) {
                     <Avatar initials={a.agent.initials} size="sm" tone={a.agent.tone} />
                     <div>
                       <p className="font-medium">{a.agent.name}</p>
-                      <p className="text-xs leading-4 text-ink-soft">{a.agent.id}</p>
+                      <p className="text-xs leading-4 text-ink-soft">{a.agent.code ?? `#${a.agent.id}`}</p>
                     </div>
                   </div>
                 </th>
@@ -53,7 +53,11 @@ export function AgentRankingCard({ report }: { report: PerformanceReport }) {
                 </td>
                 <td className="px-4 py-3 tabular-nums">{formatClock(a.ahtSeconds)}</td>
                 <td className="px-4 py-3">
-                  <Sparkline values={a.fcrTrend} label={`Tren selesai langsung 4 minggu: ${a.fcrTrend.map((v) => `${v}%`).join(', ')}`} />
+                  {a.fcrTrend.length > 1 ? (
+                    <Sparkline values={a.fcrTrend} label={`Tren selesai langsung 4 minggu: ${a.fcrTrend.map((v) => `${v}%`).join(', ')}`} />
+                  ) : (
+                    <span className="text-xs text-ink-soft">Data belum cukup</span>
+                  )}
                 </td>
               </tr>
             ))}

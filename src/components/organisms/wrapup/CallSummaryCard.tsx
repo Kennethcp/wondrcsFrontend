@@ -15,9 +15,9 @@ export function CallSummaryCard({ call }: { call: CallSession }) {
 
   const figures: { label: string; value: string; full?: string }[] = [
     { label: 'Durasi', value: formatClock(duration) },
-    { label: 'Kualitas', value: 'RELAY · baik' },
+    { label: 'Jalur audio', value: call.candidateType ?? '—' },
     { label: 'block_ref', value: ref ? `BLK-…-${ref.slice(-4)}` : '—', full: ref },
-    { label: 'CSAT', value: 'Menunggu' },
+    { label: 'Mini-Ticket', value: String(call.ticketIds.length) },
   ]
 
   return (

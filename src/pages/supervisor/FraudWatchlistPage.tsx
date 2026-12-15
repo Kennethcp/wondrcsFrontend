@@ -1,31 +1,48 @@
 import { useState } from 'react'
-import { Pill } from '../../components/atoms'
+import { DataNotice } from '../../components/molecules'
 import { AlertDetailCard, AlertListCard, FraudKpis, type AlertFilter } from '../../components/organisms/fraud'
+import { LivePill } from '../../components/organisms/supervisor'
 import { PageTemplate, SplitTemplate } from '../../components/templates'
-import { WATCH_ALERTS } from '../../data/supervisorSample'
+import { errorMessage } from '../../api/http'
+import { useFraudWatchlist } from '../../hooks/useFraudWatchlist'
+import type { SupervisorLive } from '../../hooks/useSupervisorLive'
 
 // Built from Dashboard - Copy.figcraft › "Supervisor – Security & Fraud Watchlist".
-// Still sample data: the alerts arrive on the SSE stream (a later step), and the
-// backend has no endpoint to mark an alert reviewed/closed, so those actions are hidden.
+// Live alerts come on the SSE stream; today's earlier alerts are rebuilt from the
+// calls' event trails. The backend keeps no review state for alerts, so there are
+// no "reviewed/closed" actions.
 
-export function FraudWatchlistPage() {
-  const alertsAll = WATCH_ALERTS
+export function FraudWatchlistPage({ live, now }: { live: SupervisorLive; now: number }) {
+  const { alerts, totals, scan, partial } = useFraudWatchlist(live, now)
   const [filter, setFilter] = useState<AlertFilter>('all')
-  const [selectedId, setSelectedId] = useState<string | null>(alertsAll[0]?.id ?? null)
+  const [selectedId, setSelectedId] = useState<string | null>(null)
 
-  const alerts = alertsAll.filter((a) => filter === 'all' || a.type === filter).sort((a, b) => b.at - a.at)
-  const selected = alertsAll.find((a) => a.id === selectedId) ?? null
+  const shown = alerts.filter((a) => filter === 'all' || a.type === filter)
+  const selected = alerts.find((a) => a.id === selectedId) ?? shown[0] ?? null
 
   return (
     <PageTemplate
       title="Security & fraud watchlist"
       description="Alert real-time untuk VERIFICATION_FAILED (3x gagal) dan FRAUD_REPORTED"
-      actions={<Pill tone="soft">Data contoh · belum tersambung</Pill>}
+      actions={<LivePill via={live.streaming ? 'SSE' : 'menyambung…'} />}
     >
-      <FraudKpis alerts={alertsAll} />
+      <DataNotice
+        loading={scan.loading}
+        error={scan.error ? errorMessage(scan.error) : null}
+        onRetry={scan.reload}
+        what="riwayat alert hari ini"
+      />
+      {partial && (
+        <p role="status" className="rounded-2xl bg-[#fff4e5] px-4 py-3 text-[13px] leading-5 text-[#8a3d0f]">
+          Volume panggilan hari ini besar: hanya panggilan terbaru yang dipindai. Alert baru tetap masuk lewat stream.
+        </p>
+      )}
+      <FraudKpis totals={totals} streaming={live.streaming} />
       <SplitTemplate
         stickyAside
-        main={<AlertListCard alerts={alerts} filter={filter} onFilterChange={setFilter} selectedId={selectedId} onSelect={setSelectedId} />}
+        main={
+          <AlertListCard alerts={shown} filter={filter} onFilterChange={setFilter} selectedId={selected?.id ?? null} onSelect={setSelectedId} />
+        }
         aside={<AlertDetailCard alert={selected} />}
       />
     </PageTemplate>

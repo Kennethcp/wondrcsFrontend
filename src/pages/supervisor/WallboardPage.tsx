@@ -12,7 +12,7 @@ import { longDate, timeOfDay } from '../../lib/time'
 import type { QueuedCall } from '../../types'
 
 // Built from Dashboard - Copy.figcraft › "Supervisor – Live Floor Wallboard".
-// Data: GET /api/dashboard/snapshot, polled (the SSE stream comes in a later step).
+// Data: the SSE stream (GET /api/dashboard/stream), or GET /api/dashboard/snapshot polled while it is down.
 
 export function WallboardPage({
   live,
@@ -50,8 +50,8 @@ export function WallboardPage({
   return (
     <PageTemplate
       title="Live floor wallboard"
-      description={`Read-only · diperbarui tiap ${SNAPSHOT_POLL_MS / 1000} detik · ${longDate(now)} ${timeOfDay(now)}`}
-      actions={<LivePill via={`${SNAPSHOT_POLL_MS / 1000} dtk`} />}
+      description={`Read-only · ${live.streaming ? 'real-time (SSE)' : `diperbarui tiap ${SNAPSHOT_POLL_MS / 1000} detik`} · ${longDate(now)} ${timeOfDay(now)}`}
+      actions={<LivePill via={live.streaming ? 'SSE' : `${SNAPSHOT_POLL_MS / 1000} dtk`} />}
     >
       <ResourceNotice resource={live.snapshot} what="data wallboard" />
       {snap && (

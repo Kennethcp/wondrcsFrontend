@@ -33,9 +33,10 @@ export function WrapUpPage({ call, secondsLeft, actions, notify }: WrapUpPagePro
         <MiniTicketPanel
           call={call}
           defaults={defaults}
-          onCreate={(ticket) => {
-            actions.createTicket(ticket)
-            notify('Mini-Ticket dibuat · status CREATED')
+          onCreate={async (ticket) => {
+            const id = await actions.createTicket(ticket)
+            if (id) notify(`Mini-Ticket ${id} dibuat · status CREATED`)
+            return id
           }}
         />
       }

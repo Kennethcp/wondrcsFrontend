@@ -45,7 +45,9 @@ export function TicketsPage({
 
   const visible = tickets.filter(matches(filter))
   const listed = tickets.find((t) => t.id === selectedId) ?? visible[0] ?? null
-  const detail = useResource(listed ? `ticket:${listed.id}` : null, (signal) => getTicket(listed!.id, signal))
+  // Id read outside the loader: the React Compiler would otherwise read `listed.id` on every render.
+  const listedId = listed?.id ?? null
+  const detail = useResource(listedId ? `ticket:${listedId}` : null, (signal) => getTicket(listedId ?? '', signal))
   const selected = detail.data ? toTicket(detail.data) : listed
 
   /** Runs one change against the backend, then refreshes the detail and the list. */
