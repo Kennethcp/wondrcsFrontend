@@ -2,7 +2,6 @@ import type { CallSession } from '../../../types'
 import { Avatar, Card, Divider, Heading, Pill } from '../../atoms'
 import { DataItem } from '../../molecules'
 
-/** What the backend knows about the caller: identity from the call, history from GET /api/customers/:cif/calls. */
 export function Customer360Card({ call }: { call: CallSession }) {
   const { caller } = call
   const p = caller.profile
@@ -26,31 +25,40 @@ export function Customer360Card({ call }: { call: CallSession }) {
         <Avatar initials={caller.initials} size="lg" />
         <div className="min-w-0">
           <p className="truncate text-xl leading-6.5 font-bold">{caller.name}</p>
-          <p className="mt-1 text-[13px] leading-4.5 text-ink-soft">
-            {guest ? `Tamu · callback ${caller.maskedPhone}` : (caller.maskedCif ?? 'CIF tidak tersedia')}
-          </p>
+          <div className="mt-1 flex flex-wrap items-center gap-2">
+            <span className="text-[13px] leading-4.5 text-ink-soft">
+              {guest ? `Tamu · callback ${caller.maskedPhone}` : [caller.maskedCif, p?.since && `Nasabah sejak ${p.since}`].filter(Boolean).join(' · ')}
+            </span>
+            {p && <Pill tone="limeStrong">{p.tier}</Pill>}
+          </div>
         </div>
       </div>
 
       <Divider />
-      <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3">
-        <DataItem label={guest ? 'Nomor callback' : 'No. HP'} value={caller.maskedPhone} />
-        {guest ? (
-          <DataItem label="Verifikasi" value={`Berhasil · percobaan ${call.attempts.length || 1}`} />
-        ) : (
-          <DataItem label="Panggilan 30 hari" value={p ? p.calls30d : '…'} />
-        )}
-        <DataItem label="Kategori" value={caller.category} />
-      </dl>
+      {p ? (
+        <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3">
+          <DataItem label="No. HP" value={caller.maskedPhone} />
+          <DataItem label="Email" value={p.maskedEmail} />
+          <DataItem label="Kanal" value={p.channel} />
+          <DataItem label="Status KYC" value={p.kyc} />
+          <DataItem label="Kota" value={p.city} />
+          <DataItem label="Panggilan 30 hari" value={p.calls30d} />
+        </dl>
+      ) : (
+        <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3">
+          <DataItem label={guest ? "Nomor callback" : "No. HP"} value={caller.maskedPhone} />
+          <DataItem label="Verifikasi" value={call.verified ? "Terverifikasi" : "Belum terverifikasi"} />
+        </dl>
+      )}
 
-      {p && p.recent.length > 0 && (
+      {p && (
         <>
           <Divider />
           <div>
             <p className="text-[13px] leading-4.5 font-bold">Riwayat terakhir</p>
             <ul className="mt-1.5 flex flex-wrap gap-x-10 gap-y-1 text-[13px] leading-4.5 text-ink-soft">
-              {p.recent.map((r, i) => (
-                <li key={`${i}-${r}`}>{r}</li>
+              {p.recent.map((r) => (
+                <li key={r}>{r}</li>
               ))}
             </ul>
           </div>

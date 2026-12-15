@@ -1,13 +1,11 @@
-import { useId, useState, type FormEvent } from 'react'
+import { useId, useState } from 'react'
 import { shortDate, timeOfDay } from '../../../lib/time'
 import { TICKET_STATUS } from '../../../lib/tones'
 import type { Ticket, TicketNote, TicketStatus } from '../../../types'
-import { Button, Card, Divider, Heading, Pill, TextArea } from '../../atoms'
-import { DataItem, TicketNoteItem, TicketProgress } from '../../molecules'
+import { Button, Card, Divider, Heading, Pill } from '../../atoms'
+import { DataItem, Modal, TicketNoteItem, TicketProgress } from '../../molecules'
 import { TicketNoteForm } from './TicketNoteForm'
 
-// Allowed transitions (backend PATCH /api/tickets/{ticketNo}): CREATED -> IN_PROGRESS | CANCELLED,
-// IN_PROGRESS -> WAITING_CUSTOMER | COMPLETED, WAITING_CUSTOMER -> IN_PROGRESS | CANCELLED.
 const TRANSITIONS: Record<TicketStatus, { to: TicketStatus; label: string; variant: 'primary' | 'outline' | 'dangerOutline' }[]> = {
   CREATED: [
     { to: 'IN_PROGRESS', label: 'Mulai proses', variant: 'primary' },
@@ -19,42 +17,27 @@ const TRANSITIONS: Record<TicketStatus, { to: TicketStatus; label: string; varia
   ],
   WAITING_CUSTOMER: [
     { to: 'IN_PROGRESS', label: 'Lanjutkan proses', variant: 'primary' },
-    { to: 'CANCELLED', label: 'Batalkan', variant: 'dangerOutline' },
   ],
   COMPLETED: [],
   CANCELLED: [],
 }
 
-/**
- * One Mini-Ticket: status actions, details, notes. Completing asks for resolution
- * notes (sent to the customer; the backend requires them). The callbacks resolve
- * to true on success; `busy` locks the actions while a request runs.
- */
 export function TicketDetail({
   ticket,
-  busy = false,
   onChangeStatus,
   onAddNote,
 }: {
   ticket: Ticket
-  busy?: boolean
-  onChangeStatus: (status: TicketStatus, resolutionNotes?: string) => Promise<boolean> | void
-  onAddNote: (text: string, visibility: TicketNote['visibility']) => Promise<boolean> | void
+  onChangeStatus: (status: TicketStatus, details?: { message?: string; resolutionNotes?: string }) => Promise<boolean>
+  onAddNote: (text: string, visibility: TicketNote['visibility']) => void
 }) {
   const id = useId()
+  const [pendingStatus, setPendingStatus] = useState<'WAITING_CUSTOMER' | 'COMPLETED' | null>(null)
+  const completing = pendingStatus === 'COMPLETED'
+  const [message, setMessage] = useState('')
+  const [sending, setSending] = useState(false)
   const s = TICKET_STATUS[ticket.status]
   const cancelled = ticket.status === 'CANCELLED'
-  const [completing, setCompleting] = useState(false)
-  const [resolution, setResolution] = useState('')
-
-  const complete = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault()
-    if (!resolution.trim()) return
-    if ((await onChangeStatus('COMPLETED', resolution.trim())) !== false) {
-      setCompleting(false)
-      setResolution('')
-    }
-  }
 
   return (
     <Card className="gap-6 p-8" labelledBy={`${id}-title`}>
@@ -77,43 +60,15 @@ export function TicketDetail({
         </div>
         <div className="flex flex-wrap gap-2">
           {TRANSITIONS[ticket.status].map((t) => (
-            <Button
-              key={t.to}
-              variant={t.variant}
-              disabled={busy || completing}
-              onClick={() => (t.to === 'COMPLETED' ? setCompleting(true) : onChangeStatus(t.to))}
-            >
+            <Button key={t.to} variant={t.variant} onClick={() => { if (t.to === 'WAITING_CUSTOMER' || t.to === 'COMPLETED') {
+                setMessage('')
+                setPendingStatus(t.to)
+              } else void onChangeStatus(t.to) }}>
               {t.label}
             </Button>
           ))}
         </div>
       </div>
-
-      {completing && (
-        <form onSubmit={complete} className="flex flex-col gap-3 rounded-2xl bg-[#def4f1] p-5" aria-labelledby={`${id}-resolve`}>
-          <Heading as="h3" id={`${id}-resolve`}>
-            Catatan penyelesaian
-          </Heading>
-          <p className="text-[13px] leading-5 text-ink-soft">Dikirim ke nasabah bersama status Selesai.</p>
-          <TextArea
-            aria-label="Catatan penyelesaian"
-            value={resolution}
-            onChange={(e) => setResolution(e.target.value)}
-            placeholder="Contoh: Kartu pengganti sudah dikirim ke alamat terdaftar."
-            className="h-24 bg-white"
-            maxLength={1000}
-            autoFocus
-          />
-          <div className="flex justify-end gap-2">
-            <Button onClick={() => setCompleting(false)} disabled={busy}>
-              Batal
-            </Button>
-            <Button type="submit" variant="primary" disabled={busy || !resolution.trim()}>
-              Selesaikan tiket
-            </Button>
-          </div>
-        </form>
-      )}
 
       <dl className="grid grid-cols-2 gap-x-6 gap-y-4 md:grid-cols-4">
         <DataItem label="Kategori" value={ticket.category} />
@@ -122,24 +77,42 @@ export function TicketDetail({
         <DataItem label="Call UUID" value={<span className="font-mono text-xs">{ticket.callUuid}</span>} />
       </dl>
 
-      {(ticket.description || ticket.resolutionNotes) && (
-        <div className="grid gap-4 md:grid-cols-2">
-          {ticket.description && (
-            <div>
-              <p className="text-xs leading-4 text-ink-soft">Deskripsi</p>
-              <p className="mt-1 text-sm leading-5.5 whitespace-pre-line">{ticket.description}</p>
-            </div>
-          )}
-          {ticket.resolutionNotes && (
-            <div>
-              <p className="text-xs leading-4 text-ink-soft">Catatan penyelesaian</p>
-              <p className="mt-1 text-sm leading-5.5 whitespace-pre-line">{ticket.resolutionNotes}</p>
-            </div>
-          )}
-        </div>
-      )}
-
       <TicketProgress status={ticket.status} />
+      <Modal open={pendingStatus !== null} labelledBy={`${id}-confirm`} onClose={() => { if (!sending) setPendingStatus(null) }}>
+        <form className="grid gap-4 p-6" onSubmit={async (event) => {
+          event.preventDefault()
+          if (!pendingStatus || sending || !message.trim()) return
+          setSending(true)
+          try {
+            const text = message.trim()
+            const details = completing ? { resolutionNotes: text } : { message: text }
+            if (await onChangeStatus(pendingStatus, details)) {
+              setPendingStatus(null)
+              setMessage('')
+            }
+          } finally {
+            setSending(false)
+          }
+        }}>
+          <Heading id={`${id}-confirm`}>{completing ? 'Selesaikan tiket' : 'Minta konfirmasi nasabah'}</Heading>
+          <label className="grid gap-2">
+            {completing ? 'Catatan penyelesaian (wajib)' : 'Pesan publik untuk nasabah'}
+            <textarea className="rounded-xl border border-hairline p-3" value={message}
+              onChange={(event) => setMessage(event.target.value)} required maxLength={1000} disabled={sending} />
+          </label>
+          <div className="flex justify-end gap-2">
+            <Button disabled={sending} onClick={() => setPendingStatus(null)}>Batal</Button>
+            <Button type="submit" variant="primary" disabled={sending || !message.trim()}>{completing ? 'Simpan dan selesaikan' : 'Kirim permintaan'}</Button>
+          </div>
+        </form>
+      </Modal>
+
+      {ticket.resolutionNotes && (
+        <section aria-labelledby={`${id}-resolution`}>
+          <Heading as="h3" id={`${id}-resolution`}>Catatan penyelesaian</Heading>
+          <p className="mt-2 whitespace-pre-wrap break-words text-sm">{ticket.resolutionNotes}</p>
+        </section>
+      )}
 
       <Divider />
 
@@ -159,7 +132,7 @@ export function TicketDetail({
           )}
         </section>
 
-        <TicketNoteForm titleId={`${id}-add`} disabled={cancelled || ticket.status === 'COMPLETED' || busy} onAdd={onAddNote} />
+        <TicketNoteForm titleId={`${id}-add`} disabled={cancelled} onAdd={onAddNote} />
       </div>
     </Card>
   )

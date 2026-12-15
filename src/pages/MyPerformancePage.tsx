@@ -4,7 +4,7 @@ import { SegmentedControl } from '../components/molecules'
 import { CallOutcomeCard, CallVolumeCard, CategoryBreakdownCard, FcrTrendCard, PerformanceKpis } from '../components/organisms/performance'
 import { PageTemplate, SplitTemplate } from '../components/templates'
 import { downloadCsv } from '../lib/download'
-import { buildMyReport, myReportCsv, MY_PERIODS, type HandledCall } from '../lib/myPerformance'
+import { buildMyReport, myReportCsv, MY_PERIODS, type HandledCall } from '../lib/agentPerformance'
 import { compactDate, hourMinute } from '../lib/time'
 import type { PeriodKey } from '../types'
 

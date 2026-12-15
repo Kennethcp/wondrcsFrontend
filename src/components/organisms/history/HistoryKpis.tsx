@@ -12,7 +12,7 @@ export function HistoryKpis({ history, now }: { history: CallRecord[]; now: numb
     <dl className="grid grid-cols-2 gap-4 lg:grid-cols-4">
       <KpiTile variant="card" label="Panggilan hari ini" value={String(today.length)} />
       <KpiTile variant="card" label="Selesai" value={String(completed.length)} />
-      <KpiTile variant="card" label="Terlewat / terputus" value={String(today.length - completed.length)} />
+      <KpiTile variant="card" label="Terlewat" value={String(today.length - completed.length)} />
       <KpiTile variant="card" label="Rata-rata durasi" value={formatClock(avg)} />
     </dl>
   )

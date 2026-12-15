@@ -1,50 +1,28 @@
-import { useState } from 'react'
-import { DataNotice } from '../../components/molecules'
-import { AlertDetailCard, AlertListCard, FraudKpis, type AlertFilter } from '../../components/organisms/fraud'
-import { LivePill } from '../../components/organisms/supervisor'
-import { PageTemplate, SplitTemplate } from '../../components/templates'
-import { errorMessage } from '../../api/http'
-import { useFraudWatchlist } from '../../hooks/useFraudWatchlist'
-import type { SupervisorLive } from '../../hooks/useSupervisorLive'
+import { Card, Pill } from '../../components/atoms'
+import { PageTemplate } from '../../components/templates'
+import type { useDashboardAlerts } from '../../hooks/useDashboardAlerts'
 
-// Built from Dashboard - Copy.figcraft › "Supervisor – Security & Fraud Watchlist".
-// Live alerts come on the SSE stream; today's earlier alerts are rebuilt from the
-// calls' event trails. The backend keeps no review state for alerts, so there are
-// no "reviewed/closed" actions.
-
-export function FraudWatchlistPage({ live, now }: { live: SupervisorLive; now: number }) {
-  const { alerts, totals, scan, partial } = useFraudWatchlist(live, now)
-  const [filter, setFilter] = useState<AlertFilter>('all')
-  const [selectedId, setSelectedId] = useState<string | null>(null)
-
-  const shown = alerts.filter((a) => filter === 'all' || a.type === filter)
-  const selected = alerts.find((a) => a.id === selectedId) ?? shown[0] ?? null
-
+export function FraudWatchlistPage({ stream }: { stream: ReturnType<typeof useDashboardAlerts> }) {
   return (
     <PageTemplate
       title="Security & fraud watchlist"
-      description="Alert real-time untuk VERIFICATION_FAILED (3x gagal) dan FRAUD_REPORTED"
-      actions={<LivePill via={live.streaming ? 'SSE' : 'menyambung…'} />}
+      description="Alert penipuan dan verifikasi gagal yang diterima sejak dashboard dibuka."
+      actions={<Pill tone={stream.connected ? 'teal' : 'soft'}>{stream.connected ? 'Terhubung' : 'Menunggu koneksi'}</Pill>}
     >
-      <DataNotice
-        loading={scan.loading}
-        error={scan.error ? errorMessage(scan.error) : null}
-        onRetry={scan.reload}
-        what="riwayat alert hari ini"
-      />
-      {partial && (
-        <p role="status" className="rounded-2xl bg-[#fff4e5] px-4 py-3 text-[13px] leading-5 text-[#8a3d0f]">
-          Volume panggilan hari ini besar: hanya panggilan terbaru yang dipindai. Alert baru tetap masuk lewat stream.
-        </p>
-      )}
-      <FraudKpis totals={totals} streaming={live.streaming} />
-      <SplitTemplate
-        stickyAside
-        main={
-          <AlertListCard alerts={shown} filter={filter} onFilterChange={setFilter} selectedId={selected?.id ?? null} onSelect={setSelectedId} />
-        }
-        aside={<AlertDetailCard alert={selected} />}
-      />
+      <Card>
+        {stream.alerts.length === 0 ? <p>Belum ada alert yang diterima pada sesi ini.</p> : (
+          <ul className="divide-y divide-hairline">
+            {stream.alerts.map((alert) => (
+              <li key={`${alert.callUuid}-${alert.kind}-${alert.at}`} className="flex flex-wrap items-center gap-3 py-3">
+                <Pill tone="red">{alert.kind}</Pill>
+                <time dateTime={alert.at}>{new Date(alert.at).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' })}</time>
+                <span className="break-all">Panggilan {alert.callUuid}</span>
+                {alert.agentId !== null && <span>Agent #{alert.agentId}</span>}
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
     </PageTemplate>
   )
 }

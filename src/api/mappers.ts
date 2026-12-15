@@ -1,30 +1,11 @@
-import type { HandledCall } from '../lib/myPerformance'
+import type { QaRecording, RecordingDetail, TimelineEvent } from '../types'
+import type { ApiRecording, ApiRecordingDetail } from './types'
 import { maskCif, maskPhone, person } from '../lib/people'
-import { dayMonth, formatClock, formatSpan } from '../lib/time'
-import type {
-  Caller,
-  CallRecord,
-  DebitCard,
-  EscalationTicket,
-  FloorAgent,
-  QueuedCall,
-  Recording,
-  RecordingDetail,
-  RecoveryItem,
-  Ticket,
-  TicketNote,
-  TimelineEvent,
-  WatchAlert,
-} from '../types'
+import { formatSpan } from '../lib/time'
+import type { CallRecord, EscalationTicket, FloorAgent, QueuedCall, RecoveryItem, Ticket, TicketNote } from '../types'
 import type {
   ApiCallbackItem,
-  ApiCallEvent,
-  ApiCallEventType,
-  ApiCard,
-  ApiIncomingCall,
   ApiDashboardSnapshot,
-  ApiRecording,
-  ApiRecordingDetail,
   ApiRosterEntry,
   ApiStaffCall,
   ApiStaffTicket,
@@ -149,175 +130,17 @@ export function toRecoveryItem(c: ApiCallbackItem): RecoveryItem {
     mode: loggedIn ? 'AUTHENTICATED' : 'GUEST',
     reference: (loggedIn ? maskCif(c.cif) : maskPhone(c.callbackPhone)) ?? 'Tanpa nomor callback',
     category: c.callReason,
-    reason: c.status === 'MISSED' ? 'Tidak terjawab' : 'Koneksi terputus',
+    reason: c.status === 'MISSED' ? 'Timeout antrean' : 'Koneksi terputus',
+    attempts: 0,
   }
 }
 
-/** A call the agent handled, for "Performa Saya"; `ticketed` holds the call UUIDs that have a follow-up ticket. */
-export function toHandledCall(call: ApiStaffCall, ticketed: ReadonlySet<string>): HandledCall {
-  return {
-    at: ms(call.answeredAt ?? call.queuedAt),
-    category: call.callReason,
-    durationSeconds: call.durationSec ?? 0,
-    needsTicket: ticketed.has(call.uuid),
-  }
-}
-
-// ── Calls in progress ──────────────────────────────────────────────────────
-
-const EMERGENCY_REASONS = new Set(['BLOCK_CARD', 'FRAUD_REPORT'])
-
-/** The wondr app's transaction / card hint, e.g. "QRIS TRX-99812 · PENDING · kartu •••• 1234". */
-function complaintOf(context: ApiIncomingCall['context']) {
-  if (!context) return undefined
-  const tx = [context.txType, context.txRef].filter(Boolean).join(' ')
-  const parts = [tx, context.txStatus, context.cardLast4 && `kartu •••• ${context.cardLast4}`].filter(Boolean)
-  return parts.length ? parts.join(' · ') : undefined
-}
-
-/** The caller as shown on the ring modal and during the call (agent socket `incoming_call`). */
-export function toCaller({ call, customer, priority, context }: ApiIncomingCall): Caller {
-  const guest = call.callerType === 'GUEST'
-  const name = customer?.fullName ?? call.guestName ?? (guest ? 'Tamu' : 'Nasabah wondr')
-  const emergency = priority || EMERGENCY_REASONS.has(call.callReason)
-  return {
-    name,
-    initials: person(call.uuid, name).initials,
-    mode: guest ? 'GUEST' : 'AUTHENTICATED',
-    category: call.callReason,
-    emergency,
-    cif: customer?.cif,
-    maskedCif: maskCif(customer?.cif ?? null) ?? undefined,
-    maskedPhone: maskPhone(customer?.phone ?? call.guestPhone) ?? 'Tanpa nomor',
-    queue: emergency ? 'Darurat' : 'Standar',
-    queuedAt: ms(call.queuedAt),
-    complaint: complaintOf(context),
-  }
-}
-
-const CARD_ART: DebitCard['art'][] = ['orange', 'teal', 'purple']
-
-/** "DEBIT_PLATINUM" → "Debit Platinum". */
-const cardName = (type: string) =>
-  type
-    .toLowerCase()
-    .split('_')
-    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-    .join(' ')
-
-export function toDebitCard(card: ApiCard, index: number): DebitCard {
-  return {
-    id: String(card.id),
-    name: cardName(card.cardType),
-    maskedNumber: card.maskedNumber.replace(/-/g, ' '),
-    art: CARD_ART[index % CARD_ART.length],
-    status: card.status === 'ACTIVE' ? 'ACTIVE' : 'BLOCKED',
-  }
-}
-
-const EVENT_TEXT: Partial<Record<ApiCallEventType, [string, TimelineEvent['tone']]>> = {
-  CREATED: ['Masuk antrean', 'orange'],
-  RINGING: ['Berdering di agent', 'orange'],
-  REJECTED: ['Ditolak agent', 'gray'],
-  RING_TIMEOUT: ['Tidak dijawab', 'gray'],
-  ANSWERED: ['Dijawab', 'teal'],
-  RECONNECTED: ['Tersambung kembali', 'teal'],
-  ENDED: ['Panggilan berakhir', 'gray'],
-  CANCELLED: ['Dibatalkan penelepon', 'gray'],
-  MISSED: ['Terlewat', 'red'],
-  FAILED: ['Terputus', 'red'],
-  VERIFIED: ['Tamu terverifikasi · aksi protektif terbuka', 'teal'],
-  VERIFICATION_FAILED: ['Verifikasi gagal', 'red'],
-  CARD_BLOCKED: ['Kartu diblokir', 'red'],
-  FRAUD_REPORTED: ['Fraud dilaporkan · Supervisor diberi tahu', 'red'],
-  MEDIA_CONNECTED: ['Audio tersambung', 'teal'],
-  MEDIA_DISCONNECTED: ['Audio terputus', 'red'],
-  MEDIA_RECONNECTED: ['Audio tersambung kembali', 'teal'],
-  SIGNALING_DISCONNECTED: ['Koneksi sinyal terputus', 'red'],
-  SIGNALING_RECONNECTED: ['Koneksi sinyal kembali', 'teal'],
-  RECORDING_CONSENT_GIVEN: ['Nasabah setuju direkam (tombol 1)', 'teal'],
-  RECORDING_CONSENT_DECLINED: ['Nasabah menolak direkam', 'purple'],
-  RECORDING_STARTED: ['Rekaman dimulai', 'purple'],
-  RECORDING_STOPPED: ['Rekaman selesai', 'purple'],
-  TICKET_CREATED: ['Mini-Ticket dibuat', 'orange'],
-}
-
-/** GET /api/calls/:uuid/events → the call timeline card. */
-export function toTimelineEvent(e: ApiCallEvent): TimelineEvent {
-  const [text, tone] = EVENT_TEXT[e.type] ?? [e.type, 'gray' as const]
-  return { at: ms(e.occurredAt), code: e.type, detail: e.detail ? `${text} · ${e.detail}` : text, tone }
-}
-
-// ── Security & fraud watchlist ─────────────────────────────────────────────
-
-const VERIFICATION_TEXT: Record<ApiVerificationStatus, (failed: number) => string> = {
-  LOGGED_IN: () => 'JWT wondr',
-  VERIFIED: (n) => (n ? `Berhasil (percobaan ${n + 1})` : 'Berhasil'),
-  FAILED: (n) => `Gagal ${n}x`,
-  UNVERIFIED: (n) => (n ? `Belum · gagal ${n}x` : 'Belum diverifikasi'),
-}
-
-function durationText(call: ApiStaffCall, now: number) {
-  if (call.status === 'ONGOING' && call.answeredAt) return `${formatClock((now - ms(call.answeredAt)) / 1000)} · masih aktif`
-  if (call.durationSec !== null) return `${formatClock(call.durationSec)} · ${call.status === 'ENDED' ? 'selesai' : call.status.toLowerCase()}`
-  return call.status.toLowerCase()
-}
-
-/** What the agent did on the call, from its events. */
-function actionText(events: readonly ApiCallEvent[]) {
-  const blocks = events.filter((e) => e.type === 'CARD_BLOCKED')
-  const parts: string[] = []
-  if (blocks.length) parts.push(blocks.length === 1 ? 'Kartu diblokir' : `${blocks.length} kartu diblokir`)
-  if (events.some((e) => e.type === 'TICKET_CREATED')) parts.push('tiket dibuat')
-  return parts.length ? parts.join(' · ') : 'Tidak ada aksi'
-}
-
-/**
- * The alerts of one call: FRAUD_REPORTED for each fraud report, VERIFICATION_FAILED
- * once a guest ran out of attempts. `live` holds the call UUIDs that came on the stream.
- */
-export function toWatchAlerts(
-  call: ApiStaffCall,
-  events: readonly ApiCallEvent[],
-  { agent, live, now }: { agent: string; live: ReadonlySet<string>; now: number },
-): WatchAlert[] {
-  const guest = call.callerType === 'GUEST'
-  const base = {
-    callUuid: call.uuid,
-    caller: guest ? (call.guestName ?? 'Tidak dikenal') : 'Nasabah wondr',
-    mode: call.callerType,
-    reference: guest ? (maskPhone(call.guestPhone) ?? 'Tanpa nomor') : 'Nasabah login',
-    agent,
-    duration: durationText(call, now),
-    verification: (VERIFICATION_TEXT[call.verificationStatus] ?? VERIFICATION_TEXT.UNVERIFIED)(call.failedVerifications),
-    action: actionText(events),
-    events: events.map(toTimelineEvent),
-    live: live.has(call.uuid),
-  }
-  const alerts: WatchAlert[] = events
-    .filter((e) => e.type === 'FRAUD_REPORTED')
-    .map((e, i) => ({ ...base, id: `FR-${call.uuid}-${i}`, type: 'FRAUD_REPORTED', at: ms(e.occurredAt), summary: e.detail ?? 'Fraud dilaporkan agent' }))
-  if (call.verificationStatus === 'FAILED') {
-    const last = events.filter((e) => e.type === 'VERIFICATION_FAILED').at(-1)
-    alerts.push({
-      ...base,
-      id: `VF-${call.uuid}`,
-      type: 'VERIFICATION_FAILED',
-      at: ms(last?.occurredAt ?? call.answeredAt ?? call.queuedAt),
-      summary: `Tamu gagal ${call.failedVerifications}x verifikasi · aksi protektif terkunci`,
-    })
-  }
-  return alerts
-}
-
-// ── Recordings (QA) ────────────────────────────────────────────────────────
-
-export function toRecording(r: ApiRecording): Recording {
+export function toRecording(r: ApiRecording): QaRecording {
   return {
     id: r.callUuid,
     agent: r.agentName ?? '—',
     category: r.callReason,
-    verification: (VERIFICATION_TEXT[r.verificationStatus] ?? VERIFICATION_TEXT.UNVERIFIED)(0),
+    verification: r.verificationStatus,
     at: ms(r.startedAt),
     durationSeconds: r.durationSec,
     consentVersion: r.consentTextVersion,
@@ -355,10 +178,4 @@ export function toRecordingDetail(detail: ApiRecordingDetail, call: ApiStaffCall
       reconnects: count('MEDIA_RECONNECTED') + count('RECONNECTED') + count('SIGNALING_RECONNECTED'),
     },
   }
-}
-
-/** Earlier calls of a customer, newest first, as short lines for Customer 360. */
-export function recentCallLine(call: ApiStaffCall) {
-  const outcome = call.status === 'ENDED' ? 'selesai' : call.status === 'MISSED' ? 'terlewat' : call.status.toLowerCase()
-  return `${dayMonth(ms(call.queuedAt))} · ${call.callReason} · ${outcome}`
 }

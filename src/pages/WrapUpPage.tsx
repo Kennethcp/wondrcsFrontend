@@ -28,15 +28,14 @@ export function WrapUpPage({ call, secondsLeft, actions, notify }: WrapUpPagePro
           <ClosingChecklistCard call={call} onFinish={actions.finishWrapUp} />
         </>
       }
-      notes={<FinalNotesCard call={call} onChange={actions.setNotes} />}
+      notes={<FinalNotesCard call={call} onChange={actions.setNotes} onSave={actions.saveNotes} />}
       aside={
         <MiniTicketPanel
           call={call}
           defaults={defaults}
           onCreate={async (ticket) => {
-            const id = await actions.createTicket(ticket)
-            if (id) notify(`Mini-Ticket ${id} dibuat · status CREATED`)
-            return id
+            if (!await actions.createTicket(ticket)) return
+            notify('Mini-Ticket dibuat · status CREATED')
           }}
         />
       }

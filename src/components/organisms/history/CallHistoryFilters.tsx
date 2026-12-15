@@ -2,17 +2,16 @@ import type { CallCategory } from '../../../types'
 import { Select, TextInput } from '../../atoms'
 import { SegmentedControl } from '../../molecules'
 
-export type OutcomeFilter = 'all' | 'COMPLETED' | 'MISSED' | 'FAILED'
+export type OutcomeFilter = 'all' | 'COMPLETED' | 'MISSED'
 export type CategoryFilter = CallCategory | 'all'
 
 const OUTCOME_OPTIONS = [
   { value: 'all', label: 'Semua' },
   { value: 'COMPLETED', label: 'Selesai' },
   { value: 'MISSED', label: 'Terlewat' },
-  { value: 'FAILED', label: 'Terputus' },
 ] as const
 
-const CATEGORIES: CallCategory[] = ['BLOCK_CARD', 'FRAUD_REPORT', 'LOGIN_ISSUE', 'GENERAL']
+const CATEGORIES: CallCategory[] = ['BLOCK_CARD', 'FRAUD_REPORT', 'LOGIN_ISSUE', 'CARD_REPLACEMENT', 'GENERAL']
 
 export function CallHistoryFilters({
   query,

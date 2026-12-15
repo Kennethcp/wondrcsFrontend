@@ -1,6 +1,6 @@
 export { FollowUpTicketsCard } from './FollowUpTicketsCard'
 export { QueueCard, type QueueInfo } from './QueueCard'
-export { ReadinessCard } from './ReadinessCard'
+export { ReadinessCard, type Announcement } from './ReadinessCard'
 export { ReadyHeroCard } from './ReadyHeroCard'
 export { RecentCallsCard } from './RecentCallsCard'
 export { TodaySummaryCard, type TodaySummary } from './TodaySummaryCard'

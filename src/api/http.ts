@@ -21,21 +21,6 @@ export class ApiError extends Error {
 let authToken: string | null = null
 let onUnauthorized: (() => void) | null = null
 
-/** Origin of the backend: VITE_API_BASE_URL, or this page's origin (the dev/preview proxy). */
-export function apiOrigin() {
-  return BASE_URL || window.location.origin
-}
-
-/** The signed-in staff JWT (for Socket.IO and the SSE stream, which do not go through api()). */
-export function getAuthToken() {
-  return authToken
-}
-
-/** Reports a 401 seen outside api() (Socket.IO handshake, SSE stream). */
-export function reportUnauthorized() {
-  if (authToken) onUnauthorized?.()
-}
-
 export function setAuthToken(token: string | null) {
   authToken = token
 }
@@ -114,4 +99,8 @@ const MESSAGES: Record<string, string> = {
 export function errorMessage(error: unknown): string {
   if (error instanceof ApiError) return MESSAGES[error.code] ?? (error.status >= 500 ? 'Terjadi kesalahan di server.' : error.message)
   return 'Terjadi kesalahan. Coba lagi.'
+}
+
+export function apiOrigin() {
+  return BASE_URL || window.location.origin
 }

@@ -53,7 +53,7 @@ export function IncomingCallModal({ caller, secondsLeft, waitSeconds, onAnswer, 
         <dl className="grid grid-cols-2 gap-x-6 gap-y-5">
           <DataItem size="md" label="Mode" value={guest ? 'Tamu (belum login)' : 'Nasabah login · JWT wondr'} />
           <DataItem size="md" label={guest ? 'Nomor callback' : 'CIF'} value={(guest ? caller.maskedPhone : caller.maskedCif) ?? '—'} />
-          <DataItem size="md" label="Antrean" value={caller.queue} />
+          <DataItem size="md" label="Antrean" value={caller.queuePosition ? `${caller.queue} · posisi ${caller.queuePosition}` : caller.queue} />
           <DataItem size="md" label="Waktu tunggu" value={formatClock(waitSeconds)} />
         </dl>
 
@@ -65,12 +65,10 @@ export function IncomingCallModal({ caller, secondsLeft, waitSeconds, onAnswer, 
           AWAY.
         </p>
 
-        {caller.complaint && (
-          <div>
-            <p className="text-[13px] leading-4.5 font-bold">Konteks dari aplikasi wondr</p>
-            <p className="mt-1 text-sm leading-5 text-ink-soft">{caller.complaint}</p>
-          </div>
-        )}
+        <div>
+          <p className="text-[13px] leading-4.5 font-bold">Ringkasan keluhan</p>
+          <p className="mt-1 text-sm leading-5 text-ink-soft">{caller.complaint}</p>
+        </div>
 
         <div className="mt-2 grid grid-cols-2 gap-6">
           <Button variant="outline" size="lg" onClick={onReject}>

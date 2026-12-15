@@ -3,7 +3,7 @@ import type { CallSession } from '../../../types'
 import { Heading, Pill } from '../../atoms'
 import { KpiTile } from '../../molecules'
 
-const CONSENT_LABEL = { agreed: 'direkam (setuju)', declined: 'tanpa rekaman (menolak)' } as const
+const CONSENT_LABEL = { agreed: 'persetujuan diberikan', declined: 'tanpa rekaman (menolak)' } as const
 
 /** Lime hero summarising the call that just ended. */
 export function CallSummaryCard({ call }: { call: CallSession }) {
@@ -15,9 +15,8 @@ export function CallSummaryCard({ call }: { call: CallSession }) {
 
   const figures: { label: string; value: string; full?: string }[] = [
     { label: 'Durasi', value: formatClock(duration) },
-    { label: 'Jalur audio', value: call.candidateType ?? '—' },
+    { label: 'Kualitas', value: call.quality ?? '—' },
     { label: 'block_ref', value: ref ? `BLK-…-${ref.slice(-4)}` : '—', full: ref },
-    { label: 'Mini-Ticket', value: String(call.ticketIds.length) },
   ]
 
   return (

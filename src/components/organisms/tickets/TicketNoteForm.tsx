@@ -17,16 +17,16 @@ export function TicketNoteForm({
 }: {
   titleId: string
   disabled: boolean
-  /** Resolves to false when saving failed (the text is kept). */
-  onAdd: (text: string, visibility: Visibility) => Promise<boolean> | void
+  onAdd: (text: string, visibility: Visibility) => void
 }) {
   const [note, setNote] = useState('')
   const [visibility, setVisibility] = useState<Visibility>('public')
 
-  const submit = async (e: FormEvent<HTMLFormElement>) => {
+  const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     if (!note.trim()) return
-    if ((await onAdd(note.trim(), visibility)) !== false) setNote('')
+    onAdd(note.trim(), visibility)
+    setNote('')
   }
 
   return (
