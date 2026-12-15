@@ -9,12 +9,16 @@ export function ActiveCallCard({
   durationSeconds,
   onToggleMute,
   onToggleHold,
+  onReconnectAudio,
+  audioReady,
   onEnd,
 }: {
   call: CallSession
   durationSeconds: number
   onToggleMute: () => void
   onToggleHold: () => void
+  onReconnectAudio: () => void
+  audioReady: boolean
   onEnd: () => void
 }) {
   const { caller } = call
@@ -55,13 +59,13 @@ export function ActiveCallCard({
       </div>
 
       <div className="mt-4 grid grid-cols-[1fr_1fr_1.25fr] gap-2 border-t border-[#ffb07a] pt-4">
-        <Button variant="white" size="md" onClick={onToggleMute} aria-pressed={call.muted} className="gap-1.5 px-3 text-[13px]">
+        <Button variant="white" size="md" onClick={onToggleMute} disabled={!audioReady || call.onHold} aria-pressed={call.muted} className="gap-1.5 px-3 text-[13px]">
           <MicMuteIcon className="size-4" />
           {call.muted ? 'Bunyikan' : 'Bisukan'}
         </Button>
-        <Button variant="white" size="md" onClick={onToggleHold} aria-pressed={call.onHold} className="gap-1.5 px-3 text-[13px]">
+        <Button variant="white" size="md" onClick={audioReady ? onToggleHold : onReconnectAudio} aria-pressed={audioReady ? call.onHold : undefined} className="gap-1.5 px-3 text-[13px]">
           <RestartIcon className="size-4" />
-          {call.onHold ? 'Lanjutkan' : 'Tahan'}
+          {audioReady ? (call.onHold ? 'Lanjutkan' : 'Tahan') : 'Sambungkan audio'}
         </Button>
         <Button variant="dark" size="md" onClick={onEnd}>
           Akhiri

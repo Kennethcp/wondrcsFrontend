@@ -1,8 +1,8 @@
 import { useId, useState } from 'react'
 import { BLOCK_REASON_LABEL } from '../../../hooks/useAgentConsole'
 import type { BlockReason, DebitCard } from '../../../types'
-import { Button, CardArt, TextInput } from '../../atoms'
-import { Field, Modal } from '../../molecules'
+import { Button, CardArt } from '../../atoms'
+import { Modal } from '../../molecules'
 
 // Design: "Modal Blokir Kartu" of "Agent – Blokir Kartu Instan".
 
@@ -17,8 +17,7 @@ export function BlockCardModal({
   card: DebitCard | null
   ownerName: string
   onCancel: () => void
-  /** Resolves once Core Banking answered. */
-  onConfirm: (reason: BlockReason, note: string) => Promise<unknown>
+  onConfirm: (reason: BlockReason) => void
 }) {
   return (
     <Modal open={card !== null} onClose={onCancel} labelledBy="block-title" className="max-w-140">
@@ -37,25 +36,17 @@ function BlockCardForm({
   card: DebitCard
   ownerName: string
   onCancel: () => void
-  onConfirm: (reason: BlockReason, note: string) => Promise<unknown>
+  onConfirm: (reason: BlockReason) => void
 }) {
   const id = useId()
-  const [pending, setPending] = useState(false)
   const [reason, setReason] = useState<BlockReason>('LOST')
-  const [note, setNote] = useState('')
 
   return (
     <form
       className="flex flex-col p-8"
-      onSubmit={async (e) => {
+      onSubmit={(e) => {
         e.preventDefault()
-        if (pending) return
-        setPending(true)
-        try {
-          await onConfirm(reason, note.trim())
-        } finally {
-          setPending(false)
-        }
+        onConfirm(reason)
       }}
     >
       <h2 id="block-title" className="text-2xl leading-8 font-bold">
@@ -111,17 +102,6 @@ function BlockCardForm({
         </div>
       </fieldset>
 
-      <div className="mt-6.5">
-        <Field label="Catatan (opsional)" htmlFor={`${id}-note`}>
-          <TextInput
-            id={`${id}-note`}
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-            placeholder="Mis. dompet hilang di KRL, 08.30 WIB"
-          />
-        </Field>
-      </div>
-
       <p className="mt-4 rounded-2xl bg-[#ffe9da] px-4 py-3 text-[13px] leading-5 text-[#8a3d0f]">
         Blokir tidak bisa dibatalkan oleh Agent. Kartu pengganti diajukan lewat tiket CARD_REPLACEMENT.
       </p>
@@ -130,8 +110,8 @@ function BlockCardForm({
         <Button variant="outline" size="lg" onClick={onCancel}>
           Batal
         </Button>
-        <Button type="submit" variant="danger" size="lg" disabled={pending}>
-          {pending ? 'Memblokir…' : 'Blokir sekarang'}
+        <Button type="submit" variant="danger" size="lg">
+          Blokir sekarang
         </Button>
       </div>
     </form>

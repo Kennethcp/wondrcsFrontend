@@ -90,7 +90,6 @@ export function monthShort(ms: number, monthsBack = 0) {
   return MONTHS[(((d.getMonth() - monthsBack) % 12) + 12) % 12]
 }
 
-/** "14/04/1990" or "14041990" → "1990-04-14" (the verify endpoint wants ISO dates). Null when not a real date. */
 export function toIsoDate(input: string) {
   const d = input.replace(/\D/g, '')
   if (d.length !== 8) return null

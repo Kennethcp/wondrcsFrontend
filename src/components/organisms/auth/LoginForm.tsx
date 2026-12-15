@@ -4,44 +4,49 @@ import { Button } from '../../atoms'
 // Login card of "Login Page - Final".
 
 export type LoginCredentials = {
-  email: string
+  identifier: string
   password: string
-  remember: boolean
 }
 
-type FieldErrors = Partial<Record<'email' | 'password', string>>
+const DEMO_ACCOUNTS = [
+  { label: 'Agent 1', email: 'agent1@dev.local' },
+  { label: 'Agent 2', email: 'agent2@dev.local' },
+  { label: 'Supervisor', email: 'supervisor@dev.local' },
+  { label: 'Admin', email: 'admin@dev.local' },
+]
 
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+type FieldErrors = Partial<Record<'identifier' | 'password', string>>
 
 const inputClass =
   'h-14 w-full rounded-2xl border-[1.5px] bg-[#f6f6f6] px-5 text-[15px] leading-5.5 text-[#1c1c1c] outline-none transition placeholder:text-[#8f8f8f] focus:border-[#007976] focus:bg-white focus:ring-4 focus:ring-teal/25'
 
-/** `pending` while the login request runs; `error` is the server's answer (wrong password, rate limit…). */
-export function LoginForm({
-  onLogin,
-  pending = false,
-  error = null,
-}: {
-  onLogin: (credentials: LoginCredentials) => void
-  pending?: boolean
-  error?: string | null
-}) {
+export function LoginForm({ onLogin }: { onLogin: (credentials: LoginCredentials) => Promise<void> }) {
   const id = useId()
-  const [email, setEmail] = useState('')
+  const [identifier, setIdentifier] = useState('')
   const [password, setPassword] = useState('')
-  const [remember, setRemember] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
   const [errors, setErrors] = useState<FieldErrors>({})
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  const [busy, setBusy] = useState(false)
+  const [loginError, setLoginError] = useState('')
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (busy) return
+    setLoginError('')
     const next: FieldErrors = {}
-    if (!email.trim()) next.email = 'Email wajib diisi.'
-    else if (!EMAIL.test(email.trim())) next.email = 'Format email tidak valid.'
+    if (!identifier.trim()) next.identifier = 'Email staf wajib diisi.'
     if (!password) next.password = 'Password wajib diisi.'
     setErrors(next)
     if (Object.keys(next).length === 0) {
-      onLogin({ email: email.trim(), password, remember })
+      setBusy(true)
+      try {
+        await onLogin({ identifier: identifier.trim(), password })
+      } catch (error) {
+        setLoginError(error instanceof Error ? error.message : 'Login gagal.')
+      } finally {
+        setBusy(false)
+      }
     }
   }
 
@@ -64,27 +69,51 @@ export function LoginForm({
         </p>
       </header>
 
+      {import.meta.env.DEV && (
+        <fieldset className="rounded-2xl border border-[#e3e3e3] p-4">
+          <legend className="px-2 text-sm font-semibold">Pilih akun demo</legend>
+          <div className="grid grid-cols-2 gap-2">
+            {DEMO_ACCOUNTS.map(({ label, email }) => (
+              <Button
+                key={email}
+                type="button"
+                variant={identifier === email ? 'lime' : 'outline'}
+                aria-pressed={identifier === email}
+                disabled={busy}
+                onClick={() => {
+                  setIdentifier(email)
+                  setPassword(import.meta.env.VITE_DEMO_PASSWORD ?? 'DevPassword123!')
+                  setErrors({})
+                  setLoginError('')
+                }}
+              >
+                {label}
+              </Button>
+            ))}
+          </div>
+        </fieldset>
+      )}
+
       <div className="flex flex-col gap-5">
         <div className="flex flex-col gap-2">
-          <label htmlFor={`${id}-email`} className="text-sm leading-5 font-medium">
-            Email
+          <label htmlFor={`${id}-identifier`} className="text-sm leading-5 font-medium">
+            Email staf
           </label>
           <input
-            id={`${id}-email`}
-            name="email"
-            type="email"
-            inputMode="email"
+            id={`${id}-identifier`}
+            name="identifier"
+            type="text"
             autoComplete="username"
             placeholder="nama@bni.co.id"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            aria-invalid={Boolean(errors.email)}
-            aria-describedby={errors.email ? `${id}-email-error` : undefined}
-            className={`${inputClass} ${borderFor('email')}`}
+            value={identifier}
+            onChange={(e) => setIdentifier(e.target.value)}
+            aria-invalid={Boolean(errors.identifier)}
+            aria-describedby={errors.identifier ? `${id}-identifier-error` : undefined}
+            className={`${inputClass} ${borderFor('identifier')}`}
           />
-          {errors.email && (
-            <p id={`${id}-email-error`} className="text-[13px] leading-4.5 text-danger-soft">
-              {errors.email}
+          {errors.identifier && (
+            <p id={`${id}-identifier-error`} className="text-[13px] leading-4.5 text-danger-soft">
+              {errors.identifier}
             </p>
           )}
         </div>
@@ -124,32 +153,10 @@ export function LoginForm({
         </div>
       </div>
 
-      <div className="flex items-center justify-between gap-4">
-        <label className="flex cursor-pointer items-center gap-2.5 text-sm leading-5 text-[#5a5a5a]">
-          <input
-            type="checkbox"
-            checked={remember}
-            onChange={(e) => setRemember(e.target.checked)}
-            className="size-4.5 cursor-pointer rounded-[5px] accent-[#007976]"
-          />
-          Ingat saya
-        </label>
-        <a
-          href="#lupa-password"
-          className="rounded text-sm leading-5 font-semibold text-[#007976] hover:underline"
-        >
-          Lupa password?
-        </a>
-      </div>
+      {loginError && <p role="alert" className="text-danger-soft">{loginError}</p>}
 
-      {error && (
-        <p role="alert" className="rounded-[14px] bg-[#fde8e8] px-4 py-3 text-sm leading-5 font-medium text-[#b4262b]">
-          {error}
-        </p>
-      )}
-
-      <Button type="submit" variant="lime" size="xl" className="w-full" disabled={pending}>
-        {pending ? 'Memeriksa…' : 'Masuk'}
+      <Button type="submit" disabled={busy} variant="lime" size="xl" className="w-full">
+        {busy ? 'Memproses...' : 'Masuk'}
       </Button>
 
       <p className="rounded-[14px] bg-[#f5f5f5] px-4 py-3 text-[13px] leading-4.5 text-[#5a5a5a]">

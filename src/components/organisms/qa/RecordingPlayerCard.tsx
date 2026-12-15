@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { dayMonth, formatClock, hourMinute, timeOfDay } from '../../../lib/time'
 import { decodeLoudness } from '../../../lib/waveform'
-import type { Recording, RecordingDetail, TimelineTone } from '../../../types'
+import type { QaRecording, RecordingDetail, TimelineTone } from '../../../types'
 import { Card, PauseIcon, Pill, PlayIcon } from '../../atoms'
 import { ChipGroup, Waveform } from '../../molecules'
 
@@ -35,7 +35,7 @@ export function RecordingPlayerCard({
   requestLink,
   onError,
 }: {
-  recording: Recording
+  recording: QaRecording
   detail: RecordingDetail | undefined
   /** GET /api/calls/:uuid/recording-url; resolves null when refused. */
   requestLink: () => Promise<PlaybackLink | null>

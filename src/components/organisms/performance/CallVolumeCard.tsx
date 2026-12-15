@@ -8,7 +8,15 @@ const TICKS = 3
  * Calls per hour / day / week as stacked columns: resolved on the call at the
  * baseline, the calls that needed a ticket on top, the total above the column.
  */
-export function CallVolumeCard({ title, buckets }: { title: string; buckets: VolumeBucket[] }) {
+export function CallVolumeCard({
+  title,
+  buckets,
+  labels = { resolved: 'Selesai langsung', other: 'Butuh tiket' },
+}: {
+  title: string
+  buckets: VolumeBucket[]
+  labels?: { resolved: string; other: string }
+}) {
   const step = niceStep(Math.max(1, ...buckets.map((b) => b.calls)) / TICKS)
   const max = step * TICKS
   const ticks = Array.from({ length: TICKS + 1 }, (_, i) => max - i * step)
@@ -16,11 +24,11 @@ export function CallVolumeCard({ title, buckets }: { title: string; buckets: Vol
   return (
     <ChartCard
       title={title}
-      description={`Selesai langsung vs. butuh tiket · ${buckets[0]?.label}–${buckets.at(-1)?.label}`}
+      description={`${labels.resolved} dan ${labels.other} · ${buckets[0]?.label}–${buckets.at(-1)?.label}`}
       legend={
         <>
-          <LegendItem color="bg-orange" label="Selesai langsung" />
-          <LegendItem color="bg-purple" label="Butuh tiket" />
+          <LegendItem color="bg-orange" label={labels.resolved} />
+          <LegendItem color="bg-purple" label={labels.other} />
         </>
       }
     >
@@ -64,10 +72,10 @@ export function CallVolumeCard({ title, buckets }: { title: string; buckets: Vol
                   aria-hidden="true"
                   className="pointer-events-none absolute bottom-full z-10 mb-1 hidden rounded-lg bg-ink px-2.5 py-1 text-xs whitespace-nowrap text-white group-hover:block"
                 >
-                  {b.label} · Selesai langsung {formatNumber(b.resolved)} · Butuh tiket {formatNumber(b.escalated)}
+                  {b.label} · {labels.resolved} {formatNumber(b.resolved)} · {labels.other} {formatNumber(b.escalated)}
                 </span>
                 <span className="sr-only">
-                  {b.label}: {b.calls} panggilan, {b.resolved} selesai langsung, {b.escalated} butuh tiket
+                  {b.label}: {b.calls} panggilan, {b.resolved} {labels.resolved}, {b.escalated} {labels.other}
                 </span>
               </li>
             ))}

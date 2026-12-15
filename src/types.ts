@@ -2,8 +2,7 @@
 
 export type AgentStatus = 'available' | 'away' | 'offline'
 
-/** Call reasons as the backend knows them (CARD_REPLACEMENT is a ticket category only). */
-export type CallCategory = 'BLOCK_CARD' | 'FRAUD_REPORT' | 'LOGIN_ISSUE' | 'GENERAL'
+export type CallCategory = 'BLOCK_CARD' | 'FRAUD_REPORT' | 'LOGIN_ISSUE' | 'GENERAL' | 'CARD_REPLACEMENT'
 export type CallerMode = 'AUTHENTICATED' | 'GUEST'
 
 export type TicketCategory =
@@ -26,11 +25,14 @@ export type DebitCard = {
   blockRef?: string
 }
 
-/** What the backend knows about a logged-in caller beyond the incoming-call payload. */
 export type CustomerProfile = {
-  /** Calls in the last 30 days (GET /api/customers/:cif/calls). */
-  calls30d: number
-  /** Latest earlier calls, e.g. "12 Des · BLOCK_CARD · selesai". */
+  since: string
+  tier: string
+  maskedEmail: string
+  channel: string
+  kyc: string
+  city: string
+  calls30d: string
   recent: string[]
 }
 
@@ -42,15 +44,18 @@ export type Caller = {
   mode: CallerMode
   category: CallCategory
   emergency: boolean
-  cif?: string
   maskedCif?: string
   maskedPhone: string
   queue: 'Darurat' | 'Standar'
-  /** When the call entered the queue. */
-  queuedAt: number
-  /** Transaction / card hint sent by the wondr app, if any. */
-  complaint?: string
+  queuePosition?: number
+  /** Seconds already waited in the queue when the call starts ringing. */
+  queueWaitSeconds: number
+  complaint: string
   profile?: CustomerProfile
+  cards: DebitCard[]
+  openTicketIds: string[]
+  /** Simulated Core Banking answers for guest verification. */
+  coreBanking?: GuestAnswers
 }
 
 export type TimelineTone = 'orange' | 'teal' | 'red' | 'purple' | 'gray' | 'olive'
@@ -84,22 +89,15 @@ export type CallSession = {
   endedAt?: number
   muted: boolean
   onHold: boolean
+  quality?: string
   consent: 'pending' | 'agreed' | 'declined'
-  /** When the SFU started recording (`recording_state`), while it records. */
-  recordingSince?: number
-  /** Active media route reported by the backend (DIRECT or RELAY via TURN). */
-  candidateType?: 'DIRECT' | 'RELAY'
-  /** True once the audio is flowing both ways. */
-  mediaConnected: boolean
+  consentAt?: number
   timeline: TimelineEvent[]
   attempts: VerifyAttempt[]
   verified: boolean
   cards: DebitCard[]
-  /** Open follow-up tickets of this customer (logged-in callers). */
-  openTickets: Ticket[]
   lastBlock?: BlockResult
   fraudReported: boolean
-  /** The backend pushed the "card blocked" action card to the caller's app. */
   actionCardPushed: boolean
   notes: string
   notesSavedAt?: number
@@ -113,7 +111,6 @@ export type CallRecord = {
   detail: string
   mode: CallerMode
   category: CallCategory
-  /** FAILED = connection lost for good. */
   outcome: 'COMPLETED' | 'MISSED' | 'FAILED'
   verification: 'AUTHENTICATED' | 'VERIFIED' | 'FAILED' | 'UNVERIFIED'
   durationSeconds: number
@@ -133,7 +130,6 @@ export type Ticket = {
   /** Short SLA label, e.g. "SLA 2 jam lagi". */
   sla?: string
   notes: TicketNote[]
-  /** Loaded with the ticket's detail. */
   description?: string
   resolutionNotes?: string
 }
@@ -171,28 +167,24 @@ export type QueuedCall = {
 }
 
 export type WatchAlertType = 'FRAUD_REPORTED' | 'VERIFICATION_FAILED'
+export type WatchAlertStatus = 'NEW' | 'REVIEWED' | 'CLOSED'
 
-/** A security alert of one call, built from the call and its CALL_EVENT trail. */
 export type WatchAlert = {
   id: string
-  callUuid: string
   type: WatchAlertType
   at: number
   caller: string
   mode: CallerMode
-  /** Masked phone, or "Nasabah login" (the call list has no CIF). */
+  /** Masked phone or CIF, e.g. "0813 •••• 9921". */
   reference: string
-  /** Agent's name, or "—" when unknown. */
-  agent: string
+  agentId: string
   summary: string
   duration: string
   verification: string
   action: string
+  status: WatchAlertStatus
   events: TimelineEvent[]
-  /** Arrived on the live stream since the page opened. */
-  live: boolean
-  /** Details still loading (only the stream's alert is known). */
-  pending?: boolean
+  investigationTicketId?: string
 }
 
 export type RecoveryKind = 'MISSED' | 'FAILED'
@@ -207,6 +199,8 @@ export type RecoveryItem = {
   reference: string
   category: CallCategory
   reason: string
+  attempts: number
+  assignee?: string
 }
 
 export type EscalationTicket = {
@@ -222,8 +216,51 @@ export type EscalationTicket = {
 
 export type RecordingMarker = { second: number; label: string; tone: TimelineTone }
 
-/** A consent-gated call recording (GET /api/recordings); `id` is the call UUID. */
+export type NetworkStats = {
+  path: 'DIRECT' | 'RELAY'
+  jitterMs: number
+  lossPct: number
+  /** RTT samples (ms) across the call. */
+  rttMs: number[]
+}
+
 export type Recording = {
+  id: string
+  customer: string
+  agentId: string
+  at: number
+  durationSeconds: number
+  markers: RecordingMarker[]
+  network: NetworkStats
+}
+
+export type LowRating = {
+  id: string
+  customer: string
+  stars: 1 | 2
+  comment: string
+  agentId: string
+  at: number
+  /** Absent when the caller declined recording. */
+  recordingId?: string
+  contacted: boolean
+}
+
+/** One agent's figures for the reporting week. */
+export type AgentWeek = {
+  agentId: string
+  calls: number
+  escalated: number
+  ahtSeconds: number
+  /** % resolved on the call in the three weeks before this one, oldest first. */
+  fcrHistory: [number, number, number]
+}
+
+/** Reporting period on the Performa pages. */
+export type PeriodKey = 'today' | 'week' | 'month'
+
+/** A consent-gated call recording (GET /api/recordings); `id` is the call UUID. */
+export type QaRecording = {
   id: string
   agent: string
   category: CallCategory
@@ -255,6 +292,3 @@ export type CallNetwork = {
 
 /** One WebRTC round-trip-time reading, `second` from the start of the call. */
 export type RttSample = { second: number; ms: number }
-
-/** Reporting period on the Performa pages. */
-export type PeriodKey = 'today' | 'week' | 'month'

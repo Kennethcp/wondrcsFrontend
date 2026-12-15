@@ -12,7 +12,7 @@ import {
 } from '../../components/organisms/performance'
 import { PageTemplate, SplitTemplate } from '../../components/templates'
 import { downloadCsv } from '../../lib/download'
-import { buildTeamReport, MY_PERIODS, type TeamCall } from '../../lib/myPerformance'
+import { buildTeamReport, MY_PERIODS, type TeamCall } from '../../lib/agentPerformance'
 import { reportCsv } from '../../lib/performance'
 import { compactDate, hourMinute } from '../../lib/time'
 import type { PeriodKey, TeamAgent } from '../../types'

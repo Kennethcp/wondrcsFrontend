@@ -12,8 +12,7 @@ export function MiniTicketPanel({
 }: {
   call: CallSession
   defaults: MiniTicketDefaults
-  /** Resolves with the ticket number, or null when the backend refused it. */
-  onCreate: (ticket: NewTicket) => Promise<string | null>
+  onCreate: (ticket: NewTicket) => void
 }) {
   const [formKey, setFormKey] = useState(0)
   const [formOpen, setFormOpen] = useState(call.ticketIds.length === 0)
@@ -27,8 +26,9 @@ export function MiniTicketPanel({
           callUuid={call.uuid}
           defaults={defaults}
           onCancel={() => setFormOpen(false)}
-          onSubmit={async (ticket) => {
-            if (await onCreate(ticket)) setFormOpen(false)
+          onSubmit={(ticket) => {
+            onCreate(ticket)
+            setFormOpen(false)
           }}
         />
       ) : (

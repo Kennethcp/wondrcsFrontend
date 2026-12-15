@@ -8,6 +8,7 @@ import type {
   QueuedCall,
   QueueName,
   RecoveryItem,
+  WatchAlertStatus,
   WatchAlertType,
 } from '../types'
 import { formatSpan, secondsSince } from './time'
@@ -81,9 +82,16 @@ export const ALERT_TYPE_TONE: Record<WatchAlertType, PillTone> = {
   VERIFICATION_FAILED: 'purple',
 }
 
+export const ALERT_STATUS: Record<WatchAlertStatus, { label: string; tone: PillTone }> = {
+  NEW: { label: 'Baru', tone: 'brand' },
+  REVIEWED: { label: 'Ditinjau', tone: 'lime' },
+  CLOSED: { label: 'Selesai', tone: 'muted' },
+}
+
 // ── Recovery queue ─────────────────────────────────────────────────────────
 
 export const RECOVERY_CATEGORY_TONE: Record<CallCategory, PillTone> = {
+  CARD_REPLACEMENT: 'orange',
   BLOCK_CARD: 'red',
   FRAUD_REPORT: 'red',
   LOGIN_ISSUE: 'teal',

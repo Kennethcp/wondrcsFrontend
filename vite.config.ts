@@ -5,21 +5,23 @@ import { defineConfig, loadEnv } from 'vite'
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
-  // Where the dev and preview servers forward /api and /ws (wondr Care backend,
-  // docs: https://wondr-api.azzban.my.id/docs/). Override with BACKEND_URL, see .env.example.
-  const backend = loadEnv(mode, process.cwd(), '').BACKEND_URL || 'https://wondr-api.azzban.my.id'
-  const proxy = {
-    '/api': { target: backend, changeOrigin: true },
-    '/ws': { target: backend, changeOrigin: true, ws: true },
-  }
-
+  const target = loadEnv(mode, process.cwd(), '').BACKEND_URL || 'https://app-cs-mock.azzban.my.id'
   return {
-    server: { proxy },
-    preview: { proxy },
+    server: {
+      proxy: {
+        '/api': { target, changeOrigin: true },
+        '/ws/signaling': { target, changeOrigin: true, ws: true },
+        '/health': { target, changeOrigin: true },
+      },
+    },
     devtools: {
       // Remove this `apply` property to enable devtools for build as well
       apply: 'serve',
     },
-    plugins: [react(), tailwindcss(), babel({ presets: [reactCompilerPreset()] })],
+    plugins: [
+      react(),
+      tailwindcss(),
+      babel({ presets: [reactCompilerPreset()] })
+    ],
   }
 })

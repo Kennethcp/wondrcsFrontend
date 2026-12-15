@@ -1,6 +1,6 @@
 import { useId } from 'react'
 import { dayMonth, formatClock, hourMinute } from '../../../lib/time'
-import type { Recording } from '../../../types'
+import type { QaRecording } from '../../../types'
 import { Card, Pill } from '../../atoms'
 
 /** Recordings of the selected days, newest first (GET /api/recordings); a row opens it in the player. */
@@ -10,7 +10,7 @@ export function RecordingListCard({
   onSelect,
   caption,
 }: {
-  recordings: Recording[]
+  recordings: QaRecording[]
   selectedId: string | null
   onSelect: (id: string) => void
   caption: string

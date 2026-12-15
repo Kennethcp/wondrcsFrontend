@@ -7,7 +7,6 @@ import {
   ConsentCard,
   Customer360Card,
   DebitCardsCard,
-  FraudReportModal,
   GuestScopeCard,
   GuestVerificationCard,
   MiniTicketDrawer,
@@ -18,25 +17,32 @@ import {
 import { CallTemplate } from '../components/templates'
 import type { ConsoleActions } from '../hooks/useAgentConsole'
 import { TICKET_CATEGORY_FOR } from '../lib/tickets'
-import type { CallSession, DebitCard } from '../types'
+import type { CallSession, DebitCard, Ticket } from '../types'
 
 // Designs: "Agent – Panggilan Aktif (Nasabah Login)", "Agent – Verifikasi Tamu (GUEST)",
 // "Agent – Blokir Kartu Instan".
 
 type ActiveCallPageProps = {
+  audioReady: boolean
   call: CallSession
   durationSeconds: number
+  tickets: Ticket[]
   actions: ConsoleActions
   notify: (message: string) => void
 }
 
-export function ActiveCallPage({ call, durationSeconds, actions, notify }: ActiveCallPageProps) {
+export function ActiveCallPage({ audioReady, call, durationSeconds, tickets, actions, notify }: ActiveCallPageProps) {
   const [blockTarget, setBlockTarget] = useState<DebitCard | null>(null)
   const [showBlockResult, setShowBlockResult] = useState(false)
-  const [reportingFraud, setReportingFraud] = useState(false)
   const [ticketDefaults, setTicketDefaults] = useState<MiniTicketDefaults | null>(null)
 
   const guest = call.caller.mode === 'GUEST'
+  const openTickets = tickets.filter(
+    (t) =>
+      (call.caller.openTicketIds.includes(t.id) || call.ticketIds.includes(t.id)) &&
+      t.status !== 'COMPLETED' &&
+      t.status !== 'CANCELLED',
+  )
 
   const openTicketDrawer = (defaults?: MiniTicketDefaults) =>
     setTicketDefaults(defaults ?? { category: TICKET_CATEGORY_FOR[call.caller.category], subject: '' })
@@ -51,6 +57,8 @@ export function ActiveCallPage({ call, durationSeconds, actions, notify }: Activ
               durationSeconds={durationSeconds}
               onToggleMute={actions.toggleMute}
               onToggleHold={actions.toggleHold}
+              onReconnectAudio={actions.reconnectAudio}
+              audioReady={audioReady}
               onEnd={actions.end}
             />
             <ConsentCard call={call} />
@@ -63,13 +71,20 @@ export function ActiveCallPage({ call, durationSeconds, actions, notify }: Activ
           ) : (
             <>
               <Customer360Card call={call} />
-              <DebitCardsCard call={call} onBlock={setBlockTarget} onReportFraud={() => setReportingFraud(true)} />
+              <DebitCardsCard
+                call={call}
+                onBlock={setBlockTarget}
+                onReportFraud={async () => {
+                  const summary = window.prompt('Ringkasan laporan fraud')?.trim()
+                  if (summary && await actions.reportFraud(summary)) notify('Laporan fraud disimpan.')
+                }}
+              />
             </>
           )
         }
         right={
           <>
-            {guest ? <GuestScopeCard call={call} /> : <OpenTicketsCard tickets={call.openTickets} />}
+            {guest ? <GuestScopeCard call={call} /> : <OpenTicketsCard tickets={openTickets} />}
             <NotesCard
               call={call}
               onChange={actions.setNotes}
@@ -88,11 +103,10 @@ export function ActiveCallPage({ call, durationSeconds, actions, notify }: Activ
         card={blockTarget}
         ownerName={call.caller.name}
         onCancel={() => setBlockTarget(null)}
-        onConfirm={async (reason, note) => {
-          if (!blockTarget) return
-          const ok = await actions.block(blockTarget.id, reason, note)
+        onConfirm={async (reason) => {
+          if (!blockTarget || !await actions.block(blockTarget.id, reason)) return
           setBlockTarget(null)
-          if (ok) setShowBlockResult(true)
+          setShowBlockResult(true)
         }}
       />
 
@@ -108,19 +122,6 @@ export function ActiveCallPage({ call, durationSeconds, actions, notify }: Activ
         }}
       />
 
-      <FraudReportModal
-        open={reportingFraud}
-        onCancel={() => setReportingFraud(false)}
-        onSubmit={async (summary) => {
-          const ok = await actions.reportFraud(summary)
-          if (ok) {
-            setReportingFraud(false)
-            notify('FRAUD_REPORTED dicatat · Supervisor diberi tahu')
-          }
-          return ok
-        }}
-      />
-
       <MiniTicketDrawer
         key={ticketDefaults ? `${ticketDefaults.category}-${ticketDefaults.subject}` : 'closed'}
         open={ticketDefaults !== null}
@@ -128,11 +129,9 @@ export function ActiveCallPage({ call, durationSeconds, actions, notify }: Activ
         defaults={ticketDefaults ?? { category: 'GENERAL', subject: '' }}
         onCancel={() => setTicketDefaults(null)}
         onSubmit={async (ticket) => {
-          const id = await actions.createTicket(ticket)
-          if (id) {
-            setTicketDefaults(null)
-            notify(`Mini-Ticket ${id} dibuat · status CREATED`)
-          }
+          if (!await actions.createTicket(ticket)) return
+          setTicketDefaults(null)
+          notify('Mini-Ticket dibuat · status CREATED')
         }}
       />
     </>

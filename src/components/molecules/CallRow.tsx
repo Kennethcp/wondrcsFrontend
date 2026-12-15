@@ -13,8 +13,8 @@ export function CallRow({ call }: { call: CallRecord }) {
         <p className="truncate text-xs leading-4 text-ink-soft">{call.detail}</p>
       </div>
       <Pill tone={CATEGORY_TONE[call.category]}>{call.category}</Pill>
-      <span className={`w-12 shrink-0 text-sm leading-5 font-bold tabular-nums ${call.outcome === 'COMPLETED' ? '' : 'text-[#b42318]'}`}>
-        {call.outcome === 'MISSED' ? 'Lewat' : call.outcome === 'FAILED' ? 'Putus' : formatClock(call.durationSeconds)}
+      <span className={`w-12 shrink-0 text-sm leading-5 font-bold tabular-nums ${call.outcome === 'MISSED' ? 'text-[#b42318]' : ''}`}>
+        {call.outcome === 'MISSED' ? 'Lewat' : formatClock(call.durationSeconds)}
       </span>
     </li>
   )
