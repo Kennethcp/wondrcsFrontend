@@ -1,12 +1,12 @@
 import { useId } from 'react'
 import type { CallNetwork } from '../../../types'
 import { Card, Pill } from '../../atoms'
-import { StatCard } from '../../molecules'
+import { RttChart, StatCard } from '../../molecules'
 
 /**
  * Connection quality of the recording's call, as the backend records it: the ICE
- * path reported by the browsers and the media/signaling drops in the CALL_EVENT trail.
- * (RTT, jitter and packet loss are not stored by the backend.)
+ * path reported by the browsers and the media/signaling drops in the CALL_EVENT trail,
+ * plus the RTT chart of the design (empty until the backend stores RTT readings).
  */
 export function VoipDiagnosticsCard({ network }: { network: CallNetwork | undefined }) {
   const id = useId()
@@ -44,6 +44,7 @@ export function VoipDiagnosticsCard({ network }: { network: CallNetwork | undefi
       ) : (
         <p className="text-sm text-ink-soft">Memuat data koneksi…</p>
       )}
+      {network && <RttChart id={`${id}-rtt`} samples={network.rtt ?? []} />}
     </Card>
   )
 }

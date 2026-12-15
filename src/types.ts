@@ -249,7 +249,12 @@ export type CallNetwork = {
   mediaDrops: number
   signalingDrops: number
   reconnects: number
+  /** RTT measured during the call; not stored by the backend yet (API v1.5), so it is left out. */
+  rtt?: RttSample[]
 }
+
+/** One WebRTC round-trip-time reading, `second` from the start of the call. */
+export type RttSample = { second: number; ms: number }
 
 /** Reporting period on the Performa pages. */
 export type PeriodKey = 'today' | 'week' | 'month'
