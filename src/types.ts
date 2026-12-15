@@ -47,7 +47,7 @@ export type Caller = {
   maskedCif?: string
   maskedPhone: string
   queue: 'Darurat' | 'Standar'
-  queuePosition: number
+  queuePosition?: number
   /** Seconds already waited in the queue when the call starts ringing. */
   queueWaitSeconds: number
   complaint: string
@@ -89,6 +89,7 @@ export type CallSession = {
   endedAt?: number
   muted: boolean
   onHold: boolean
+  quality?: string
   consent: 'pending' | 'agreed' | 'declined'
   consentAt?: number
   timeline: TimelineEvent[]
@@ -110,7 +111,7 @@ export type CallRecord = {
   detail: string
   mode: CallerMode
   category: CallCategory
-  outcome: 'COMPLETED' | 'MISSED'
+  outcome: 'COMPLETED' | 'MISSED' | 'FAILED'
   verification: 'AUTHENTICATED' | 'VERIFIED' | 'FAILED' | 'UNVERIFIED'
   durationSeconds: number
   blockRef?: string
@@ -129,4 +130,165 @@ export type Ticket = {
   /** Short SLA label, e.g. "SLA 2 jam lagi". */
   sla?: string
   notes: TicketNote[]
+  description?: string
+  resolutionNotes?: string
 }
+
+// ── Supervisor Dashboard (see Features.md › B) ─────────────────────────────
+
+/** Avatar fill; matches the atoms' AvatarTone keys. */
+export type PersonTone = 'mint' | 'teal' | 'orange' | 'lime' | 'purple' | 'gray'
+
+/** `id` is the staff id; `code` the employee code shown to people (e.g. P123456). */
+export type TeamAgent = { id: string; name: string; initials: string; tone: PersonTone; code?: string }
+
+export type FloorStatus = 'AVAILABLE' | 'BUSY' | 'WRAP_UP' | 'AWAY' | 'OFFLINE'
+
+/** One agent on the live floor (wallboard). */
+export type FloorAgent = TeamAgent & {
+  status: FloorStatus
+  since: number
+  /** Category of the current call while BUSY. */
+  category?: CallCategory
+  /** Reason shown while AWAY or OFFLINE. */
+  note?: string
+}
+
+export type QueueName = 'emergency' | 'standard'
+
+/** A caller still waiting in a queue. */
+export type QueuedCall = {
+  id: string
+  queue: QueueName
+  category: CallCategory
+  mode: CallerMode
+  caller: string
+  since: number
+}
+
+export type WatchAlertType = 'FRAUD_REPORTED' | 'VERIFICATION_FAILED'
+export type WatchAlertStatus = 'NEW' | 'REVIEWED' | 'CLOSED'
+
+export type WatchAlert = {
+  id: string
+  type: WatchAlertType
+  at: number
+  caller: string
+  mode: CallerMode
+  /** Masked phone or CIF, e.g. "0813 •••• 9921". */
+  reference: string
+  agentId: string
+  summary: string
+  duration: string
+  verification: string
+  action: string
+  status: WatchAlertStatus
+  events: TimelineEvent[]
+  investigationTicketId?: string
+}
+
+export type RecoveryKind = 'MISSED' | 'FAILED'
+
+export type RecoveryItem = {
+  id: string
+  kind: RecoveryKind
+  at: number
+  caller: string
+  initials: string
+  mode: CallerMode
+  reference: string
+  category: CallCategory
+  reason: string
+  attempts: number
+  assignee?: string
+}
+
+export type EscalationTicket = {
+  id: string
+  category: TicketCategory
+  subject: string
+  status: 'CREATED' | 'IN_PROGRESS' | 'WAITING_CUSTOMER'
+  assigneeId?: string
+  assigneeName?: string
+  dueAt: number
+  waitingSince?: number
+}
+
+export type RecordingMarker = { second: number; label: string; tone: TimelineTone }
+
+export type NetworkStats = {
+  path: 'DIRECT' | 'RELAY'
+  jitterMs: number
+  lossPct: number
+  /** RTT samples (ms) across the call. */
+  rttMs: number[]
+}
+
+export type Recording = {
+  id: string
+  customer: string
+  agentId: string
+  at: number
+  durationSeconds: number
+  markers: RecordingMarker[]
+  network: NetworkStats
+}
+
+export type LowRating = {
+  id: string
+  customer: string
+  stars: 1 | 2
+  comment: string
+  agentId: string
+  at: number
+  /** Absent when the caller declined recording. */
+  recordingId?: string
+  contacted: boolean
+}
+
+/** One agent's figures for the reporting week. */
+export type AgentWeek = {
+  agentId: string
+  calls: number
+  escalated: number
+  ahtSeconds: number
+  /** % resolved on the call in the three weeks before this one, oldest first. */
+  fcrHistory: [number, number, number]
+}
+
+/** Reporting period on the Performa pages. */
+export type PeriodKey = 'today' | 'week' | 'month'
+
+/** A consent-gated call recording (GET /api/recordings); `id` is the call UUID. */
+export type QaRecording = {
+  id: string
+  agent: string
+  category: CallCategory
+  verification: string
+  at: number
+  durationSeconds: number
+  consentVersion: string
+  retainUntil: number
+}
+
+/** GET /api/calls/:uuid/recording plus the call: markers, consent proof and connection quality. */
+export type RecordingDetail = {
+  markers: RecordingMarker[]
+  consentAt: number
+  /** SHA-256 of the consent text the caller saw. */
+  consentHash: string
+  network: CallNetwork
+}
+
+/** What the backend records about a call's connection (CALL_EVENT trail and `candidateType`). */
+export type CallNetwork = {
+  path: 'DIRECT' | 'RELAY' | null
+  mediaDrops: number
+  signalingDrops: number
+  reconnects: number
+  /** RTT measured during the call; not stored by the backend yet (API v1.5), so it is left out. */
+  rtt?: RttSample[]
+}
+
+/** One WebRTC round-trip-time reading, `second` from the start of the call. */
+export type RttSample = { second: number; ms: number }

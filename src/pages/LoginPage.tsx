@@ -3,6 +3,6 @@ import { AuthTemplate } from '../components/templates'
 
 // Built from Dashboard - Copy.figcraft › "Login Page - Final".
 
-export function LoginPage({ onLogin }: { onLogin: (credentials: LoginCredentials) => void }) {
+export function LoginPage({ onLogin }: { onLogin: (credentials: LoginCredentials) => Promise<void> }) {
   return <AuthTemplate brand={<LoginBrand />} form={<LoginForm onLogin={onLogin} />} legal={<LegalNotice />} />
 }

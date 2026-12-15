@@ -5,9 +5,7 @@ import { ChecklistItem } from '../../molecules'
 export function ClosingChecklistCard({ call, onFinish }: { call: CallSession; onFinish: () => void }) {
   const checklist: { label: string; done: boolean }[] = [
     { label: 'Catatan tersimpan', done: Boolean(call.notes && call.notesSavedAt) },
-    { label: 'Kartu aksi terkirim', done: call.actionCardPushed },
     { label: 'Mini-Ticket dibuat', done: call.ticketIds.length > 0 },
-    { label: 'Survei CSAT terkirim', done: true },
   ]
 
   return (

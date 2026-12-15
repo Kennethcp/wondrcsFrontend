@@ -2,11 +2,11 @@ import type { PillTone } from '../components/atoms'
 import type { CallCategory, CallerMode, TicketStatus } from '../types'
 
 export const CATEGORY_TONE: Record<CallCategory, PillTone> = {
+  CARD_REPLACEMENT: 'orange',
   BLOCK_CARD: 'dark',
   FRAUD_REPORT: 'red',
   LOGIN_ISSUE: 'teal',
   GENERAL: 'gray',
-  CARD_REPLACEMENT: 'purple',
 }
 
 export const MODE_TONE: Record<CallerMode, PillTone> = {

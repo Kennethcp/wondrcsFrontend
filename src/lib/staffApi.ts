@@ -1,0 +1,67 @@
+import { apiFetch } from './backend'
+import type { CallCategory, CallerMode, Ticket, TimelineEvent, BlockReason } from '../types'
+
+export type Availability = 'AVAILABLE' | 'AWAY' | 'OFFLINE' | 'BUSY' | 'WRAP_UP'
+export type Staff = {
+  id: number
+  fullName: string
+  role: 'AGENT' | 'ADMIN' | 'SUPERVISOR'
+  agent: { employeeCode: string; availability: Availability; statusChangedAt: string } | null
+}
+export type Session = { token: string; expiresAt: string; staff: Staff }
+export type StaffCall = {
+  uuid: string
+  agentId: number | null
+  callerType: CallerMode
+  guestName: string | null
+  guestPhone: string | null
+  callReason: CallCategory
+  status: 'QUEUED' | 'RINGING' | 'ONGOING' | 'ENDED' | 'MISSED' | 'CANCELLED' | 'FAILED'
+  verificationStatus: 'LOGGED_IN' | 'VERIFIED' | 'FAILED' | 'UNVERIFIED'
+  failedVerifications: number
+  queuedAt: string
+  answeredAt: string | null
+  endedAt: string | null
+  durationSec: number | null
+  agentNotes: string | null
+  candidateType: string | null
+}
+export type Incoming = {
+  call: StaffCall
+  customer: { fullName: string; phone: string | null; cif: string } | null
+  context?: { txRef?: string }
+  priority: boolean
+  ringExpiresAt: string
+}
+export type Card = { id: number; cardType: string; maskedNumber: string; status: string }
+export type Blocked = { blockRef: string; blockedAt: string; reason: BlockReason }
+export type CallEvent = { type: string; detail: string | null; occurredAt: string }
+export type TicketDto = {
+  ticketNumber: string
+  category: Ticket['category']
+  status: Ticket['status']
+  subject: string
+  customer: { fullName: string } | null
+  callUuid: string | null
+  createdAt: string
+  resolutionNotes?: string | null
+  events?: { message: string | null; isPublic: boolean; occurredAt: string }[]
+}
+export type Page<T> = { items: T[]; total: number }
+export async function request<T>(path: string, token?: string, method = 'GET', body?: unknown): Promise<T> {
+  return (await apiFetch<{ data: T }>(path, { token, method, body })).data
+}
+export function timeline(event: CallEvent): TimelineEvent {
+  return { at: Date.parse(event.occurredAt), code: event.type, detail: event.detail ?? '', tone: 'gray' }
+}
+export function toTicket(ticket: TicketDto): Ticket {
+  return {
+    id: ticket.ticketNumber, category: ticket.category, status: ticket.status, subject: ticket.subject,
+    customer: ticket.customer?.fullName ?? 'Tamu', callUuid: ticket.callUuid ?? '',
+    createdAt: Date.parse(ticket.createdAt),
+    resolutionNotes: ticket.resolutionNotes ?? undefined,
+    notes: (ticket.events ?? []).flatMap((event) => event.message ? [{
+      at: Date.parse(event.occurredAt), text: event.message, visibility: event.isPublic ? 'public' : 'internal',
+    }] : []),
+  }
+}

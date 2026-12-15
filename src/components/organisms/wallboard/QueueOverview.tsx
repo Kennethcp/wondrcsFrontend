@@ -1,0 +1,32 @@
+import { QUEUE_SLA_LABEL, queueSummary } from '../../../lib/supervisor'
+import { formatClock } from '../../../lib/time'
+import type { QueuedCall } from '../../../types'
+import { QueueTile } from '../../molecules'
+
+/** Emergency and standard queue depth, side by side. */
+export function QueueOverview({ calls, now }: { calls: QueuedCall[]; now: number }) {
+  const emergency = queueSummary(calls, 'emergency', now)
+  const standard = queueSummary(calls, 'standard', now)
+  return (
+    <>
+      <QueueTile
+        tone="orange"
+        title="Antrean darurat"
+        categories="BLOCK_CARD & FRAUD_REPORT · fast-track"
+        waiting={emergency.waiting}
+        longest={formatClock(emergency.longest)}
+        sla={QUEUE_SLA_LABEL.emergency}
+        breached={emergency.breached}
+      />
+      <QueueTile
+        tone="teal"
+        title="Antrean standar"
+        categories="LOGIN_ISSUE & GENERAL"
+        waiting={standard.waiting}
+        longest={formatClock(standard.longest)}
+        sla={QUEUE_SLA_LABEL.standard}
+        breached={standard.breached}
+      />
+    </>
+  )
+}

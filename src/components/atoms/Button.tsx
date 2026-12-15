@@ -11,6 +11,7 @@ const VARIANTS = {
 } as const
 
 const SIZES = {
+  xs: 'h-7.5 px-4 text-xs leading-4',
   sm: 'h-9.5 px-4 text-[13px] leading-4.5',
   md: 'h-10 px-5 text-sm leading-5',
   lg: 'h-13 px-6 text-base leading-5.5',

@@ -40,7 +40,7 @@ export function TicketsPage({
   return (
     <PageTemplate
       title="Tiket follow-up"
-      description="Mini-Ticket yang Anda buat. Status yang berubah dikirim sebagai notifikasi ke aplikasi wondr nasabah."
+      description="Mini-Ticket yang Anda buat. Nasabah dapat melihat status dan catatan publik di detail tiket."
     >
       <ChipGroup
         options={FILTERS.map((f) => ({ ...f, count: tickets.filter(matches(f.value)).length }))}
@@ -49,18 +49,19 @@ export function TicketsPage({
         label="Filter status tiket"
       />
       <ListDetailTemplate
-        list={<TicketList tickets={visible} selectedId={selected?.id ?? null} onSelect={setSelectedId} />}
+        list={<TicketList tickets={visible} selectedId={selected?.id ?? null} onSelect={(id) => { setSelectedId(id); void actions.openTicket(id) }} />}
         detail={
           selected ? (
             <TicketDetail
               key={selected.id}
               ticket={selected}
-              onChangeStatus={(status) => {
-                actions.updateTicket(selected.id, status)
+              onChangeStatus={async (status, details) => {
+                if (!await actions.updateTicket(selected.id, status, details)) return false
                 notify(`${selected.id} → ${status}`)
+                return true
               }}
-              onAddNote={(text, visibility) => {
-                actions.addTicketNote(selected.id, text, visibility)
+              onAddNote={async (text, visibility) => {
+                if (!await actions.addTicketNote(selected.id, text, visibility)) return
                 notify(visibility === 'public' ? 'Catatan publik terkirim ke nasabah' : 'Catatan internal disimpan')
               }}
             />

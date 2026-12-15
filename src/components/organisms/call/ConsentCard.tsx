@@ -11,7 +11,7 @@ export function ConsentCard({ call }: { call: CallSession }) {
         </h2>
         {call.consent === 'agreed' ? (
           <Pill tone="mint" dot size="md">
-            Disetujui · Tombol 1
+            Disetujui
           </Pill>
         ) : call.consent === 'declined' ? (
           <Pill tone="red" dot size="md">
@@ -25,7 +25,7 @@ export function ConsentCard({ call }: { call: CallSession }) {
       </div>
       <p className="text-[13px] leading-4.5 text-ink-soft" aria-live="polite">
         {call.consent === 'agreed' && call.consentAt
-          ? `Nasabah menekan 1. Rekaman SFU berjalan sejak ${timeOfDay(call.consentAt)}.`
+          ? `Persetujuan diterima pada ${timeOfDay(call.consentAt)}.`
           : call.consent === 'declined'
             ? 'Nasabah menolak direkam. Panggilan tetap berjalan tanpa rekaman.'
             : 'Prompt “Tekan 1 untuk setuju direkam” tampil di layar nasabah.'}

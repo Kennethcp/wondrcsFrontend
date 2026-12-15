@@ -1,14 +1,11 @@
 import {
   FollowUpTicketsCard,
-  QueueCard,
-  ReadinessCard,
   ReadyHeroCard,
   RecentCallsCard,
   TodaySummaryCard,
   type TodaySummary,
 } from '../components/organisms/home'
 import { HomeTemplate } from '../components/templates'
-import { ANNOUNCEMENTS, DEVICE_CHECKS, QUEUES, SHIFT } from '../data/sample'
 import type { AgentStatus, CallRecord, Ticket } from '../types'
 
 // Design: "Agent – Beranda (Setelah Login)".
@@ -52,13 +49,11 @@ export function HomePage({
           onToggleBreak={onToggleBreak}
         />
       }
-      queues={QUEUES.map((queue) => (
-        <QueueCard key={queue.title} queue={queue} />
-      ))}
-      today={<TodaySummaryCard summary={summary} shift={SHIFT} />}
+      queues={null}
+      today={<TodaySummaryCard summary={summary} shift="—" />}
       history={<RecentCallsCard calls={recentCalls} onOpenHistory={onOpenHistory} />}
       tickets={<FollowUpTicketsCard tickets={tickets} onOpenTickets={onOpenTickets} />}
-      readiness={<ReadinessCard checks={DEVICE_CHECKS} announcements={ANNOUNCEMENTS} />}
+      readiness={null}
     />
   )
 }

@@ -1,7 +1,7 @@
 import { Avatar, BellIcon, Logo } from '../../atoms'
 import { NavTabs } from '../../molecules'
 
-const NAV_ITEMS = ['Halaman Utama', 'Riwayat', 'Ticket'] as const
+const NAV_ITEMS = ['Halaman Utama', 'Riwayat', 'Ticket', 'Performa'] as const
 export type NavItem = (typeof NAV_ITEMS)[number]
 
 export type AgentProfile = { name: string; id: string; initials: string }

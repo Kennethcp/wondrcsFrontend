@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 
-/** Agent Console shell: header, status bar, page content, then overlays (modals, toast). */
+/** Workspace shell (Agent Console, Supervisor Dashboard): header, optional status bar, page content, then overlays (modals, toast). */
 export function ConsoleTemplate({
   header,
   statusBar,
@@ -9,7 +9,7 @@ export function ConsoleTemplate({
   children,
 }: {
   header: ReactNode
-  statusBar: ReactNode
+  statusBar?: ReactNode
   banner?: ReactNode
   overlays?: ReactNode
   children: ReactNode

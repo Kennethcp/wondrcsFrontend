@@ -1,445 +1,299 @@
-import { useEffect, useReducer } from 'react'
-import { AGENT, SAMPLE_CALLERS, SAMPLE_HISTORY, SAMPLE_TICKETS } from '../data/sample'
-import { compactDate, formatClock } from '../lib/time'
-import type {
-  AgentStatus,
-  BlockReason,
-  CallRecord,
-  CallSession,
-  GuestAnswers,
-  Ticket,
-  TicketCategory,
-  TicketStatus,
-  TimelineEvent,
-} from '../types'
-
-/**
- * Agent Console state: availability, the current call (ringing → active →
- * wrap-up), today's call history and the agent's tickets.
- *
- * Incoming calls, recording consent and Core Banking are SIMULATED here.
- * Replace the effects marked "simulated" with Socket.IO / SSE / REST calls.
- */
+import { useEffect, useRef, useState } from 'react'
+import { io } from 'socket.io-client'
+import { VoiceEngine, type RealtimeSession } from '../lib/backend'
+import { request, timeline, toTicket, type Availability, type Blocked, type CallEvent, type Card, type Incoming, type Page, type Session, type Staff, type StaffCall, type TicketDto } from '../lib/staffApi'
+import type { AgentStatus, BlockReason, CallRecord, CallSession, DebitCard, GuestAnswers, TicketCategory, TicketStatus } from '../types'
 
 export const RING_SECONDS = 30
 export const WRAP_UP_SECONDS = 30
 export const MAX_VERIFY_ATTEMPTS = 3
-/** Simulated: how long an available, idle agent waits before a call rings. */
-const SIMULATED_RING_DELAY_MS = 20_000
-/** Simulated: the caller presses 1 (agree to recording) this long after answering. */
-const SIMULATED_CONSENT_DELAY_MS = 5_000
-const NOTES_AUTOSAVE_MS = 1_500
-
 export const BLOCK_REASON_LABEL: Record<BlockReason, string> = {
-  LOST: 'Hilang',
-  STOLEN: 'Dicuri',
-  FRAUD: 'Penipuan',
-  OTHER: 'Lainnya',
+  LOST: 'Hilang', STOLEN: 'Dicuri', FRAUD: 'Penipuan', OTHER: 'Lainnya',
 }
+export type NewTicket = { category: TicketCategory; subject: string; publicNote: string; internalNote: string }
 
-export type NewTicket = {
-  category: TicketCategory
-  subject: string
-  publicNote: string
-  internalNote: string
-}
+const verified = (call: StaffCall) => call.verificationStatus === 'LOGGED_IN' || call.verificationStatus === 'VERIFIED'
+const statusFor = (availability: Availability): AgentStatus =>
+  availability === 'AWAY' ? 'away' : availability === 'OFFLINE' ? 'offline' : 'available'
+const time = (date: string | null) => date ? Date.parse(date) : undefined
+const nameFor = (call: StaffCall, customer?: Incoming['customer']) =>
+  customer?.fullName ?? call.guestName ?? (call.callerType === 'GUEST' ? 'Tamu' : 'Nasabah wondr')
+const cardFor = (card: Card): DebitCard => ({
+  id: String(card.id), name: card.cardType, maskedNumber: card.maskedNumber, art: 'orange',
+  status: card.status === 'BLOCKED' ? 'BLOCKED' : 'ACTIVE',
+})
 
-type State = {
-  status: AgentStatus
-  statusSince: number
-  call: CallSession | null
-  callsRung: number
-  blockSeq: number
-  ticketSeq: number
-  history: CallRecord[]
-  tickets: Ticket[]
-}
-
-type Action =
-  | { type: 'setStatus'; status: AgentStatus; at: number }
-  | { type: 'ring'; at: number; uuid: string }
-  | { type: 'missed'; at: number }
-  | { type: 'answer'; at: number }
-  | { type: 'reject'; at: number }
-  | { type: 'consent'; at: number }
-  | { type: 'toggleMute' }
-  | { type: 'toggleHold' }
-  | { type: 'end'; at: number }
-  | { type: 'finishWrapUp'; at: number }
-  | { type: 'verify'; answers: GuestAnswers; at: number }
-  | { type: 'block'; cardId: string; reason: BlockReason; note: string; at: number }
-  | { type: 'reportFraud'; at: number }
-  | { type: 'setNotes'; notes: string }
-  | { type: 'saveNotes'; at: number }
-  | { type: 'createTicket'; ticket: NewTicket; at: number }
-  | { type: 'updateTicket'; id: string; status: TicketStatus }
-  | { type: 'addTicketNote'; id: string; text: string; visibility: 'public' | 'internal'; at: number }
-
-const digits = (s: string) => s.replace(/\D/g, '')
-const words = (s: string) => s.trim().toLowerCase().replace(/\s+/g, ' ')
-
-function checkAnswers(given: GuestAnswers, expected: GuestAnswers): string | undefined {
-  if (digits(given.phone) !== digits(expected.phone)) return 'Nomor HP tidak cocok'
-  if (digits(given.birthDate) !== digits(expected.birthDate)) return 'Tanggal lahir tidak cocok'
-  if (words(given.motherName) !== words(expected.motherName)) return 'Nama ibu kandung tidak cocok'
-  return undefined
-}
-
-function event(at: number, code: string, detail: string, tone: TimelineEvent['tone']): TimelineEvent {
-  return { at, code, detail, tone }
-}
-
-function withCall(state: State, update: (call: CallSession) => CallSession): State {
-  return state.call ? { ...state, call: update(state.call) } : state
-}
-
-function reducer(state: State, action: Action): State {
-  switch (action.type) {
-    case 'setStatus': {
-      if (action.status === state.status) return state
-      // A ringing call goes back to its queue position when the agent leaves AVAILABLE.
-      const dropRinging = state.call?.phase === 'ringing' && action.status !== 'available'
-      return {
-        ...state,
-        status: action.status,
-        statusSince: action.at,
-        call: dropRinging ? null : state.call,
-      }
-    }
-
-    case 'ring': {
-      if (state.call || state.status !== 'available') return state
-      const caller = SAMPLE_CALLERS[state.callsRung % SAMPLE_CALLERS.length]
-      const queuedAt = action.at - caller.queueWaitSeconds * 1000
-      const timeline = [
-        event(queuedAt, 'CALL_QUEUED', `Masuk antrean ${caller.queue} · posisi ${caller.queuePosition}`, 'orange'),
-      ]
-      if (caller.mode === 'GUEST') {
-        timeline.unshift(event(queuedAt - 2000, 'GUEST_SESSION', 'Token tamu 15 menit diterbitkan', 'purple'))
-      }
-      return {
-        ...state,
-        callsRung: state.callsRung + 1,
-        call: {
-          uuid: action.uuid,
-          phase: 'ringing',
-          caller,
-          ringAt: action.at,
-          muted: false,
-          onHold: false,
-          consent: 'pending',
-          timeline,
-          attempts: [],
-          verified: caller.mode === 'AUTHENTICATED',
-          cards: caller.cards.map((card) => ({ ...card })),
-          fraudReported: false,
-          actionCardPushed: false,
-          notes: '',
-          ticketIds: [],
-        },
-      }
-    }
-
-    case 'missed': {
-      const call = state.call
-      if (call?.phase !== 'ringing') return state
-      return {
-        ...state,
-        call: null,
-        status: 'away',
-        statusSince: action.at,
-        history: [
-          {
-            id: call.uuid,
-            at: call.ringAt,
-            name: call.caller.mode === 'GUEST' ? 'Tamu' : call.caller.name,
-            detail: `${call.caller.maskedPhone} · tidak dijawab`,
-            mode: call.caller.mode,
-            category: call.caller.category,
-            outcome: 'MISSED',
-            verification: 'UNVERIFIED',
-            durationSeconds: 0,
-          },
-          ...state.history,
-        ],
-      }
-    }
-
-    case 'reject':
-      return state.call?.phase === 'ringing' ? { ...state, call: null } : state
-
-    case 'answer':
-      return withCall(state, (call) => {
-        if (call.phase !== 'ringing') return call
-        const waited = call.caller.queueWaitSeconds + Math.round((action.at - call.ringAt) / 1000)
-        return {
-          ...call,
-          phase: 'active',
-          answeredAt: action.at,
-          timeline: [
-            ...call.timeline,
-            event(action.at, 'CALL_ANSWERED', `Dijawab oleh ${AGENT.id} · tunggu ${formatClock(waited)}`, 'teal'),
-          ],
-        }
-      })
-
-    case 'consent':
-      return withCall(state, (call) =>
-        call.phase === 'active' && call.consent === 'pending'
-          ? {
-              ...call,
-              consent: 'agreed',
-              consentAt: action.at,
-              timeline: [...call.timeline, event(action.at, 'RECORDING_CONSENT', 'Nasabah setuju (tombol 1)', 'teal')],
-            }
-          : call,
-      )
-
-    case 'toggleMute':
-      return withCall(state, (call) => ({ ...call, muted: !call.muted }))
-
-    case 'toggleHold':
-      return withCall(state, (call) => ({ ...call, onHold: !call.onHold }))
-
-    case 'verify':
-      return withCall(state, (call) => {
-        const expected = call.caller.coreBanking
-        if (!expected || call.verified || call.attempts.length >= MAX_VERIFY_ATTEMPTS) return call
-        const reason = checkAnswers(action.answers, expected)
-        const attempts = [...call.attempts, { ok: !reason, reason }]
-        const n = attempts.length
-        const timeline = [
-          ...call.timeline,
-          event(action.at, `VERIFY_ATTEMPT ${n}`, reason ? `Gagal · ${reason.toLowerCase()}` : 'Cocok dengan Core Banking', reason ? 'red' : 'teal'),
-        ]
-        if (!reason) timeline.push(event(action.at, 'GUEST_VERIFIED', 'Aksi protektif terbuka', 'teal'))
-        if (reason && n >= MAX_VERIFY_ATTEMPTS) {
-          timeline.push(event(action.at, 'VERIFICATION_FAILED', 'Alert dikirim ke Security & Fraud Watchlist', 'red'))
-        }
-        return { ...call, attempts, verified: !reason, timeline }
-      })
-
-    case 'block': {
-      const call = state.call
-      const card = call?.cards.find((c) => c.id === action.cardId)
-      if (!call || !card || card.status === 'BLOCKED' || !call.verified) return state
-      const seq = state.blockSeq + 1
-      const ref = `BLK-${compactDate(action.at)}-${String(seq).padStart(4, '0')}`
-      return {
-        ...state,
-        blockSeq: seq,
-        call: {
-          ...call,
-          cards: call.cards.map((c) => (c.id === card.id ? { ...c, status: 'BLOCKED', blockRef: ref } : c)),
-          lastBlock: { cardId: card.id, cardName: card.name, maskedNumber: card.maskedNumber, reason: action.reason, ref, at: action.at },
-          actionCardPushed: true,
-          notes: action.note && !call.notes.includes(action.note) ? `${call.notes}${call.notes ? '\n' : ''}${action.note}` : call.notes,
-          timeline: [
-            ...call.timeline,
-            event(action.at, 'CARD_BLOCKED', `${ref} · alasan ${action.reason}`, 'red'),
-            event(action.at + 2000, 'ACTION_CARD_PUSHED', 'Kartu aksi tampil di layar nasabah', 'purple'),
-          ],
-        },
-      }
-    }
-
-    case 'reportFraud':
-      return withCall(state, (call) =>
-        call.fraudReported || !call.verified
-          ? call
-          : {
-              ...call,
-              fraudReported: true,
-              timeline: [...call.timeline, event(action.at, 'FRAUD_REPORTED', 'Supervisor diberi tahu', 'red')],
-            },
-      )
-
-    case 'setNotes':
-      return withCall(state, (call) => ({ ...call, notes: action.notes }))
-
-    case 'saveNotes':
-      return withCall(state, (call) => ({ ...call, notesSavedAt: action.at }))
-
-    case 'createTicket': {
-      const seq = state.ticketSeq + 1
-      const id = `TCK-${seq}`
-      const call = state.call
-      const notes: Ticket['notes'] = []
-      if (action.ticket.publicNote.trim()) notes.push({ at: action.at, text: action.ticket.publicNote.trim(), visibility: 'public' })
-      if (action.ticket.internalNote.trim()) notes.push({ at: action.at, text: action.ticket.internalNote.trim(), visibility: 'internal' })
-      const ticket: Ticket = {
-        id,
-        category: action.ticket.category,
-        status: 'CREATED',
-        subject: action.ticket.subject.trim(),
-        customer: call ? call.caller.name : '—',
-        callUuid: call?.uuid ?? '—',
-        createdAt: action.at,
-        notes,
-      }
-      return {
-        ...state,
-        ticketSeq: seq,
-        tickets: [ticket, ...state.tickets],
-        call: call && {
-          ...call,
-          ticketIds: [...call.ticketIds, id],
-          timeline: [...call.timeline, event(action.at, 'TICKET_CREATED', `${id} · ${ticket.category}`, 'orange')],
-        },
-      }
-    }
-
-    case 'updateTicket':
-      return { ...state, tickets: state.tickets.map((t) => (t.id === action.id ? { ...t, status: action.status } : t)) }
-
-    case 'addTicketNote':
-      return {
-        ...state,
-        tickets: state.tickets.map((t) =>
-          t.id === action.id ? { ...t, notes: [...t.notes, { at: action.at, text: action.text, visibility: action.visibility }] } : t,
-        ),
-      }
-
-    case 'end': {
-      const call = state.call
-      if (call?.phase !== 'active') return state
-      const caller = call.caller
-      const verification: CallRecord['verification'] =
-        caller.mode === 'AUTHENTICATED'
-          ? 'AUTHENTICATED'
-          : call.verified
-            ? 'VERIFIED'
-            : call.attempts.length >= MAX_VERIFY_ATTEMPTS
-              ? 'FAILED'
-              : 'UNVERIFIED'
-      const record: CallRecord = {
-        id: call.uuid,
-        at: call.answeredAt ?? call.ringAt,
-        name: caller.mode === 'GUEST' ? 'Tamu' : caller.name,
-        detail:
-          caller.mode === 'GUEST'
-            ? `${caller.maskedPhone} · GUEST ${verification === 'VERIFIED' ? 'terverifikasi' : verification === 'FAILED' ? '· verifikasi gagal' : ''}`.trim()
-            : `${caller.maskedCif} · Nasabah login`,
-        mode: caller.mode,
-        category: caller.category,
-        outcome: 'COMPLETED',
-        verification,
-        durationSeconds: Math.round((action.at - (call.answeredAt ?? action.at)) / 1000),
-        blockRef: call.lastBlock?.ref,
-      }
-      return {
-        ...state,
-        history: [record, ...state.history],
-        call: {
-          ...call,
-          phase: 'wrapUp',
-          endedAt: action.at,
-          muted: false,
-          onHold: false,
-          notesSavedAt: call.notes ? action.at : call.notesSavedAt,
-          timeline: [
-            ...call.timeline,
-            event(action.at, 'CALL_ENDED', 'Diakhiri oleh agent', 'gray'),
-            event(action.at + 1000, 'WRAP_UP_STARTED', `Buffer ${WRAP_UP_SECONDS} detik`, 'olive'),
-          ],
-        },
-      }
-    }
-
-    case 'finishWrapUp':
-      return state.call?.phase === 'wrapUp' ? { ...state, call: null, statusSince: action.at } : state
-  }
-}
-
-function initialState(): State {
+function callFor(call: StaffCall, incoming?: Incoming): CallSession {
+  const name = nameFor(call, incoming?.customer)
+  const emergency = incoming?.priority ?? ['BLOCK_CARD', 'FRAUD_REPORT'].includes(call.callReason)
   return {
-    status: 'available',
-    statusSince: Date.now(),
-    call: null,
-    callsRung: 0,
-    blockSeq: 41,
-    ticketSeq: 240931,
-    history: SAMPLE_HISTORY,
-    tickets: SAMPLE_TICKETS,
-  }
-}
-
-export function useAgentConsole() {
-  const [state, dispatch] = useReducer(reducer, undefined, initialState)
-  const { status, call } = state
-  const phase = call?.phase
-  const consent = call?.consent
-
-  // Simulated incoming call while AVAILABLE and idle.
-  useEffect(() => {
-    if (status !== 'available' || call) return
-    const timer = setTimeout(
-      () => dispatch({ type: 'ring', at: Date.now(), uuid: crypto.randomUUID() }),
-      SIMULATED_RING_DELAY_MS,
-    )
-    return () => clearTimeout(timer)
-  }, [status, call])
-
-  // Unanswered call: back to its queue position, agent set to AWAY.
-  const ringAt = call?.ringAt
-  useEffect(() => {
-    if (phase !== 'ringing' || ringAt === undefined) return
-    const timer = setTimeout(
-      () => dispatch({ type: 'missed', at: Date.now() }),
-      Math.max(0, ringAt + RING_SECONDS * 1000 - Date.now()),
-    )
-    return () => clearTimeout(timer)
-  }, [phase, ringAt])
-
-  // Simulated "Tombol 1" recording consent.
-  useEffect(() => {
-    if (phase !== 'active' || consent !== 'pending') return
-    const timer = setTimeout(() => dispatch({ type: 'consent', at: Date.now() }), SIMULATED_CONSENT_DELAY_MS)
-    return () => clearTimeout(timer)
-  }, [phase, consent])
-
-  // Wrap-up buffer, then back to AVAILABLE routing.
-  const endedAt = call?.endedAt
-  useEffect(() => {
-    if (phase !== 'wrapUp' || endedAt === undefined) return
-    const timer = setTimeout(
-      () => dispatch({ type: 'finishWrapUp', at: Date.now() }),
-      Math.max(0, endedAt + WRAP_UP_SECONDS * 1000 - Date.now()),
-    )
-    return () => clearTimeout(timer)
-  }, [phase, endedAt])
-
-  // agent_notes autosave.
-  const notes = call?.notes
-  useEffect(() => {
-    if (!notes) return
-    const timer = setTimeout(() => dispatch({ type: 'saveNotes', at: Date.now() }), NOTES_AUTOSAVE_MS)
-    return () => clearTimeout(timer)
-  }, [notes])
-
-  const now = () => Date.now()
-  return {
-    state,
-    actions: {
-      setStatus: (s: AgentStatus) => dispatch({ type: 'setStatus', status: s, at: now() }),
-      answer: () => dispatch({ type: 'answer', at: now() }),
-      reject: () => dispatch({ type: 'reject', at: now() }),
-      toggleMute: () => dispatch({ type: 'toggleMute' }),
-      toggleHold: () => dispatch({ type: 'toggleHold' }),
-      end: () => dispatch({ type: 'end', at: now() }),
-      finishWrapUp: () => dispatch({ type: 'finishWrapUp', at: now() }),
-      verify: (answers: GuestAnswers) => dispatch({ type: 'verify', answers, at: now() }),
-      block: (cardId: string, reason: BlockReason, note: string) =>
-        dispatch({ type: 'block', cardId, reason, note, at: now() }),
-      reportFraud: () => dispatch({ type: 'reportFraud', at: now() }),
-      setNotes: (text: string) => dispatch({ type: 'setNotes', notes: text }),
-      saveNotes: () => dispatch({ type: 'saveNotes', at: now() }),
-      createTicket: (ticket: NewTicket) => dispatch({ type: 'createTicket', ticket, at: now() }),
-      updateTicket: (id: string, s: TicketStatus) => dispatch({ type: 'updateTicket', id, status: s }),
-      addTicketNote: (id: string, text: string, visibility: 'public' | 'internal') =>
-        dispatch({ type: 'addTicketNote', id, text, visibility, at: now() }),
+    uuid: call.uuid, phase: call.status === 'RINGING' ? 'ringing' : call.status === 'ONGOING' ? 'active' : 'wrapUp',
+    caller: {
+      name, initials: name.split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase(),
+      mode: call.callerType, category: call.callReason, emergency,
+      maskedPhone: incoming?.customer?.phone ?? call.guestPhone ?? '—',
+      maskedCif: incoming?.customer?.cif ? `•••• ${incoming.customer.cif.slice(-4)}` : undefined,
+      queue: emergency ? 'Darurat' : 'Standar',
+      queueWaitSeconds: Math.max(0, Math.floor(((time(incoming?.ringExpiresAt ?? null) ?? Date.now()) - (incoming ? RING_SECONDS * 1000 : 0) - Date.parse(call.queuedAt)) / 1000)),
+      complaint: incoming?.context?.txRef ? `Referensi transaksi: ${incoming.context.txRef}` : '',
+      cards: [], openTicketIds: [],
     },
+    ringAt: (time(incoming?.ringExpiresAt ?? null) ?? Date.now() + RING_SECONDS * 1000) - RING_SECONDS * 1000,
+    answeredAt: time(call.answeredAt), endedAt: time(call.endedAt), verified: verified(call),
+    muted: false, onHold: false, consent: 'pending', timeline: [], cards: [],
+    attempts: Array.from({ length: call.failedVerifications }, () => ({ ok: false })),
+    fraudReported: false, actionCardPushed: false, notes: call.agentNotes ?? '', ticketIds: [],
   }
+}
+
+function recordFor(call: StaffCall): CallRecord {
+  return {
+    id: call.uuid, at: Date.parse(call.queuedAt), name: nameFor(call), detail: call.callReason,
+    mode: call.callerType, category: call.callReason, outcome: call.status === 'ENDED' ? 'COMPLETED' : 'MISSED',
+    verification: call.verificationStatus === 'LOGGED_IN' ? 'AUTHENTICATED' : call.verificationStatus,
+    durationSeconds: call.durationSec ?? 0,
+  }
+}
+
+export function useAgentConsole(session: Session) {
+  const [availability, setAvailability] = useState(session.staff.agent?.availability ?? 'OFFLINE')
+  const [statusSince, setStatusSince] = useState(time(session.staff.agent?.statusChangedAt ?? null) ?? Date.now())
+  const [call, setCall] = useState<CallSession | null>(null)
+  const [history, setHistory] = useState<CallRecord[]>([])
+  const [tickets, setTickets] = useState<ReturnType<typeof toTicket>[]>([])
+  const [error, setError] = useState<string | null>(null)
+  const [audioReady, setAudioReady] = useState(false)
+  const current = useRef<CallSession | null>(null)
+  const voice = useRef<VoiceEngine | null>(null)
+  const pending = useRef(new Set<string>())
+  const token = session.token
+
+  function updateCall(next: CallSession | null) {
+    current.current = next
+    setCall(next)
+  }
+  function patchCall(uuid: string, patch: Partial<CallSession>) {
+    const active = current.current
+    if (active?.uuid === uuid) updateCall({ ...active, ...patch })
+  }
+  function setAgent(next: Availability, changedAt: string) {
+    setAvailability(next)
+    setStatusSince(Date.parse(changedAt))
+    if (next === 'AVAILABLE' && current.current?.phase === 'wrapUp') updateCall(null)
+  }
+  async function loadHistory() {
+    const data = await request<Page<StaffCall>>('/api/calls?pageSize=100', token)
+    setHistory(data.items.filter((item) => item.agentId === session.staff.id && ['ENDED', 'MISSED', 'FAILED', 'CANCELLED'].includes(item.status)).map(recordFor))
+    return data.items
+  }
+  async function loadTickets() {
+    const data = await request<Page<TicketDto>>('/api/tickets?pageSize=100', token)
+    setTickets((old) => data.items.map((item) => ({
+      ...toTicket(item), notes: old.find((ticket) => ticket.id === item.ticketNumber)?.notes ?? [],
+    })))
+  }
+  async function loadCallDetails(dto: StaffCall) {
+    const route = `/api/calls/${encodeURIComponent(dto.uuid)}`
+    const results = await Promise.allSettled([
+      request<CallEvent[]>(`${route}/events`, token),
+      verified(dto) && dto.status === 'ONGOING' ? request<Card[]>(`${route}/cards`, token) : Promise.resolve(null),
+      request<Page<TicketDto>>(`/api/tickets?pageSize=100&callUuid=${encodeURIComponent(dto.uuid)}`, token),
+    ] as const)
+    const [events, cards, linkedTickets] = results
+    if (events.status === 'fulfilled') {
+      const consent = events.value.findLast((event) => event.type === 'RECORDING_CONSENT_GIVEN' || event.type === 'RECORDING_CONSENT_DECLINED')
+      patchCall(dto.uuid, {
+        timeline: events.value.map(timeline),
+        ...(consent ? { consent: consent.type.endsWith('GIVEN') ? 'agreed' : 'declined', consentAt: Date.parse(consent.occurredAt) } : {}),
+        fraudReported: events.value.some((event) => event.type === 'FRAUD_REPORTED'),
+      })
+    }
+    if (cards.status === 'fulfilled' && cards.value) patchCall(dto.uuid, { cards: cards.value.map(cardFor) })
+    if (linkedTickets.status === 'fulfilled' && current.current?.uuid === dto.uuid) {
+      const related = linkedTickets.value.items.map(toTicket)
+      patchCall(dto.uuid, { ticketIds: related.map((ticket) => ticket.id) })
+      setTickets((old) => [...old, ...related.filter((ticket) => !old.some((item) => item.id === ticket.id))])
+    }
+    const failed = results.find((result) => result.status === 'rejected')
+    if (failed?.status === 'rejected') throw failed.reason
+  }
+  function onCallState(dto: StaffCall) {
+    const active = current.current
+    if (active?.uuid !== dto.uuid) return
+    if (dto.status === 'RINGING' || (active.phase === 'ringing' && dto.status === 'ONGOING')) return
+    if (dto.status === 'QUEUED' || ['CANCELLED', 'MISSED', 'FAILED'].includes(dto.status)) {
+      voice.current?.stopAll()
+      setAudioReady(false)
+      updateCall(null)
+      void run('history', loadHistory)
+      return
+    }
+    if (dto.status === 'ENDED') {
+      voice.current?.stopAll()
+      setAudioReady(false)
+      void run('history', loadHistory)
+    }
+    patchCall(dto.uuid, {
+      phase: dto.status === 'ENDED' ? 'wrapUp' : 'active', answeredAt: time(dto.answeredAt),
+      endedAt: time(dto.endedAt), verified: verified(dto),
+      quality: dto.candidateType ?? undefined,
+      ...(dto.agentNotes === active.notes && dto.agentNotes ? { notesSavedAt: Date.now() } : {}),
+    })
+    void run('details', () => loadCallDetails(dto))
+  }
+  async function run(key: string, task: () => Promise<unknown>): Promise<boolean> {
+    if (pending.current.has(key)) return false
+    pending.current.add(key)
+    try {
+      await task()
+      return true
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Permintaan gagal.')
+      return false
+    } finally {
+      pending.current.delete(key)
+    }
+  }
+  async function attachVoice(uuid: string, realtime: RealtimeSession) {
+    const engine = voice.current ?? new VoiceEngine({ onLog: () => {} })
+    voice.current = engine
+    setAudioReady(false)
+    await engine.connectCallSocket(window.location.origin, realtime, (socket) => {
+      socket.on('call_state', onCallState)
+      socket.on('disconnect', () => setAudioReady(false))
+      socket.on('consent_recorded', ({ decision }: { decision: 'GIVEN' | 'DECLINED' }) => {
+        patchCall(uuid, { consent: decision === 'GIVEN' ? 'agreed' : 'declined', consentAt: Date.now() })
+      })
+    })
+    if (current.current?.uuid !== uuid || current.current.phase !== 'active') return
+    await engine.startMedia(realtime, 'all')
+    if (current.current?.uuid === uuid && current.current.phase === 'active' && voice.current === engine) {
+      patchCall(uuid, { muted: false, onHold: false })
+      setAudioReady(true)
+    }
+  }
+
+  useEffect(() => {
+    let disposed = false
+    const socket = io(window.location.origin, { path: '/ws/signaling', auth: { token }, transports: ['websocket'] })
+    socket.on('agent_state', (data: { availability: Availability; statusChangedAt: string }) => setAgent(data.availability, data.statusChangedAt))
+    socket.on('incoming_call', (incoming: Incoming) => {
+      if (!current.current || current.current.phase === 'wrapUp' || current.current.uuid === incoming.call.uuid) {
+        updateCall(callFor(incoming.call, incoming))
+      }
+    })
+    socket.on('call_state', onCallState)
+    socket.on('connect_error', () => setError('Koneksi panggilan gagal. Socket.IO sedang mencoba menyambung kembali.'))
+    socket.on('connect', () => {
+      void run('recover', async () => {
+        const page = await request<Page<StaffCall>>('/api/calls?status=ONGOING&pageSize=100', token)
+        const active = page.items.find((item) => item.agentId === session.staff.id)
+        if (!disposed && active && !current.current) {
+          updateCall(callFor(active))
+          await loadCallDetails(active)
+        }
+      })
+    })
+    void run('history', loadHistory)
+    void run('tickets', loadTickets)
+    return () => {
+      disposed = true
+      socket.disconnect()
+      voice.current?.stopAll()
+    }
+    // The socket and authenticated requests are scoped to this login.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [token, session.staff.id])
+
+  function callAction(operation: (active: CallSession, route: string) => Promise<unknown>) {
+    const active = current.current
+    if (!active) return Promise.resolve(false)
+    return run('call-action', () => operation(active, `/api/calls/${encodeURIComponent(active.uuid)}`))
+  }
+  async function updateAvailability(next: AgentStatus) {
+    const staff = await request<Staff>('/api/staff/me/availability', token, 'PUT', { availability: next.toUpperCase() })
+    if (staff.agent) setAgent(staff.agent.availability, staff.agent.statusChangedAt)
+  }
+  function mergeTicket(dto: TicketDto) {
+    const ticket = toTicket(dto)
+    setTickets((old) => [ticket, ...old.filter((item) => item.id !== ticket.id)])
+  }
+
+  const actions = {
+    setStatus: (next: AgentStatus) => run('availability', () => updateAvailability(next)),
+    answer: () => callAction(async (active, route) => {
+      const dto = await request<StaffCall & { session: RealtimeSession }>(`${route}/answer`, token, 'POST')
+      updateCall({ ...active, phase: 'active', answeredAt: time(dto.answeredAt), verified: verified(dto) })
+      await Promise.all([run('audio', () => attachVoice(active.uuid, dto.session)), run('details', () => loadCallDetails(dto))])
+    }),
+    reject: () => callAction(async (active, route) => {
+      await request(`${route}/reject`, token, 'POST')
+      if (current.current?.uuid === active.uuid) updateCall(null)
+    }),
+    reconnectAudio: () => callAction(async (active, route) => {
+      const data = await request<{ session: RealtimeSession }>(`${route}/session`, token, 'POST')
+      await attachVoice(active.uuid, data.session)
+    }),
+    toggleHold: () => run('hold', async () => {
+      const active = current.current
+      const engine = voice.current
+      if (!active || active.phase !== 'active' || !engine || !audioReady) return
+      const onHold = await engine.toggleHold()
+      if (voice.current === engine && current.current?.phase === 'active') patchCall(active.uuid, { onHold })
+    }),
+    toggleMute: () => {
+      if (current.current && voice.current && audioReady) patchCall(current.current.uuid, { muted: voice.current.toggleMute() })
+    },
+    end: () => callAction(async (active, route) => {
+      onCallState(await request<StaffCall>(`${route}/end`, token, 'POST', { notes: active.notes }))
+    }),
+    finishWrapUp: () => run('availability', () => updateAvailability('available')),
+    verify: (answers: GuestAnswers) => callAction(async (active, route) => {
+      const match = /^(\d{2})[/-](\d{2})[/-](\d{4})$/.exec(answers.birthDate.trim())
+      const birthDate = match ? `${match[3]}-${match[2]}-${match[1]}` : answers.birthDate.trim()
+      const result = await request<{ match: boolean; attemptsLeft: number }>(`${route}/verify`, token, 'POST', {
+        phone: answers.phone.replace(/\D/g, ''), birthDate, motherMaidenName: answers.motherName.trim(),
+      })
+      patchCall(active.uuid, { verified: result.match, attempts: [...active.attempts, { ok: result.match, reason: result.match ? undefined : 'Data verifikasi tidak cocok.' }] })
+      await run('details', async () => loadCallDetails(await request<StaffCall>(route, token)))
+    }),
+    block: (cardId: string, reason: BlockReason) => callAction(async (active, route) => {
+      const card = active.cards.find((item) => item.id === cardId)
+      if (!card) throw new Error('Kartu tidak ditemukan.')
+      const result = await request<Blocked>(`${route}/cards/${encodeURIComponent(cardId)}/block`, token, 'POST', { reason })
+      patchCall(active.uuid, {
+        lastBlock: { cardId, cardName: card.name, maskedNumber: card.maskedNumber, reason, ref: result.blockRef, at: Date.parse(result.blockedAt) },
+        cards: (current.current?.cards ?? []).map((item) => item.id === cardId ? { ...item, status: 'BLOCKED', blockRef: result.blockRef } : item),
+      })
+    }),
+    reportFraud: (summary: string) => callAction(async (active, route) => {
+      await request(`${route}/fraud-report`, token, 'POST', { summary })
+      patchCall(active.uuid, { fraudReported: true })
+    }),
+    setNotes: (notes: string) => {
+      if (current.current) patchCall(current.current.uuid, { notes })
+    },
+    saveNotes: () => callAction(async (active, route) => {
+      await request(`${route}/notes`, token, 'PUT', { notes: active.notes })
+      patchCall(active.uuid, { notesSavedAt: Date.now() })
+    }),
+    createTicket: (ticket: NewTicket) => callAction(async (active) => {
+      const created = await request<TicketDto>('/api/tickets', token, 'POST', {
+        callUuid: active.uuid, category: ticket.category, subject: ticket.subject,
+        description: ticket.internalNote.trim() || ticket.subject, contactPhone: active.caller.mode === 'GUEST' && active.caller.maskedPhone !== '—' ? active.caller.maskedPhone : undefined,
+      })
+      mergeTicket(created)
+      patchCall(active.uuid, { ticketIds: [...active.ticketIds, created.ticketNumber] })
+      if (ticket.publicNote.trim()) {
+        const saved = await run('ticket-note', async () => mergeTicket(await request<TicketDto>(`/api/tickets/${encodeURIComponent(created.ticketNumber)}/notes`, token, 'POST', { message: ticket.publicNote, isPublic: true })))
+        if (!saved) setError(`Tiket ${created.ticketNumber} sudah dibuat. Catatan publik belum tersimpan.`)
+      }
+    }),
+    openTicket: (id: string) => run(`ticket:${id}`, async () => mergeTicket(await request<TicketDto>(`/api/tickets/${encodeURIComponent(id)}`, token))),
+    updateTicket: (id: string, status: TicketStatus, details?: { message?: string; resolutionNotes?: string }) => run(`ticket:${id}`, async () => mergeTicket(await request<TicketDto>(`/api/tickets/${encodeURIComponent(id)}`, token, 'PATCH', { status, ...details }))),
+    addTicketNote: (id: string, text: string, visibility: 'public' | 'internal') => run(`ticket:${id}`, async () => mergeTicket(await request<TicketDto>(`/api/tickets/${encodeURIComponent(id)}/notes`, token, 'POST', { message: text, isPublic: visibility === 'public' }))),
+  }
+  return { state: { call, history, tickets, status: statusFor(availability), statusSince }, actions, error, clearError: () => setError(null), audioReady }
 }
 
 export type ConsoleActions = ReturnType<typeof useAgentConsole>['actions']

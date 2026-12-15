@@ -23,6 +23,7 @@ import type { CallSession, DebitCard, Ticket } from '../types'
 // "Agent – Blokir Kartu Instan".
 
 type ActiveCallPageProps = {
+  audioReady: boolean
   call: CallSession
   durationSeconds: number
   tickets: Ticket[]
@@ -30,7 +31,7 @@ type ActiveCallPageProps = {
   notify: (message: string) => void
 }
 
-export function ActiveCallPage({ call, durationSeconds, tickets, actions, notify }: ActiveCallPageProps) {
+export function ActiveCallPage({ audioReady, call, durationSeconds, tickets, actions, notify }: ActiveCallPageProps) {
   const [blockTarget, setBlockTarget] = useState<DebitCard | null>(null)
   const [showBlockResult, setShowBlockResult] = useState(false)
   const [ticketDefaults, setTicketDefaults] = useState<MiniTicketDefaults | null>(null)
@@ -56,6 +57,8 @@ export function ActiveCallPage({ call, durationSeconds, tickets, actions, notify
               durationSeconds={durationSeconds}
               onToggleMute={actions.toggleMute}
               onToggleHold={actions.toggleHold}
+              onReconnectAudio={actions.reconnectAudio}
+              audioReady={audioReady}
               onEnd={actions.end}
             />
             <ConsentCard call={call} />
@@ -71,9 +74,9 @@ export function ActiveCallPage({ call, durationSeconds, tickets, actions, notify
               <DebitCardsCard
                 call={call}
                 onBlock={setBlockTarget}
-                onReportFraud={() => {
-                  actions.reportFraud()
-                  notify('FRAUD_REPORTED dicatat · Supervisor diberi tahu')
+                onReportFraud={async () => {
+                  const summary = window.prompt('Ringkasan laporan fraud')?.trim()
+                  if (summary && await actions.reportFraud(summary)) notify('Laporan fraud disimpan.')
                 }}
               />
             </>
@@ -85,9 +88,8 @@ export function ActiveCallPage({ call, durationSeconds, tickets, actions, notify
             <NotesCard
               call={call}
               onChange={actions.setNotes}
-              onSave={() => {
-                actions.saveNotes()
-                notify('Catatan disimpan')
+              onSave={async () => {
+                if (await actions.saveNotes()) notify('Catatan disimpan')
               }}
               onCreateTicket={() => openTicketDrawer()}
               canCreateTicket={call.verified}
@@ -101,8 +103,8 @@ export function ActiveCallPage({ call, durationSeconds, tickets, actions, notify
         card={blockTarget}
         ownerName={call.caller.name}
         onCancel={() => setBlockTarget(null)}
-        onConfirm={(reason, note) => {
-          if (blockTarget) actions.block(blockTarget.id, reason, note)
+        onConfirm={async (reason) => {
+          if (!blockTarget || !await actions.block(blockTarget.id, reason)) return
           setBlockTarget(null)
           setShowBlockResult(true)
         }}
@@ -126,8 +128,8 @@ export function ActiveCallPage({ call, durationSeconds, tickets, actions, notify
         callUuid={call.uuid}
         defaults={ticketDefaults ?? { category: 'GENERAL', subject: '' }}
         onCancel={() => setTicketDefaults(null)}
-        onSubmit={(ticket) => {
-          actions.createTicket(ticket)
+        onSubmit={async (ticket) => {
+          if (!await actions.createTicket(ticket)) return
           setTicketDefaults(null)
           notify('Mini-Ticket dibuat · status CREATED')
         }}

@@ -46,3 +46,55 @@ export function compactDate(ms: number) {
 export function isSameDay(a: number, b: number) {
   return new Date(a).toDateString() === new Date(b).toDateString()
 }
+
+/** Whole seconds from `from` to `now` (never negative). */
+export function secondsSince(from: number, now: number) {
+  return Math.max(0, Math.floor((now - from) / 1000))
+}
+
+const DAYS = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu']
+
+/** "Kamis, 11 Des 2026" */
+export function longDate(ms: number) {
+  return `${DAYS[new Date(ms).getDay()]}, ${shortDate(ms)}`
+}
+
+/** "11 Des" */
+export function dayMonth(ms: number) {
+  const d = new Date(ms)
+  return `${d.getDate()} ${MONTHS[d.getMonth()]}`
+}
+
+/** Monday 00:00 of the week containing `ms`. */
+export function startOfWeek(ms: number) {
+  const d = new Date(ms)
+  d.setHours(0, 0, 0, 0)
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7))
+  return d.getTime()
+}
+
+/** A duration as "2h 4j", "3j 20m" or "40m" (h = hari, j = jam, m = menit). */
+export function formatSpan(ms: number) {
+  const totalMinutes = Math.max(0, Math.floor(Math.abs(ms) / 60_000))
+  const days = Math.floor(totalMinutes / 1440)
+  const hours = Math.floor((totalMinutes % 1440) / 60)
+  const minutes = totalMinutes % 60
+  if (days > 0) return hours ? `${days}h ${hours}j` : `${days}h`
+  if (hours > 0) return minutes ? `${hours}j ${minutes}m` : `${hours}j`
+  return `${minutes}m`
+}
+
+/** "Des" — the month `monthsBack` months before the one containing `ms`. */
+export function monthShort(ms: number, monthsBack = 0) {
+  const d = new Date(ms)
+  return MONTHS[(((d.getMonth() - monthsBack) % 12) + 12) % 12]
+}
+
+export function toIsoDate(input: string) {
+  const d = input.replace(/\D/g, '')
+  if (d.length !== 8) return null
+  const [day, month, year] = [Number(d.slice(0, 2)), Number(d.slice(2, 4)), Number(d.slice(4))]
+  const date = new Date(Date.UTC(year, month - 1, day))
+  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return null
+  return `${d.slice(4)}-${d.slice(2, 4)}-${d.slice(0, 2)}`
+}

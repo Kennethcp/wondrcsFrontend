@@ -1,0 +1,54 @@
+import type { TeamAgent } from '../../types'
+import { ArrowDropdownIcon, Avatar, Button, Pill, type PillTone } from '../atoms'
+
+/** Ticket card on the SLA board (render inside a <ul>). */
+export function EscalationTicketCard({
+  id,
+  subject,
+  category,
+  categoryTag,
+  clock,
+  assignee,
+  onAssign,
+}: {
+  id: string
+  subject: string
+  category: string
+  /** Tailwind bg-* class matching the column. */
+  categoryTag: string
+  clock: { label: string; tone: PillTone }
+  assignee?: TeamAgent
+  onAssign: () => void
+}) {
+  return (
+    <li className="flex flex-col gap-2.5 rounded-[18px] bg-white p-4 shadow-card">
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-sm leading-5 font-bold tabular-nums">{id}</p>
+        <Pill tone={clock.tone}>{clock.label}</Pill>
+      </div>
+      <span className={`w-fit rounded-full px-2.5 py-1 text-[10px] leading-3.5 font-bold ${categoryTag}`}>{category}</span>
+      <p className="text-[13px] leading-4.75 font-medium">{subject}</p>
+      <div className="mt-1 border-t border-[#efefef] pt-2.5">
+        {assignee ? (
+          <div className="flex items-center gap-2">
+            <Avatar initials={assignee.initials} size="xs" />
+            <span className="min-w-0 flex-1 truncate text-[13px] leading-4.5 font-medium">{assignee.name}</span>
+            <button
+              type="button"
+              onClick={onAssign}
+              aria-label={`Pindahkan ${id} ke staf lain`}
+              className="flex h-8 items-center gap-1 rounded-full bg-field pr-2 pl-3.5 text-xs font-bold transition hover:bg-[#ececec]"
+            >
+              Pindahkan
+              <ArrowDropdownIcon className="size-5" />
+            </button>
+          </div>
+        ) : (
+          <Button variant="primary" size="sm" className="w-full" onClick={onAssign} aria-label={`Tugaskan staf untuk ${id}`}>
+            Tugaskan staf
+          </Button>
+        )}
+      </div>
+    </li>
+  )
+}

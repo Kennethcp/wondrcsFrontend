@@ -53,7 +53,7 @@ export function IncomingCallModal({ caller, secondsLeft, waitSeconds, onAnswer, 
         <dl className="grid grid-cols-2 gap-x-6 gap-y-5">
           <DataItem size="md" label="Mode" value={guest ? 'Tamu (belum login)' : 'Nasabah login · JWT wondr'} />
           <DataItem size="md" label={guest ? 'Nomor callback' : 'CIF'} value={(guest ? caller.maskedPhone : caller.maskedCif) ?? '—'} />
-          <DataItem size="md" label="Antrean" value={`${caller.queue} · posisi ${caller.queuePosition}`} />
+          <DataItem size="md" label="Antrean" value={caller.queuePosition ? `${caller.queue} · posisi ${caller.queuePosition}` : caller.queue} />
           <DataItem size="md" label="Waktu tunggu" value={formatClock(waitSeconds)} />
         </dl>
 

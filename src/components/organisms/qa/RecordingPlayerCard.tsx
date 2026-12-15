@@ -1,0 +1,219 @@
+import { useEffect, useId, useRef, useState } from 'react'
+import { dayMonth, formatClock, hourMinute, timeOfDay } from '../../../lib/time'
+import { decodeLoudness } from '../../../lib/waveform'
+import type { QaRecording, RecordingDetail, TimelineTone } from '../../../types'
+import { Card, PauseIcon, Pill, PlayIcon } from '../../atoms'
+import { ChipGroup, Waveform } from '../../molecules'
+
+const SPEEDS = [
+  { value: '0.5', label: '0.5x' },
+  { value: '1', label: '1x' },
+  { value: '1.5', label: '1.5x' },
+] as const
+
+const MARKER: Record<TimelineTone, string> = {
+  teal: 'bg-teal',
+  red: 'bg-[#e5484d]',
+  purple: 'bg-purple',
+  orange: 'bg-orange',
+  gray: 'bg-ink-soft',
+  olive: 'bg-[#6b7410]',
+}
+
+/** A playback link issued by the backend (audited as ISSUED; streaming is audited as STREAMED). */
+export type PlaybackLink = { src: string; issuedAt: number; expiresAt: number }
+
+/**
+ * Consent-verified recording: real audio from the backend drawn as a sound wave, event
+ * markers from the call's timeline and speed control. On the first "play" a playback link
+ * is requested (written to the access trail) and the audio is downloaded once: the same
+ * bytes feed the <audio> element and the waveform. Remount (key) per recording.
+ */
+export function RecordingPlayerCard({
+  recording,
+  detail,
+  requestLink,
+  onError,
+}: {
+  recording: QaRecording
+  detail: RecordingDetail | undefined
+  /** GET /api/calls/:uuid/recording-url; resolves null when refused. */
+  requestLink: () => Promise<PlaybackLink | null>
+  onError: (message: string) => void
+}) {
+  const id = useId()
+  const audio = useRef<HTMLAudioElement>(null)
+  /** Object URL of the downloaded audio; revoked on unmount. */
+  const audioUrl = useRef<string | null>(null)
+  const mounted = useRef(true)
+  const [link, setLink] = useState<PlaybackLink | null>(null)
+  const [levels, setLevels] = useState<number[] | null>(null)
+  const [waveFailed, setWaveFailed] = useState(false)
+  const [position, setPosition] = useState(0)
+  const [playing, setPlaying] = useState(false)
+  const [loading, setLoading] = useState(false)
+  const [speed, setSpeed] = useState(1)
+
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+      if (audioUrl.current) URL.revokeObjectURL(audioUrl.current)
+      audioUrl.current = null
+    }
+  }, [])
+
+  const duration = formatClock(recording.durationSeconds)
+  const total = recording.durationSeconds || 1
+
+  /** Downloads the audio once (true when it is ready to play). */
+  const load = async (el: HTMLAudioElement) => {
+    if (audioUrl.current) return true
+    setLoading(true)
+    try {
+      const fresh = await requestLink()
+      if (!fresh) return false
+      setLink(fresh)
+      const res = await fetch(fresh.src)
+      if (!res.ok) throw new Error(res.status === 410 ? 'masa simpan rekaman sudah habis' : `HTTP ${res.status}`)
+      const data = await res.arrayBuffer()
+      if (!mounted.current) return false
+      audioUrl.current = URL.createObjectURL(new Blob([data], { type: res.headers.get('content-type') ?? 'audio/ogg' }))
+      el.src = audioUrl.current
+      decodeLoudness(data).then(
+        (l) => mounted.current && setLevels(l),
+        () => mounted.current && setWaveFailed(true),
+      )
+      return true
+    } catch (e) {
+      onError(`Audio rekaman gagal dimuat: ${e instanceof Error ? e.message : String(e)}`)
+      return false
+    } finally {
+      if (mounted.current) setLoading(false)
+    }
+  }
+
+  const play = async (from?: number) => {
+    const el = audio.current
+    if (!el || loading) return
+    const first = !audioUrl.current
+    if (!(await load(el))) return
+    // Start where the user scrubbed to before the audio was loaded.
+    if (from !== undefined) el.currentTime = from
+    else if (first) el.currentTime = position
+    el.playbackRate = speed
+    try {
+      await el.play()
+    } catch {
+      onError('Audio rekaman tidak bisa diputar')
+    }
+  }
+
+  const toggle = () => {
+    if (playing) audio.current?.pause()
+    else void play()
+  }
+
+  const seek = (second: number) => {
+    setPosition(second)
+    if (audioUrl.current && audio.current) audio.current.currentTime = second
+  }
+
+  return (
+    <Card labelledBy={id} className="gap-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 id={id} className="text-lg leading-6 font-bold">
+            Rekaman panggilan
+          </h2>
+          <p className="mt-1 text-[13px] leading-4.5 text-ink-soft">
+            {recording.category} · {recording.agent} · {dayMonth(recording.at)} {hourMinute(recording.at)} · {duration}
+          </p>
+        </div>
+        <Pill tone="teal" dot size="md">
+          Consent {recording.consentVersion}
+          {detail ? ` · ${timeOfDay(detail.consentAt)}` : ''}
+        </Pill>
+      </div>
+
+      <audio
+        ref={audio}
+        preload="none"
+        onTimeUpdate={(e) => setPosition(e.currentTarget.currentTime)}
+        onPlay={() => setPlaying(true)}
+        onPause={() => setPlaying(false)}
+        onEnded={() => setPlaying(false)}
+        onError={() => {
+          setPlaying(false)
+          if (audioUrl.current) onError('Audio rekaman tidak bisa diputar di browser ini')
+        }}
+        className="hidden"
+      />
+
+      <Waveform
+        levels={levels}
+        position={position}
+        duration={recording.durationSeconds}
+        onSeek={seek}
+        status={
+          loading
+            ? 'Memuat audio rekaman…'
+            : waveFailed
+              ? 'Gelombang suara tidak bisa dibuat di browser ini'
+              : 'Tekan putar untuk memuat gelombang suara'
+        }
+      />
+
+      {detail && detail.markers.length > 0 && (
+        <ul aria-label="Penanda event" className="relative -mt-1 h-5">
+          {detail.markers.map((m) => (
+            <li key={`${m.label}-${m.second}`} className="absolute" style={{ left: `calc(20px + (100% - 40px) * ${m.second / total})` }}>
+              <button
+                type="button"
+                onClick={() => void play(m.second)}
+                className="flex -translate-x-1.25 items-center gap-1 rounded-full pr-1 text-xs leading-4.5 font-semibold whitespace-nowrap text-ink-soft hover:text-ink"
+              >
+                <span aria-hidden="true" className={`size-2.5 rounded-full ${MARKER[m.tone]}`} />
+                {m.label}
+                <span className="sr-only"> pada {formatClock(m.second)}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <div className="flex flex-wrap items-center gap-4">
+        <button
+          type="button"
+          onClick={toggle}
+          disabled={loading}
+          aria-label={playing ? 'Jeda' : 'Putar'}
+          className="grid size-14 place-items-center rounded-full bg-orange transition hover:brightness-95 focus-visible:ring-4 focus-visible:ring-ink/20 focus-visible:outline-none disabled:opacity-60"
+        >
+          {playing ? <PauseIcon className="size-6" /> : <PlayIcon className="size-6" />}
+        </button>
+        <p className="text-[15px] leading-5.5 font-bold tabular-nums">
+          {formatClock(position)} / {duration}
+        </p>
+        <ChipGroup
+          className="ml-auto"
+          size="sm"
+          label="Kecepatan putar"
+          options={SPEEDS}
+          value={String(speed) as (typeof SPEEDS)[number]['value']}
+          onChange={(v) => {
+            setSpeed(Number(v))
+            if (audio.current) audio.current.playbackRate = Number(v)
+          }}
+        />
+      </div>
+
+      <p className="border-t border-[#efefef] pt-4 text-[13px] leading-5 font-medium text-ink-soft">
+        {link
+          ? `Akses diaudit: link diterbitkan ${timeOfDay(link.issuedAt)} · audio diunduh sekali untuk diputar`
+          : 'Memutar rekaman menerbitkan link 5 menit yang dicatat di jejak akses (ISSUED/STREAMED).'}
+        {' · '}disimpan s.d. {dayMonth(recording.retainUntil)}
+      </p>
+    </Card>
+  )
+}

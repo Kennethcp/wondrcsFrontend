@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { timeOfDay } from '../../../lib/time'
 import type { CallSession } from '../../../types'
-import { Card, Heading, TextArea } from '../../atoms'
+import { Button, Card, Heading, TextArea } from '../../atoms'
 import { Timeline } from '../../molecules'
 
 /** Final agent notes plus the call timeline (last 3 events, expandable). */
-export function FinalNotesCard({ call, onChange }: { call: CallSession; onChange: (notes: string) => void }) {
+export function FinalNotesCard({ call, onChange, onSave }: { call: CallSession; onChange: (notes: string) => void; onSave: () => void }) {
   const [showAll, setShowAll] = useState(false)
   const events = showAll ? call.timeline : call.timeline.slice(-3)
 
@@ -19,6 +19,7 @@ export function FinalNotesCard({ call, onChange }: { call: CallSession; onChange
         placeholder="Ringkasan akhir panggilan…"
         className="h-50"
       />
+      <Button variant="outline" onClick={onSave}>Simpan catatan</Button>
       <p className="-mt-2 text-xs leading-4.5 text-[#8c8c8c]">
         {call.notesSavedAt ? `Disimpan ${timeOfDay(call.notesSavedAt)}` : 'Belum ada catatan'}
       </p>

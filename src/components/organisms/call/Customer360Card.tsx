@@ -27,7 +27,7 @@ export function Customer360Card({ call }: { call: CallSession }) {
           <p className="truncate text-xl leading-6.5 font-bold">{caller.name}</p>
           <div className="mt-1 flex flex-wrap items-center gap-2">
             <span className="text-[13px] leading-4.5 text-ink-soft">
-              {guest ? `Tamu · callback ${caller.maskedPhone}` : `${caller.maskedCif} · Nasabah sejak ${p?.since}`}
+              {guest ? `Tamu · callback ${caller.maskedPhone}` : [caller.maskedCif, p?.since && `Nasabah sejak ${p.since}`].filter(Boolean).join(' · ')}
             </span>
             {p && <Pill tone="limeStrong">{p.tier}</Pill>}
           </div>
@@ -46,9 +46,8 @@ export function Customer360Card({ call }: { call: CallSession }) {
         </dl>
       ) : (
         <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3">
-          <DataItem label="Nomor callback" value={caller.maskedPhone} />
-          <DataItem label="Verifikasi" value={`Berhasil · percobaan ${call.attempts.length}`} />
-          <DataItem label="Sesi" value="Token tamu 15 menit" />
+          <DataItem label={guest ? "Nomor callback" : "No. HP"} value={caller.maskedPhone} />
+          <DataItem label="Verifikasi" value={call.verified ? "Terverifikasi" : "Belum terverifikasi"} />
         </dl>
       )}
 
