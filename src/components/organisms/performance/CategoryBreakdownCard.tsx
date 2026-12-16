@@ -1,4 +1,5 @@
 import { formatNumber, formatPercent } from '../../../lib/format'
+import { categoryLabel } from '../../../lib/labels'
 import type { CategoryStats, PerformanceSummary } from '../../../lib/performance'
 import { SplitBar } from '../../atoms'
 import { ChartCard, LegendItem } from '../../molecules'
@@ -35,14 +36,14 @@ export function CategoryBreakdownCard({ report, variant = 'compact' }: { report:
               {wide ? (
                 <>
                   <span>
-                    <span className="font-medium">{c.category}</span>
+                    <span className="font-medium">{categoryLabel(c.category)}</span>
                     <span className="ml-2 text-xs leading-4 text-ink-soft tabular-nums">{formatNumber(c.calls)} panggilan</span>
                   </span>
                   <span className="tabular-nums">{splitText(c)}</span>
                 </>
               ) : (
                 <>
-                  <span className="font-medium">{c.category}</span>
+                  <span className="font-medium">{categoryLabel(c.category)}</span>
                   <span className="tabular-nums">
                     {formatNumber(c.calls)} · {formatNumber(c.escalated)} tiket ({formatPercent(c.ticketShare)})
                   </span>
@@ -54,7 +55,7 @@ export function CategoryBreakdownCard({ report, variant = 'compact' }: { report:
               first={c.resolved}
               second={c.escalated}
               max={c.calls}
-              label={`${c.category}: ${c.resolved} selesai langsung, ${c.escalated} butuh tiket`}
+              label={`${categoryLabel(c.category)}:${c.resolved} selesai langsung, ${c.escalated} butuh tiket`}
             />
           </li>
         ))}

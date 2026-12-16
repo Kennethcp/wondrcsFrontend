@@ -1,3 +1,4 @@
+import { categoryLabel } from '../../lib/labels'
 import { TICKET_STATUS } from '../../lib/tones'
 import type { Ticket } from '../../types'
 import { Pill } from '../atoms'
@@ -16,7 +17,7 @@ export function TicketItem({ ticket, layout = 'stacked' }: { ticket: Ticket; lay
       <li className="flex items-start justify-between gap-2 rounded-[14px] bg-surface px-3.5 py-3">
         <div className="min-w-0">
           <p className="text-sm leading-5 font-bold">{ticket.id}</p>
-          <p className="mt-1 truncate text-xs leading-4.5 text-ink-soft">{ticket.category}</p>
+          <p className="mt-1 truncate text-xs leading-4.5 text-ink-soft">{categoryLabel(ticket.category)}</p>
         </div>
         <Pill tone={status.tone}>{status.label}</Pill>
       </li>
@@ -29,7 +30,7 @@ export function TicketItem({ ticket, layout = 'stacked' }: { ticket: Ticket; lay
         <Pill tone={status.tone}>{status.label}</Pill>
       </div>
       <p className="truncate text-xs leading-4 text-ink-soft">
-        {ticket.category} · {ticket.customer}
+        {categoryLabel(ticket.category)} · {ticket.customer}
       </p>
     </li>
   )

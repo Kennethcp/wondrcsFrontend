@@ -19,7 +19,7 @@ export function VoipDiagnosticsCard({ network }: { network: CallNetwork | undefi
         </h2>
         {network?.path && (
           <Pill tone={relay ? 'orange' : 'teal'} dot size="md">
-            {relay ? 'RELAY · TURN' : 'DIRECT'}
+            {relay ? 'Lewat relay' : 'Langsung'}
           </Pill>
         )}
       </div>
@@ -28,15 +28,15 @@ export function VoipDiagnosticsCard({ network }: { network: CallNetwork | undefi
           <StatCard
             tone="inset"
             label="Jalur"
-            value={network.path ?? '—'}
-            caption={network.path ? (relay ? 'Lewat relay TURN' : 'Tanpa relay TURN') : 'Tidak dilaporkan'}
+            value={network.path ? (relay ? 'Relay' : 'Langsung') : '—'}
+            caption={network.path ? (relay ? 'Lewat server relay TURN' : 'Tanpa server relay') : 'Tidak dilaporkan'}
           />
-          <StatCard tone="inset" label="Audio terputus" value={network.mediaDrops} caption="MEDIA_DISCONNECTED" alert={network.mediaDrops > 0} />
+          <StatCard tone="inset" label="Audio terputus" value={network.mediaDrops} caption="Kali audio terputus" alert={network.mediaDrops > 0} />
           <StatCard
             tone="inset"
             label="Sinyal terputus"
             value={network.signalingDrops}
-            caption="SIGNALING_DISCONNECTED"
+            caption="Kali koneksi sinyal terputus"
             alert={network.signalingDrops > 0}
           />
           <StatCard tone="inset" label="Pulih kembali" value={network.reconnects} caption="Reconnect berhasil" />

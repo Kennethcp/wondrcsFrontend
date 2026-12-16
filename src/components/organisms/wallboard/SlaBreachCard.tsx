@@ -1,4 +1,5 @@
 import { useId } from 'react'
+import { categoryLabel } from '../../../lib/labels'
 import { QUEUE_SLA_LABEL, type SlaBreach } from '../../../lib/supervisor'
 import { formatClock } from '../../../lib/time'
 import { Card, Pill } from '../../atoms'
@@ -27,7 +28,7 @@ export function SlaBreachCard({ breaches }: { breaches: SlaBreach[] }) {
           {breaches.map(({ call, seconds }) => (
             <SlaAlertItem
               key={call.id}
-              title={`${call.category} · ${call.mode === 'GUEST' ? 'GUEST' : call.caller}`}
+              title={`${categoryLabel(call.category)} · ${call.mode === 'GUEST' ? 'Tamu' : call.caller}`}
               detail={`Menunggu lebih dari ${QUEUE_SLA_LABEL[call.queue]}`}
               waited={formatClock(seconds)}
             />

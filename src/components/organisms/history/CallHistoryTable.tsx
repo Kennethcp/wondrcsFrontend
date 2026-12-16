@@ -1,10 +1,11 @@
+import { CALLER_MODE_LABEL, categoryLabel } from '../../../lib/labels'
 import { formatClock, hourMinute } from '../../../lib/time'
 import { CATEGORY_TONE, MODE_TONE } from '../../../lib/tones'
 import type { CallRecord } from '../../../types'
 import { Pill, type PillTone } from '../../atoms'
 
 const VERIFICATION: Record<CallRecord['verification'], { label: string; tone: PillTone }> = {
-  AUTHENTICATED: { label: 'JWT wondr', tone: 'teal' },
+  AUTHENTICATED: { label: 'Login wondr', tone: 'teal' },
   VERIFIED: { label: 'Terverifikasi', tone: 'mint' },
   FAILED: { label: 'Gagal 3×', tone: 'red' },
   UNVERIFIED: { label: 'Belum', tone: 'soft' },
@@ -64,10 +65,10 @@ function CallHistoryRow({ call: c }: { call: CallRecord }) {
         </p>
       </td>
       <td className="px-4 py-3">
-        <Pill tone={MODE_TONE[c.mode]}>{c.mode}</Pill>
+        <Pill tone={MODE_TONE[c.mode]}>{CALLER_MODE_LABEL[c.mode]}</Pill>
       </td>
       <td className="px-4 py-3">
-        <Pill tone={CATEGORY_TONE[c.category]}>{c.category}</Pill>
+        <Pill tone={CATEGORY_TONE[c.category]}>{categoryLabel(c.category)}</Pill>
       </td>
       <td className="px-4 py-3">
         <Pill tone={v.tone}>{v.label}</Pill>

@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
+import { categoryLabel } from '../../../lib/labels'
 import { dayMonth, formatClock, hourMinute, timeOfDay } from '../../../lib/time'
 import { decodeLoudness } from '../../../lib/waveform'
 import type { QaRecording, RecordingDetail, TimelineTone } from '../../../types'
@@ -127,7 +128,7 @@ export function RecordingPlayerCard({
             Rekaman panggilan
           </h2>
           <p className="mt-1 text-[13px] leading-4.5 text-ink-soft">
-            {recording.category} · {recording.agent} · {dayMonth(recording.at)} {hourMinute(recording.at)} · {duration}
+            {categoryLabel(recording.category)} · {recording.agent} · {dayMonth(recording.at)} {hourMinute(recording.at)} · {duration}
           </p>
         </div>
         <Pill tone="teal" dot size="md">

@@ -1,3 +1,4 @@
+import { CALL_CATEGORY_LABEL } from '../../../lib/labels'
 import type { CallCategory } from '../../../types'
 import { Select, TextInput } from '../../atoms'
 import { SegmentedControl } from '../../molecules'
@@ -35,7 +36,7 @@ export function CallHistoryFilters({
       <TextInput
         type="search"
         aria-label="Cari riwayat"
-        placeholder="Cari nama, nomor, kategori, atau block_ref"
+        placeholder="Cari nama, nomor, kategori, atau ref. blokir"
         value={query}
         onChange={(e) => onQueryChange(e.target.value)}
         className="h-11 max-w-90 flex-1 basis-64"
@@ -45,7 +46,7 @@ export function CallHistoryFilters({
         <option value="all">Semua kategori</option>
         {CATEGORIES.map((c) => (
           <option key={c} value={c}>
-            {c}
+            {CALL_CATEGORY_LABEL[c]}
           </option>
         ))}
       </Select>

@@ -1,6 +1,7 @@
 import type { PeriodKey, TeamAgent } from '../types'
 import { toCsv } from './download'
 import { formatNumber, formatPercent } from './format'
+import { categoryLabel } from './labels'
 import { person } from './people'
 import { deltasFor, rangeLabel, totalsOf, type AgentStats, type CategoryStats, type PerformanceSummary } from './performance'
 import { dayMonth, formatClock, monthShort, startOfWeek } from './time'
@@ -227,6 +228,6 @@ export function myReportCsv(report: MyPerformanceReport, agent: { name: string; 
     ['Total', formatNumber(totals.calls), formatNumber(totals.resolved), formatNumber(totals.escalated), formatPercent(totals.fcr)],
     [],
     ['Kategori', 'Panggilan', 'Selesai langsung', 'Butuh tiket', '% butuh tiket'],
-    ...report.categories.map((c) => [c.category, formatNumber(c.calls), formatNumber(c.resolved), formatNumber(c.escalated), formatPercent(c.ticketShare)]),
+    ...report.categories.map((c) => [categoryLabel(c.category), formatNumber(c.calls), formatNumber(c.resolved), formatNumber(c.escalated), formatPercent(c.ticketShare)]),
   ])
 }

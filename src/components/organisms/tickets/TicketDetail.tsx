@@ -3,8 +3,9 @@ import { shortDate, timeOfDay } from '../../../lib/time'
 import { TICKET_STATUS } from '../../../lib/tones'
 import type { Ticket, TicketNote, TicketStatus } from '../../../types'
 import { Button, Card, Divider, Heading, Pill } from '../../atoms'
-import { DataItem, Modal, TicketNoteItem, TicketProgress } from '../../molecules'
+import { DataItem, TicketNoteItem, TicketProgress } from '../../molecules'
 import { TicketNoteForm } from './TicketNoteForm'
+import { TicketStatusModal, type TicketStatusAction } from './TicketStatusModal'
 
 const TRANSITIONS: Record<TicketStatus, { to: TicketStatus; label: string; variant: 'primary' | 'outline' | 'dangerOutline' }[]> = {
   CREATED: [
@@ -32,10 +33,7 @@ export function TicketDetail({
   onAddNote: (text: string, visibility: TicketNote['visibility']) => void
 }) {
   const id = useId()
-  const [pendingStatus, setPendingStatus] = useState<'WAITING_CUSTOMER' | 'COMPLETED' | null>(null)
-  const completing = pendingStatus === 'COMPLETED'
-  const [message, setMessage] = useState('')
-  const [sending, setSending] = useState(false)
+  const [pendingStatus, setPendingStatus] = useState<TicketStatusAction | null>(null)
   const s = TICKET_STATUS[ticket.status]
   const cancelled = ticket.status === 'CANCELLED'
 
@@ -60,15 +58,41 @@ export function TicketDetail({
         </div>
         <div className="flex flex-wrap gap-2">
           {TRANSITIONS[ticket.status].map((t) => (
-            <Button key={t.to} variant={t.variant} onClick={() => { if (t.to === 'WAITING_CUSTOMER' || t.to === 'COMPLETED') {
-                setMessage('')
-                setPendingStatus(t.to)
-              } else void onChangeStatus(t.to) }}>
+            <Button
+              key={t.to}
+              variant={t.variant}
+              onClick={() => {
+                if (t.to === 'WAITING_CUSTOMER' || t.to === 'COMPLETED') setPendingStatus(t.to)
+                else void onChangeStatus(t.to)
+              }}
+            >
               {t.label}
             </Button>
           ))}
         </div>
       </div>
+
+      {ticket.status === 'WAITING_CUSTOMER' && (
+        <div role="status" className="flex flex-col gap-1 rounded-2xl bg-[#ffe9da] px-5 py-4">
+          <p className="text-sm leading-5 font-bold text-[#b8541a]">Menunggu konfirmasi nasabah</p>
+          <p className="text-[13px] leading-5 text-ink">
+            Permintaan sudah dikirim ke aplikasi nasabah. Pilih <span className="font-bold">Lanjutkan proses</span> setelah nasabah merespons.
+          </p>
+        </div>
+      )}
+
+      {ticket.status === 'COMPLETED' && (
+        <section aria-labelledby={`${id}-resolution`} className="flex flex-col gap-1 rounded-2xl bg-[#e3f6ec] px-5 py-4">
+          <Heading as="h3" id={`${id}-resolution`} className="text-[#1b7a50]">
+            Tiket selesai
+          </Heading>
+          {ticket.resolutionNotes ? (
+            <p className="text-sm leading-5 wrap-break-word whitespace-pre-wrap text-ink">{ticket.resolutionNotes}</p>
+          ) : (
+            <p className="text-[13px] leading-5 text-ink-soft">Tidak ada catatan penyelesaian.</p>
+          )}
+        </section>
+      )}
 
       <dl className="grid grid-cols-2 gap-x-6 gap-y-4 md:grid-cols-4">
         <DataItem label="Kategori" value={ticket.category} />
@@ -78,41 +102,16 @@ export function TicketDetail({
       </dl>
 
       <TicketProgress status={ticket.status} />
-      <Modal open={pendingStatus !== null} labelledBy={`${id}-confirm`} onClose={() => { if (!sending) setPendingStatus(null) }}>
-        <form className="grid gap-4 p-6" onSubmit={async (event) => {
-          event.preventDefault()
-          if (!pendingStatus || sending || !message.trim()) return
-          setSending(true)
-          try {
-            const text = message.trim()
-            const details = completing ? { resolutionNotes: text } : { message: text }
-            if (await onChangeStatus(pendingStatus, details)) {
-              setPendingStatus(null)
-              setMessage('')
-            }
-          } finally {
-            setSending(false)
-          }
-        }}>
-          <Heading id={`${id}-confirm`}>{completing ? 'Selesaikan tiket' : 'Minta konfirmasi nasabah'}</Heading>
-          <label className="grid gap-2">
-            {completing ? 'Catatan penyelesaian (wajib)' : 'Pesan publik untuk nasabah'}
-            <textarea className="rounded-xl border border-hairline p-3" value={message}
-              onChange={(event) => setMessage(event.target.value)} required maxLength={1000} disabled={sending} />
-          </label>
-          <div className="flex justify-end gap-2">
-            <Button disabled={sending} onClick={() => setPendingStatus(null)}>Batal</Button>
-            <Button type="submit" variant="primary" disabled={sending || !message.trim()}>{completing ? 'Simpan dan selesaikan' : 'Kirim permintaan'}</Button>
-          </div>
-        </form>
-      </Modal>
-
-      {ticket.resolutionNotes && (
-        <section aria-labelledby={`${id}-resolution`}>
-          <Heading as="h3" id={`${id}-resolution`}>Catatan penyelesaian</Heading>
-          <p className="mt-2 whitespace-pre-wrap break-words text-sm">{ticket.resolutionNotes}</p>
-        </section>
-      )}
+      <TicketStatusModal
+        ticket={ticket}
+        action={pendingStatus}
+        onClose={() => setPendingStatus(null)}
+        onSubmit={async (action, text) => {
+          const saved = await onChangeStatus(action, action === 'COMPLETED' ? { resolutionNotes: text } : { message: text })
+          if (saved) setPendingStatus(null)
+          return saved
+        }}
+      />
 
       <Divider />
 

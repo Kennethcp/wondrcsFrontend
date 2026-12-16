@@ -33,14 +33,14 @@ export function BlockResultModal({
           </div>
           <div className="flex flex-col gap-5 p-7">
             <div>
-              <p className="text-xs leading-4.5 text-ink-soft">block_ref</p>
+              <p className="text-xs leading-4.5 text-ink-soft">Nomor referensi blokir</p>
               <p className="mt-0.5 text-lg leading-5.5 font-semibold tabular-nums">{result.ref}</p>
             </div>
             <dl className="grid grid-cols-2 gap-4">
               <div>
                 <dt className="text-xs leading-4.5 text-ink-soft">Alasan</dt>
                 <dd className="mt-0.5 text-[15px] leading-5.5 font-semibold">
-                  {result.reason} · {BLOCK_REASON_LABEL[result.reason]}
+                  {BLOCK_REASON_LABEL[result.reason]}
                 </dd>
               </div>
               <div>

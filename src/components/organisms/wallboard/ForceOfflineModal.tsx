@@ -1,4 +1,5 @@
 import { useId } from 'react'
+import { FLOOR_STATUS_LABEL } from '../../../lib/labels'
 import type { FloorView } from '../../../lib/supervisor'
 import { Avatar, Button } from '../../atoms'
 import { Modal } from '../../molecules'
@@ -28,13 +29,13 @@ export function ForceOfflineModal({
                 Paksa offline {view.agent.name}?
               </h2>
               <p className="text-[13px] text-ink-soft">
-                {view.agent.code ?? view.agent.id} · saat ini {view.status}
+                {view.agent.code ?? view.agent.id} · saat ini {FLOOR_STATUS_LABEL[view.status]}
               </p>
             </div>
           </div>
           <p className="text-sm leading-5.5 text-ink-soft">
             Agent tidak akan menerima panggilan baru sampai login kembali.
-            {onCall && ' Panggilan yang sedang berjalan akan diakhiri dan dicatat sebagai FAILED.'} Tindakan ini tercatat di log audit.
+            {onCall && ' Panggilan yang sedang berjalan akan diakhiri dan dicatat sebagai gagal.'} Tindakan ini tercatat di log audit.
           </p>
           <div className="flex justify-end gap-2">
             <Button onClick={onClose} data-autofocus>

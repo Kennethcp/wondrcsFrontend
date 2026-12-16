@@ -6,8 +6,8 @@ export function RecoveryKpis({ missed, failed, handled }: { missed: number; fail
   const total = missed + failed
   return (
     <dl aria-label="Ringkasan recovery hari ini" className="grid gap-4 sm:grid-cols-3">
-      <StatCard tone="orange" label="MISSED hari ini" value={missed} caption="Timeout antrean / ditolak" />
-      <StatCard tone="red" alert={failed > 0} label="FAILED hari ini" value={failed} caption="Media / ICE gagal tersambung" />
+      <StatCard tone="orange" label="Tidak terjawab hari ini" value={missed} caption="Timeout antrean / ditolak" />
+      <StatCard tone="red" alert={failed > 0} label="Gagal tersambung hari ini" value={failed} caption="Koneksi audio gagal tersambung" />
       <StatCard
         tone="teal"
         label="Sudah ditindaklanjuti"

@@ -32,8 +32,8 @@ export function DebitCardsCard({
           <p className="text-sm leading-5 font-bold">Curiga ada penipuan?</p>
           <p className="mt-0.5 text-[13px] leading-4.5 text-ink-soft">
             {call.fraudReported
-              ? 'FRAUD_REPORTED tercatat dan Supervisor sudah diberi tahu.'
-              : 'Catat sebagai FRAUD_REPORTED dan beri tahu Supervisor.'}
+              ? 'Laporan fraud tercatat dan Supervisor sudah diberi tahu.'
+              : 'Catat sebagai laporan fraud dan beri tahu Supervisor.'}
           </p>
         </div>
         <Button variant="danger" onClick={onReportFraud} disabled={call.fraudReported} className="min-w-42.5">

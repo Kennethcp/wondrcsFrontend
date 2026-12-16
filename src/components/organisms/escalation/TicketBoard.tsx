@@ -1,3 +1,4 @@
+import { categoryLabel } from '../../../lib/labels'
 import { person } from '../../../lib/people'
 import { BOARD_COLUMNS, boardColumn, ticketClock } from '../../../lib/supervisor'
 import type { EscalationTicket } from '../../../types'
@@ -43,7 +44,7 @@ export function TicketBoard({
                     key={t.id}
                     id={t.id}
                     subject={t.subject}
-                    category={t.category}
+                    category={categoryLabel(t.category)}
                     categoryTag={column.tag}
                     clock={ticketClock(t, now)}
                     assignee={t.assigneeId ? person(t.assigneeId, t.assigneeName ?? `Staf #${t.assigneeId}`) : undefined}

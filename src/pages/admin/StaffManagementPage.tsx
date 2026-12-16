@@ -7,6 +7,7 @@ import { Button, Card, Heading } from '../../components/atoms'
 import { ResourceNotice } from '../../components/molecules/ResourceNotice'
 import { PageTemplate } from '../../components/templates'
 import { useResource } from '../../hooks/useResource'
+import { FLOOR_STATUS_LABEL, STAFF_ROLE_LABEL } from '../../lib/labels'
 
 type Action =
   | { kind: 'create' }
@@ -107,8 +108,8 @@ export function StaffManagementPage({ currentStaffId }: { currentStaffId: number
                       <p className="break-all text-sm text-ink-soft">{member.email}</p>
                     </div>
                     <div className="text-right text-sm text-ink-soft">
-                      <p>{member.role} · {member.isActive ? 'Aktif' : 'Nonaktif'}</p>
-                      {member.agent && <p>{member.agent.employeeCode} · {member.agent.availability}</p>}
+                      <p>{STAFF_ROLE_LABEL[member.role]} · {member.isActive ? 'Aktif' : 'Nonaktif'}</p>
+                      {member.agent && <p>{member.agent.employeeCode} · {FLOOR_STATUS_LABEL[member.agent.availability]}</p>}
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
                       <Button size="sm" aria-label={`Edit ${member.fullName}`} onClick={() => open({ kind: 'edit', member })}>Edit</Button>
@@ -148,7 +149,7 @@ export function StaffManagementPage({ currentStaffId }: { currentStaffId: number
               <label>Nama lengkap<input name="fullName" className={fieldClass} defaultValue={member?.fullName} required maxLength={100} /></label>
               <label>Email staf<input name="email" type="email" className={fieldClass} defaultValue={member?.email} required maxLength={150} /></label>
               <label>Peran<select className={fieldClass} value={role} disabled={action?.kind === 'edit'} onChange={(event) => setRole(event.target.value as ApiStaffRole)}>
-                {roles.map((value) => <option key={value}>{value}</option>)}
+                {roles.map((value) => <option key={value} value={value}>{STAFF_ROLE_LABEL[value]}</option>)}
               </select></label>
               {role === 'AGENT' && <label>Kode agent<input name="employeeCode" className={fieldClass} defaultValue={member?.agent?.employeeCode} required maxLength={20} /></label>}
               <label>{action?.kind === 'create' ? 'Password' : 'Password baru (opsional)'}

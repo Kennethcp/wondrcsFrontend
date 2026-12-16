@@ -1,5 +1,6 @@
 import { useId } from 'react'
 import { teamAgent } from '../../../data/supervisorSample'
+import { ALERT_TYPE_LABEL } from '../../../lib/labels'
 import { ALERT_STATUS, ALERT_TYPE_TONE } from '../../../lib/supervisor'
 import { hourMinute } from '../../../lib/time'
 import type { WatchAlert, WatchAlertType } from '../../../types'
@@ -10,8 +11,8 @@ export type AlertFilter = WatchAlertType | 'all'
 
 const FILTERS = [
   { value: 'all', label: 'Semua' },
-  { value: 'FRAUD_REPORTED', label: 'FRAUD_REPORTED' },
-  { value: 'VERIFICATION_FAILED', label: 'VERIFICATION_FAILED' },
+  { value: 'FRAUD_REPORTED', label: ALERT_TYPE_LABEL.FRAUD_REPORTED },
+  { value: 'VERIFICATION_FAILED', label: ALERT_TYPE_LABEL.VERIFICATION_FAILED },
 ] as const
 
 const COLUMNS = ['Waktu', 'Jenis', 'Penelepon', 'Agent', 'Status']
@@ -64,7 +65,7 @@ export function AlertListCard({
                   <tr key={a.id} className={`border-b border-[#efefef] last:border-0 ${selected ? 'bg-[#fffaf5]' : ''}`}>
                     <td className="px-4 py-4 text-sm tabular-nums">{hourMinute(a.at)}</td>
                     <td className="px-4 py-4">
-                      <Pill tone={ALERT_TYPE_TONE[a.type]}>{a.type}</Pill>
+                      <Pill tone={ALERT_TYPE_TONE[a.type]}>{ALERT_TYPE_LABEL[a.type]}</Pill>
                     </td>
                     <td className="px-4 py-4">
                       <p className="text-sm leading-5 font-semibold">{a.caller}</p>

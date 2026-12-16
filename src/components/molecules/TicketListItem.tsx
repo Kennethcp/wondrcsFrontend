@@ -1,3 +1,4 @@
+import { categoryLabel } from '../../lib/labels'
 import { TICKET_STATUS } from '../../lib/tones'
 import type { Ticket } from '../../types'
 import { Pill } from '../atoms'
@@ -22,7 +23,7 @@ export function TicketListItem({ ticket: t, active, onSelect }: { ticket: Ticket
         </span>
         <span className="truncate text-[13px] leading-4.5 font-medium">{t.subject}</span>
         <span className="truncate text-xs leading-4 text-ink-soft">
-          {t.category} · {t.customer}
+          {categoryLabel(t.category)} · {t.customer}
         </span>
       </button>
     </li>

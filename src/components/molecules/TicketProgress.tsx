@@ -27,7 +27,7 @@ export function TicketProgress({ status }: { status: TicketStatus }) {
                 <span className={`text-[13px] leading-4.5 ${done || now ? 'font-bold' : 'text-ink-soft'}`}>
                   {step}
                   {now && status === 'WAITING_CUSTOMER' && (
-                    <span className="mt-0.5 block text-xs font-medium text-[#b8541a]">“Butuh Konfirmasi Anda”</span>
+                    <span className="mt-0.5 block text-xs font-medium text-[#b8541a]">Tampil ke nasabah: Butuh konfirmasi Anda</span>
                   )}
                 </span>
               </li>

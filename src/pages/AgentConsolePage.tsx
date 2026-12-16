@@ -118,7 +118,7 @@ export function AgentConsolePage({ session, onLogout }: { session: Session; onLo
 
   return (
     <ConsoleTemplate
-      header={<><Header active={page} onNavigate={setPage} agent={agent} /><div className="bg-white px-6 pb-2 text-right"><button type="button" onClick={onLogout} className="text-sm font-semibold underline">Keluar</button></div></>}
+      header={<Header active={page} onNavigate={setPage} agent={agent} onSignOut={onLogout} />}
       statusBar={
         <AvailabilityBar status={status} onChange={actions.setStatus} phase={phase} wrapUpSecondsLeft={wrapLeft} stats={stats} />
       }
@@ -149,7 +149,7 @@ export function AgentConsolePage({ session, onLogout }: { session: Session; onLo
             onReject={actions.reject}
           />
           <Toast message={notice} />
-          {error && <div role="alert" className="fixed bottom-6 right-6 z-[100] rounded-xl bg-white p-4 shadow-xl">{error} <button type="button" onClick={clearError} aria-label="Tutup pesan">×</button></div>}
+          {error && <div role="alert" className="fixed bottom-6 right-6 z-100 rounded-xl bg-white p-4 shadow-xl">{error} <button type="button" onClick={clearError} aria-label="Tutup pesan">×</button></div>}
         </>
       }
     >

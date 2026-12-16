@@ -1,4 +1,5 @@
 import { RING_SECONDS } from '../../../hooks/useAgentConsole'
+import { CALLER_MODE_LABEL, categoryLabel } from '../../../lib/labels'
 import { formatClock } from '../../../lib/time'
 import type { Caller } from '../../../types'
 import { Button, Pill } from '../../atoms'
@@ -38,11 +39,11 @@ export function IncomingCallModal({ caller, secondsLeft, waitSeconds, onAnswer, 
             </h2>
             <div className="mt-3 flex flex-wrap gap-2">
               <Pill tone="dark" dot={caller.emergency} size="md">
-                {caller.category}
-                {caller.emergency ? ' · DARURAT' : ''}
+                {categoryLabel(caller.category)}
+                {caller.emergency ? ' · Darurat' : ''}
               </Pill>
               <Pill tone={guest ? 'purple' : 'mint'} size="md">
-                {caller.mode}
+                {CALLER_MODE_LABEL[caller.mode]}
               </Pill>
             </div>
           </div>
@@ -51,7 +52,7 @@ export function IncomingCallModal({ caller, secondsLeft, waitSeconds, onAnswer, 
 
       <div className="flex flex-col gap-5 p-8">
         <dl className="grid grid-cols-2 gap-x-6 gap-y-5">
-          <DataItem size="md" label="Mode" value={guest ? 'Tamu (belum login)' : 'Nasabah login · JWT wondr'} />
+          <DataItem size="md" label="Mode" value={guest ? 'Tamu (belum login)' : 'Nasabah login di wondr'} />
           <DataItem size="md" label={guest ? 'Nomor callback' : 'CIF'} value={(guest ? caller.maskedPhone : caller.maskedCif) ?? '—'} />
           <DataItem size="md" label="Antrean" value={caller.queuePosition ? `${caller.queue} · posisi ${caller.queuePosition}` : caller.queue} />
           <DataItem size="md" label="Waktu tunggu" value={formatClock(waitSeconds)} />
@@ -60,9 +61,9 @@ export function IncomingCallModal({ caller, secondsLeft, waitSeconds, onAnswer, 
         <p className="rounded-2xl bg-[#f4f8cf] px-4 py-3 text-[13px] leading-5">
           {guest
             ? 'Tamu wajib diverifikasi (3 kesempatan) sebelum aksi protektif.'
-            : 'Identitas nasabah terhubung otomatis lewat JWT wondr — tidak perlu verifikasi ulang.'}{' '}
+            : 'Identitas nasabah terhubung otomatis dari aplikasi wondr — tidak perlu verifikasi ulang.'}{' '}
           Jika tidak dijawab dalam {RING_SECONDS} detik, panggilan kembali ke posisi antreannya dan status Anda menjadi
-          AWAY.
+          Istirahat.
         </p>
 
         <div>

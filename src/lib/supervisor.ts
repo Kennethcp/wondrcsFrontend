@@ -11,6 +11,7 @@ import type {
   WatchAlertStatus,
   WatchAlertType,
 } from '../types'
+import { categoryLabel } from './labels'
 import { formatSpan, secondsSince } from './time'
 
 // Rules the Supervisor Dashboard derives from the live data.
@@ -50,7 +51,7 @@ export function floorView(agent: FloorAgent, now: number): FloorView {
   const seconds = status === 'OFFLINE' ? null : secondsSince(since, now)
   const activity =
     status === 'BUSY'
-      ? (agent.category ?? 'Dalam panggilan')
+      ? (agent.category ? categoryLabel(agent.category) : 'Dalam panggilan')
       : status === 'AVAILABLE'
         ? 'Idle'
         : status === 'WRAP_UP'

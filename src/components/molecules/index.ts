@@ -1,4 +1,5 @@
 export { AgentStatusCard } from './AgentStatusCard'
+export { AudioLevelMeter } from './AudioLevelMeter'
 export { CallRow } from './CallRow'
 export { ChartCard } from './ChartCard'
 export { ChecklistItem } from './ChecklistItem'

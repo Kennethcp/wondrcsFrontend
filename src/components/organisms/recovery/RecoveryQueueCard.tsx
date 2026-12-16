@@ -1,4 +1,5 @@
 import { MAX_CALLBACK_ATTEMPTS } from '../../../data/supervisorSample'
+import { RECOVERY_KIND_LABEL, categoryLabel } from '../../../lib/labels'
 import { RECOVERY_CATEGORY_TONE } from '../../../lib/supervisor'
 import { hourMinute } from '../../../lib/time'
 import type { RecoveryItem, RecoveryKind } from '../../../types'
@@ -43,8 +44,8 @@ export function RecoveryQueueCard({
           value={kind}
           onChange={onKindChange}
           options={[
-            { value: 'MISSED', label: `MISSED · ${counts.MISSED}` },
-            { value: 'FAILED', label: `FAILED · ${counts.FAILED}` },
+            { value: 'MISSED', label: `${RECOVERY_KIND_LABEL.MISSED} · ${counts.MISSED}` },
+            { value: 'FAILED', label: `${RECOVERY_KIND_LABEL.FAILED} · ${counts.FAILED}` },
           ]}
         />
         <TextInput
@@ -59,7 +60,7 @@ export function RecoveryQueueCard({
 
       {items.length === 0 ? (
         <p className="rounded-2xl bg-surface px-4 py-10 text-center text-sm text-ink-soft">
-          {query ? 'Tidak ada panggilan yang cocok.' : `Tidak ada panggilan ${kind} yang perlu ditelepon balik.`}
+          {query ? 'Tidak ada panggilan yang cocok.' : `Tidak ada panggilan ${RECOVERY_KIND_LABEL[kind].toLowerCase()} yang perlu ditelepon balik.`}
         </p>
       ) : (
         <div className="overflow-x-auto">
@@ -95,7 +96,7 @@ export function RecoveryQueueCard({
                       </div>
                     </td>
                     <td className="px-4 py-5">
-                      <Pill tone={RECOVERY_CATEGORY_TONE[item.category]}>{item.category}</Pill>
+                      <Pill tone={RECOVERY_CATEGORY_TONE[item.category]}>{categoryLabel(item.category)}</Pill>
                     </td>
                     <td className="px-4 py-5 text-sm">{item.reason}</td>
                     {actionable && (

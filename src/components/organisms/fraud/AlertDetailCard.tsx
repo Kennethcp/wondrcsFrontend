@@ -1,5 +1,6 @@
 import { useId } from 'react'
 import { teamAgent } from '../../../data/supervisorSample'
+import { ALERT_TYPE_LABEL, verificationLabel } from '../../../lib/labels'
 import { ALERT_STATUS } from '../../../lib/supervisor'
 import type { WatchAlert } from '../../../types'
 import { Button, Pill } from '../../atoms'
@@ -40,7 +41,7 @@ export function AlertDetailCard({
         <div className="relative flex flex-col gap-3">
           <span className="w-fit">
             <Pill tone={alert.type === 'FRAUD_REPORTED' ? 'danger' : 'purple'} size="md">
-              {alert.type} · {ALERT_STATUS[alert.status].label}
+              {ALERT_TYPE_LABEL[alert.type]} · {ALERT_STATUS[alert.status].label}
             </Pill>
           </span>
           <div>
@@ -56,7 +57,7 @@ export function AlertDetailCard({
         <dl className="grid grid-cols-2 gap-x-6 gap-y-4">
           <DataItem label="Agent" value={`${agent.name} · ${agent.id}`} size="md" />
           <DataItem label="Durasi" value={alert.duration} size="md" />
-          <DataItem label="Verifikasi" value={alert.verification} size="md" />
+          <DataItem label="Verifikasi" value={verificationLabel(alert.verification)} size="md" />
           <DataItem label="Aksi" value={alert.action} size="md" />
         </dl>
         <div className="border-t border-[#efefef] pt-4">

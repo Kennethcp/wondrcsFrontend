@@ -12,6 +12,7 @@ import {
   MiniTicketDrawer,
   NotesCard,
   OpenTicketsCard,
+  ReportFraudModal,
   type MiniTicketDefaults,
 } from '../components/organisms/call'
 import { CallTemplate } from '../components/templates'
@@ -34,6 +35,7 @@ type ActiveCallPageProps = {
 export function ActiveCallPage({ audioReady, call, durationSeconds, tickets, actions, notify }: ActiveCallPageProps) {
   const [blockTarget, setBlockTarget] = useState<DebitCard | null>(null)
   const [showBlockResult, setShowBlockResult] = useState(false)
+  const [reportingFraud, setReportingFraud] = useState(false)
   const [ticketDefaults, setTicketDefaults] = useState<MiniTicketDefaults | null>(null)
 
   const guest = call.caller.mode === 'GUEST'
@@ -74,10 +76,7 @@ export function ActiveCallPage({ audioReady, call, durationSeconds, tickets, act
               <DebitCardsCard
                 call={call}
                 onBlock={setBlockTarget}
-                onReportFraud={async () => {
-                  const summary = window.prompt('Ringkasan laporan fraud')?.trim()
-                  if (summary && await actions.reportFraud(summary)) notify('Laporan fraud disimpan.')
-                }}
+                onReportFraud={() => setReportingFraud(true)}
               />
             </>
           )
@@ -110,6 +109,20 @@ export function ActiveCallPage({ audioReady, call, durationSeconds, tickets, act
         }}
       />
 
+      <ReportFraudModal
+        open={reportingFraud}
+        caller={call.caller}
+        onCancel={() => setReportingFraud(false)}
+        onSubmit={async (summary) => {
+          const saved = await actions.reportFraud(summary)
+          if (saved) {
+            setReportingFraud(false)
+            notify('Laporan fraud terkirim ke Supervisor.')
+          }
+          return Boolean(saved)
+        }}
+      />
+
       <BlockResultModal
         result={showBlockResult ? (call.lastBlock ?? null) : null}
         onClose={() => setShowBlockResult(false)}
@@ -131,7 +144,7 @@ export function ActiveCallPage({ audioReady, call, durationSeconds, tickets, act
         onSubmit={async (ticket) => {
           if (!await actions.createTicket(ticket)) return
           setTicketDefaults(null)
-          notify('Mini-Ticket dibuat · status CREATED')
+          notify('Mini-Ticket dibuat')
         }}
       />
     </>

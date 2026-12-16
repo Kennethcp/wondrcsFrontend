@@ -9,6 +9,7 @@ import {
   type OutcomeFilter,
 } from '../components/organisms/history'
 import { PageTemplate } from '../components/templates'
+import { categoryLabel } from '../lib/labels'
 import { dayLabel } from '../lib/time'
 import type { CallRecord } from '../types'
 
@@ -24,7 +25,7 @@ export function HistoryPage({ history, now }: { history: CallRecord[]; now: numb
   const filtered = history
     .filter((c) => outcome === 'all' || c.outcome === outcome)
     .filter((c) => category === 'all' || c.category === category)
-    .filter((c) => !q || `${c.name} ${c.detail} ${c.category} ${c.blockRef ?? ''}`.toLowerCase().includes(q))
+    .filter((c) => !q || `${c.name} ${c.detail} ${categoryLabel(c.category)} ${c.blockRef ?? ''}`.toLowerCase().includes(q))
     .sort((a, b) => b.at - a.at)
 
   const groups: CallGroup[] = []
@@ -36,7 +37,7 @@ export function HistoryPage({ history, now }: { history: CallRecord[]; now: numb
   }
 
   return (
-    <PageTemplate title="Riwayat panggilan" description="Semua panggilan yang dirutekan ke Anda, tercatat di CALL_EVENT.">
+    <PageTemplate title="Riwayat panggilan" description="Semua panggilan yang dirutekan ke Anda.">
       <HistoryKpis history={history} now={now} />
       <Card className="gap-5" labelledBy={`${id}-list`}>
         <h2 id={`${id}-list`} className="sr-only">

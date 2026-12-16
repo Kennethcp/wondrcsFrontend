@@ -4,6 +4,7 @@ import { ResourceNotice } from '../../components/molecules'
 import { RecoveryKpis, RecoveryQueueCard } from '../../components/organisms/recovery'
 import { PageTemplate } from '../../components/templates'
 import type { SupervisorLive } from '../../hooks/useSupervisorLive'
+import { categoryLabel } from '../../lib/labels'
 import { recoveryOrder } from '../../lib/supervisor'
 import type { RecoveryKind } from '../../types'
 
@@ -19,7 +20,7 @@ export function RecoveryPage({ live }: { live: SupervisorLive }) {
   const q = query.trim().toLowerCase()
   const items = recovery
     .filter((r) => r.kind === kind)
-    .filter((r) => !q || `${r.caller} ${r.reference} ${r.category} ${r.reason}`.toLowerCase().includes(q))
+    .filter((r) => !q || `${r.caller} ${r.reference} ${categoryLabel(r.category)} ${r.reason}`.toLowerCase().includes(q))
     .sort(recoveryOrder)
   const counts = {
     MISSED: recovery.filter((r) => r.kind === 'MISSED').length,
@@ -30,7 +31,7 @@ export function RecoveryPage({ live }: { live: SupervisorLive }) {
   return (
     <PageTemplate
       title="Recovery panggilan terlewat & terputus"
-      description="Panggilan MISSED dan FAILED hari ini yang belum punya tiket · prioritaskan kategori darurat"
+      description="Panggilan tidak terjawab dan gagal tersambung hari ini yang belum punya tiket · prioritaskan kategori darurat"
     >
       <ResourceNotice resource={live.callbacks} what="daftar recovery" />
       {live.callbacks.data && (

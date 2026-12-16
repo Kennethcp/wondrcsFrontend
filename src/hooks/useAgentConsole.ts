@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { io } from 'socket.io-client'
 import { VoiceEngine, type RealtimeSession } from '../lib/backend'
+import { categoryLabel } from '../lib/labels'
+import { pushAudioLevels, resetAudioLevels } from './useAudioLevels'
 import { request, timeline, toTicket, type Availability, type Blocked, type CallEvent, type Card, type Incoming, type Page, type Session, type Staff, type StaffCall, type TicketDto } from '../lib/staffApi'
 import type { AgentStatus, BlockReason, CallRecord, CallSession, DebitCard, GuestAnswers, TicketCategory, TicketStatus } from '../types'
 
@@ -48,7 +50,7 @@ function callFor(call: StaffCall, incoming?: Incoming): CallSession {
 
 function recordFor(call: StaffCall): CallRecord {
   return {
-    id: call.uuid, at: Date.parse(call.queuedAt), name: nameFor(call), detail: call.callReason,
+    id: call.uuid, at: Date.parse(call.queuedAt), name: nameFor(call), detail: categoryLabel(call.callReason),
     mode: call.callerType, category: call.callReason, outcome: call.status === 'ENDED' ? 'COMPLETED' : 'MISSED',
     verification: call.verificationStatus === 'LOGGED_IN' ? 'AUTHENTICATED' : call.verificationStatus,
     durationSeconds: call.durationSec ?? 0,
@@ -155,8 +157,12 @@ export function useAgentConsole(session: Session) {
     }
   }
   async function attachVoice(uuid: string, realtime: RealtimeSession) {
-    const engine = voice.current ?? new VoiceEngine({ onLog: () => {} })
+    const engine = voice.current ?? new VoiceEngine({
+      onLog: () => {},
+      onLevels: pushAudioLevels,
+    })
     voice.current = engine
+    resetAudioLevels()
     setAudioReady(false)
     await engine.connectCallSocket(window.location.origin, realtime, (socket) => {
       socket.on('call_state', onCallState)

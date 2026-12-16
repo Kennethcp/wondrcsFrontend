@@ -1,3 +1,4 @@
+import { CALLER_MODE_LABEL, categoryLabel } from '../../../lib/labels'
 import { formatClock, timeOfDay } from '../../../lib/time'
 import type { CallSession } from '../../../types'
 import { Heading, Pill } from '../../atoms'
@@ -16,7 +17,7 @@ export function CallSummaryCard({ call }: { call: CallSession }) {
   const figures: { label: string; value: string; full?: string }[] = [
     { label: 'Durasi', value: formatClock(duration) },
     { label: 'Kualitas', value: call.quality ?? '—' },
-    { label: 'block_ref', value: ref ? `BLK-…-${ref.slice(-4)}` : '—', full: ref },
+    { label: 'Ref. blokir', value: ref ? `BLK-…-${ref.slice(-4)}` : '—', full: ref },
   ]
 
   return (
@@ -32,7 +33,7 @@ export function CallSummaryCard({ call }: { call: CallSession }) {
         {caller.name}
       </Heading>
       <p className="mt-1 text-sm leading-5 font-medium">
-        {caller.category} · {caller.mode}
+        {categoryLabel(caller.category)} · {CALLER_MODE_LABEL[caller.mode]}
         {guestSuffix} · {consentLabel}
       </p>
       <dl className="mt-6 grid grid-cols-2 gap-x-8 gap-y-4 sm:grid-cols-4 sm:pr-24">

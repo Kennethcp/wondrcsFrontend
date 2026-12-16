@@ -1,3 +1,4 @@
+import { callEventLabel } from '../../lib/labels'
 import { timeOfDay } from '../../lib/time'
 import type { TimelineEvent, TimelineTone } from '../../types'
 
@@ -21,7 +22,7 @@ export function Timeline({ events, label }: { events: TimelineEvent[]; label: st
           <div className="min-w-0">
             <p className="flex flex-wrap items-baseline gap-x-1.5 text-[13px] leading-4.5">
               <time className="text-xs font-medium text-[#8c8c8c] tabular-nums">{timeOfDay(e.at)}</time>
-              <span className="font-bold">{e.code}</span>
+              <span className="font-bold">{callEventLabel(e.code)}</span>
             </p>
             <p className="text-xs leading-4.5 text-ink-soft">{e.detail}</p>
           </div>

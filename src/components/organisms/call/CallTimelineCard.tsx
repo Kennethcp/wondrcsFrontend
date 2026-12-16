@@ -8,7 +8,7 @@ export function CallTimelineCard({ call, className = '' }: { call: CallSession; 
       <div className="flex items-center justify-between gap-2">
         <Heading id="timeline-title">Timeline panggilan</Heading>
         <span className="inline-flex h-6.5 items-center rounded-full bg-field px-2.5 text-[11px] font-semibold text-ink-soft">
-          CALL_EVENT
+          Riwayat kejadian
         </span>
       </div>
       <div className="-mr-2 max-h-90 overflow-y-auto pr-2" aria-live="polite">

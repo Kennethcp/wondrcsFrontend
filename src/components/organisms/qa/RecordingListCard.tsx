@@ -1,4 +1,5 @@
 import { useId } from 'react'
+import { categoryLabel, verificationLabel } from '../../../lib/labels'
 import { dayMonth, formatClock, hourMinute } from '../../../lib/time'
 import type { QaRecording } from '../../../types'
 import { Card, Pill } from '../../atoms'
@@ -49,9 +50,9 @@ export function RecordingListCard({
                     </span>
                   </span>
                   <span className="flex flex-wrap items-center gap-2 text-xs text-ink-soft">
-                    <Pill tone="soft">{r.category}</Pill>
+                    <Pill tone="soft">{categoryLabel(r.category)}</Pill>
                     <span className="tabular-nums">{formatClock(r.durationSeconds)}</span>
-                    <span>· {r.verification}</span>
+                    <span>· {verificationLabel(r.verification)}</span>
                   </span>
                 </button>
               </li>

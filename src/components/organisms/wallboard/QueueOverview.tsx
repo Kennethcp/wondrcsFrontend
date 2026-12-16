@@ -12,7 +12,7 @@ export function QueueOverview({ calls, now }: { calls: QueuedCall[]; now: number
       <QueueTile
         tone="orange"
         title="Antrean darurat"
-        categories="BLOCK_CARD & FRAUD_REPORT · fast-track"
+        categories="Blokir kartu & laporan fraud · prioritas"
         waiting={emergency.waiting}
         longest={formatClock(emergency.longest)}
         sla={QUEUE_SLA_LABEL.emergency}
@@ -21,7 +21,7 @@ export function QueueOverview({ calls, now }: { calls: QueuedCall[]; now: number
       <QueueTile
         tone="teal"
         title="Antrean standar"
-        categories="LOGIN_ISSUE & GENERAL"
+        categories="Masalah login & umum"
         waiting={standard.waiting}
         longest={formatClock(standard.longest)}
         sla={QUEUE_SLA_LABEL.standard}

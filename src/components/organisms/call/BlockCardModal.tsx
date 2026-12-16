@@ -92,10 +92,7 @@ function BlockCardForm({
                 >
                   {selected && <span className="size-2.5 rounded-full bg-ink" />}
                 </span>
-                <span>
-                  <span className="block text-[15px] leading-5 font-bold">{BLOCK_REASON_LABEL[r]}</span>
-                  <span className="block text-xs leading-4 font-medium text-ink-soft">{r}</span>
-                </span>
+                <span className="text-[15px] leading-5 font-bold">{BLOCK_REASON_LABEL[r]}</span>
               </label>
             )
           })}
@@ -103,7 +100,7 @@ function BlockCardForm({
       </fieldset>
 
       <p className="mt-4 rounded-2xl bg-[#ffe9da] px-4 py-3 text-[13px] leading-5 text-[#8a3d0f]">
-        Blokir tidak bisa dibatalkan oleh Agent. Kartu pengganti diajukan lewat tiket CARD_REPLACEMENT.
+        Blokir tidak bisa dibatalkan oleh Agent. Kartu pengganti diajukan lewat tiket Penggantian kartu.
       </p>
 
       <div className="mt-6 grid grid-cols-2 gap-6">

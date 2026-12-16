@@ -1,4 +1,5 @@
 import { formatNumber, formatPercent } from '../../../lib/format'
+import { categoryLabel } from '../../../lib/labels'
 import type { PerformanceSummary } from '../../../lib/performance'
 import { ChartCard } from '../../molecules'
 
@@ -58,7 +59,7 @@ export function CallOutcomeCard({ report }: { report: PerformanceSummary }) {
       </div>
       {top && (
         <p className="rounded-xl bg-[#f4f8d0] px-4 py-3 text-[13px] leading-5">
-          Tiket terbanyak dari kategori <span className="font-bold">{top.category}</span>: {formatNumber(top.escalated)} dari{' '}
+          Tiket terbanyak dari kategori <span className="font-bold">{categoryLabel(top.category)}</span>: {formatNumber(top.escalated)} dari{' '}
           {formatNumber(top.calls)} panggilan.
         </p>
       )}

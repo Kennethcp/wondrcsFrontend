@@ -9,6 +9,7 @@ import { LivePill } from '../../components/organisms/supervisor'
 import { AgentStatusGrid, FloorKpis, ForceOfflineModal, QueueOverview, SlaBreachCard } from '../../components/organisms/wallboard'
 import { PageTemplate, WallboardTemplate } from '../../components/templates'
 import { SNAPSHOT_POLL_MS, type SupervisorLive } from '../../hooks/useSupervisorLive'
+import { categoryLabel } from '../../lib/labels'
 import { floorView, slaBreaches } from '../../lib/supervisor'
 import { longDate, timeOfDay } from '../../lib/time'
 import type { QueuedCall } from '../../types'
@@ -88,7 +89,7 @@ export function WallboardPage({
           <h2 className="font-semibold">Panggilan dalam antrean</h2>
           {queue.map((call) => (
             <div key={call.id} className="flex flex-wrap items-center justify-between gap-2">
-              <span>{call.caller} · {call.category}</span>
+              <span>{call.caller} · {categoryLabel(call.category)}</span>
               <Button variant="outline" onClick={() => setCancelTarget(call)}>Batalkan antrean</Button>
             </div>
           ))}

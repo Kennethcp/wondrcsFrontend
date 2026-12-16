@@ -19,6 +19,16 @@ const FILTERS: { value: Filter; label: string }[] = [
   { value: 'all', label: 'Semua' },
 ]
 
+const STATUS_NOTICE: Record<TicketStatus, string> = {
+  CREATED: 'dibuat',
+  IN_PROGRESS: 'sedang diproses',
+  WAITING_CUSTOMER: 'menunggu konfirmasi nasabah. Permintaan terkirim ke aplikasi nasabah',
+  COMPLETED: 'selesai',
+  CANCELLED: 'dibatalkan',
+}
+
+const statusNotice = (id: string, status: TicketStatus) => `Tiket ${id} ${STATUS_NOTICE[status]}.`
+
 const isOpen = (t: Ticket) => t.status !== 'COMPLETED' && t.status !== 'CANCELLED'
 const matches = (filter: Filter) => (t: Ticket) => (filter === 'all' ? true : filter === 'open' ? isOpen(t) : t.status === filter)
 
@@ -57,7 +67,7 @@ export function TicketsPage({
               ticket={selected}
               onChangeStatus={async (status, details) => {
                 if (!await actions.updateTicket(selected.id, status, details)) return false
-                notify(`${selected.id} → ${status}`)
+                notify(statusNotice(selected.id, status))
                 return true
               }}
               onAddNote={async (text, visibility) => {

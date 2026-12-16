@@ -67,7 +67,7 @@ export function GuestVerificationCard({ call, onVerify }: { call: CallSession; o
       {lastFailed && (
         <div role="alert" className="rounded-2xl bg-[#fde8e8] px-4 py-3 text-[13px] leading-4.5 text-[#b42318]">
           <p className="font-bold">
-            {locked ? `${MAX_VERIFY_ATTEMPTS} kali gagal — VERIFICATION_FAILED` : `Percobaan ${lastFailedIndex + 1} gagal`}
+            {locked ? `${MAX_VERIFY_ATTEMPTS} kali gagal — verifikasi gagal` : `Percobaan ${lastFailedIndex + 1} gagal`}
           </p>
           <p className="mt-0.5">
             {locked
@@ -124,7 +124,7 @@ export function GuestVerificationCard({ call, onVerify }: { call: CallSession; o
       <div>
         <p className="text-sm leading-5 font-bold">Setelah {MAX_VERIFY_ATTEMPTS} kali gagal</p>
         <p className="mt-1 text-[13px] leading-5 text-ink-soft">
-          Panggilan tetap berjalan, tetapi semua aksi protektif terkunci dan alert VERIFICATION_FAILED dikirim ke
+          Panggilan tetap berjalan, tetapi semua aksi protektif terkunci dan alert verifikasi gagal dikirim ke
           Security & Fraud Watchlist Supervisor.
         </p>
         <p className="mt-4 text-xs leading-4.5 font-medium text-[#8c8c8c]">Data yang dikirim: hasil cocok ya/tidak saja.</p>

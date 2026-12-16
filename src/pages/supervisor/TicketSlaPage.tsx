@@ -6,6 +6,7 @@ import { ChipGroup, ResourceNotice } from '../../components/molecules'
 import { AssignTicketModal, TicketBoard, type AssignableAgent } from '../../components/organisms/escalation'
 import { PageTemplate } from '../../components/templates'
 import type { SupervisorLive } from '../../hooks/useSupervisorLive'
+import { FLOOR_STATUS_LABEL, TICKET_CATEGORY_LABEL } from '../../lib/labels'
 import { FLOOR_STATUS, floorView } from '../../lib/supervisor'
 import type { EscalationTicket, TicketCategory } from '../../types'
 
@@ -16,11 +17,11 @@ type CategoryFilter = TicketCategory | 'all'
 
 const FILTERS = [
   { value: 'all', label: 'Semua kategori' },
-  { value: 'FRAUD_INVESTIGATION', label: 'FRAUD_INVESTIGATION' },
-  { value: 'CARD_REPLACEMENT', label: 'CARD_REPLACEMENT' },
-  { value: 'TRANSACTION_DISPUTE', label: 'TRANSACTION_DISPUTE' },
-  { value: 'LOGIN_ISSUE', label: 'LOGIN_ISSUE' },
-  { value: 'GENERAL', label: 'GENERAL' },
+  { value: 'FRAUD_INVESTIGATION', label: TICKET_CATEGORY_LABEL.FRAUD_INVESTIGATION },
+  { value: 'CARD_REPLACEMENT', label: TICKET_CATEGORY_LABEL.CARD_REPLACEMENT },
+  { value: 'TRANSACTION_DISPUTE', label: TICKET_CATEGORY_LABEL.TRANSACTION_DISPUTE },
+  { value: 'LOGIN_ISSUE', label: TICKET_CATEGORY_LABEL.LOGIN_ISSUE },
+  { value: 'GENERAL', label: TICKET_CATEGORY_LABEL.GENERAL },
 ] as const
 
 export function TicketSlaPage({ live, now, notify }: { live: SupervisorLive; now: number; notify: (message: string) => void }) {
@@ -38,7 +39,7 @@ export function TicketSlaPage({ live, now, notify }: { live: SupervisorLive; now
     .map((v) => ({
       away: v.status === 'AWAY',
       agent: v.agent,
-      status: v.status,
+      status: FLOOR_STATUS_LABEL[v.status],
       statusTone: FLOOR_STATUS[v.status].tone,
       openTickets: all.filter((t) => t.assigneeId === v.agent.id).length,
     }))

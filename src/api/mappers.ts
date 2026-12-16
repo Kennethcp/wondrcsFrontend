@@ -39,7 +39,7 @@ export function toCallRecord(call: ApiStaffCall): CallRecord {
     id: call.uuid,
     at: ms(call.answeredAt ?? call.queuedAt),
     name: guest ? (call.guestName ?? 'Tamu') : 'Nasabah wondr',
-    detail: guest ? `${maskPhone(call.guestPhone) ?? 'Tanpa nomor'} · GUEST ${guestState}`.trim() : 'Nasabah login',
+    detail: guest ? `${maskPhone(call.guestPhone) ?? 'Tanpa nomor'} · Tamu ${guestState}`.trim() : 'Nasabah login',
     mode: call.callerType,
     category: call.callReason,
     outcome: call.status === 'ENDED' ? 'COMPLETED' : call.status === 'FAILED' ? 'FAILED' : 'MISSED',

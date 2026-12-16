@@ -1,3 +1,4 @@
+import { FLOOR_STATUS_LABEL } from '../../lib/labels'
 import type { FloorStatus } from '../../types'
 import { Avatar, Button, Pill, type AvatarTone, type PillTone } from '../atoms'
 
@@ -42,7 +43,7 @@ export function AgentStatusCard({
         </div>
       </div>
       <div className="flex items-center justify-between gap-2">
-        <Pill tone={statusTone}>{status}</Pill>
+        <Pill tone={statusTone}>{FLOOR_STATUS_LABEL[status]}</Pill>
         <span className="text-sm leading-5 font-bold tabular-nums" aria-label={timer ? `Durasi status ${timer}` : 'Tidak aktif'}>
           {timer ?? '—'}
         </span>

@@ -4,9 +4,9 @@ import { Dot } from '../../atoms'
 import { SegmentedControl, StatItem, type SegmentOption } from '../../molecules'
 
 const STATUS_OPTIONS: SegmentOption<AgentStatus>[] = [
-  { value: 'offline', label: 'OFFLINE', dot: 'bg-[#b5b5b5]' },
-  { value: 'available', label: 'AVAILABLE', dot: 'bg-teal' },
-  { value: 'away', label: 'AWAY', dot: 'bg-purple' },
+  { value: 'offline', label: 'Offline', dot: 'bg-[#b5b5b5]' },
+  { value: 'available', label: 'Tersedia', dot: 'bg-teal' },
+  { value: 'away', label: 'Istirahat', dot: 'bg-purple' },
 ]
 
 export type AvailabilityStat = { label: string; value: string }
@@ -60,10 +60,10 @@ export function AvailabilityBar({
         <span aria-hidden="true" className="mx-1 h-7 w-px bg-hairline" />
         <span className="text-[13px] leading-5 font-medium text-ink-soft">Sistem</span>
         <SystemPill active={busy} tone="orange">
-          {busy ? 'BUSY · dalam panggilan' : 'BUSY'}
+          Dalam panggilan
         </SystemPill>
         <SystemPill active={wrapUp} tone="lime">
-          {wrapUp ? `WRAP_UP · sisa ${formatClock(wrapUpSecondsLeft)}` : 'WRAP_UP 30s'}
+          {wrapUp ? `Wrap-up · sisa ${formatClock(wrapUpSecondsLeft)}` : 'Wrap-up 30 dtk'}
         </SystemPill>
 
         <dl className="ml-auto flex flex-wrap items-center gap-x-6 gap-y-1">

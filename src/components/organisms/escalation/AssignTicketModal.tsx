@@ -1,4 +1,5 @@
 import { useId, useState } from 'react'
+import { categoryLabel } from '../../../lib/labels'
 import type { EscalationTicket, TeamAgent } from '../../../types'
 import { Avatar, Button, Pill, type PillTone } from '../../atoms'
 import { Modal } from '../../molecules'
@@ -41,7 +42,7 @@ export function AssignTicketModal({
               {reassign ? 'Pindahkan tiket' : 'Tugaskan staf'}
             </h2>
             <p className="mt-1 text-[13px] leading-5 text-ink-soft">
-              <span className="font-bold text-ink">{ticket.id}</span> · {ticket.category} · {ticket.subject}
+              <span className="font-bold text-ink">{ticket.id}</span> · {categoryLabel(ticket.category)} · {ticket.subject}
             </p>
           </div>
           <div role="radiogroup" aria-label="Pilih staf" className="min-h-0 flex-1 overflow-y-auto px-7">

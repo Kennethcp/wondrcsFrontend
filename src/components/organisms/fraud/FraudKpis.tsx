@@ -8,14 +8,14 @@ export function FraudKpis({ alerts }: { alerts: WatchAlert[] }) {
     <dl aria-label="Ringkasan keamanan hari ini" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
       <StatCard
         tone="purple"
-        label="VERIFICATION_FAILED hari ini"
+        label="Verifikasi gagal hari ini"
         value={WATCHLIST_TOTALS.verificationFailed}
         caption="Tamu gagal 3x verifikasi"
       />
       <StatCard
         tone="red"
         alert
-        label="FRAUD_REPORTED hari ini"
+        label="Laporan fraud hari ini"
         value={WATCHLIST_TOTALS.fraudReported}
         caption={unreviewed ? `${unreviewed} belum ditinjau` : 'Semua sudah ditinjau'}
       />

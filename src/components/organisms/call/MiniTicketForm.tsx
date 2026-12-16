@@ -1,5 +1,6 @@
 import { useId, useState, type FormEvent } from 'react'
 import type { NewTicket } from '../../../hooks/useAgentConsole'
+import { TICKET_CATEGORY_LABEL } from '../../../lib/labels'
 import type { TicketCategory } from '../../../types'
 import { Button, Heading, Pill, TextArea, TextInput } from '../../atoms'
 import { ChipGroup, Drawer, Field, type ChipOption } from '../../molecules'
@@ -8,7 +9,7 @@ import { ChipGroup, Drawer, Field, type ChipOption } from '../../molecules'
 
 const CATEGORY_OPTIONS = (
   ['LOGIN_ISSUE', 'CARD_REPLACEMENT', 'FRAUD_INVESTIGATION', 'TRANSACTION_DISPUTE', 'GENERAL'] as const
-).map((c): ChipOption<TicketCategory> => ({ value: c, label: c }))
+).map((c): ChipOption<TicketCategory> => ({ value: c, label: TICKET_CATEGORY_LABEL[c] }))
 
 export type MiniTicketDefaults = { category: TicketCategory; subject: string }
 
