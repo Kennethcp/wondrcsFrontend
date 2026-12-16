@@ -68,7 +68,9 @@ function ReportFraudForm({
         <div className="min-w-0">
           <p className="truncate text-[15px] leading-5.5 font-bold">{caller.name}</p>
           <p className="mt-0.5 truncate text-[13px] leading-4.5 text-ink-soft">
-            {CALLER_MODE_LABEL[caller.mode]} · {caller.mode === 'GUEST' ? caller.maskedPhone : (caller.maskedCif ?? caller.maskedPhone)} ·{' '}
+            {CALLER_MODE_LABEL[caller.mode]} · {caller.mode === 'GUEST' && !caller.identified
+              ? caller.maskedPhone
+              : [caller.maskedCif, caller.maskedPhone].filter(Boolean).join(' · ')} ·{' '}
             {categoryLabel(caller.category)}
           </p>
         </div>

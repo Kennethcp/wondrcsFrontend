@@ -1,5 +1,6 @@
 import { useId, useState, type ChangeEvent, type FormEvent } from 'react'
 import { MAX_VERIFY_ATTEMPTS } from '../../../hooks/useAgentConsole'
+import { checkBirthDate, formatBirthDateInput } from '../../../lib/birthDate'
 import type { CallSession, GuestAnswers } from '../../../types'
 import { Button, Card, Divider, TextInput } from '../../atoms'
 import { Field } from '../../molecules'
@@ -17,11 +18,16 @@ export function GuestVerificationCard({ call, onVerify }: { call: CallSession; o
   const left = MAX_VERIFY_ATTEMPTS - used
   const lastFailedIndex = call.attempts.findLastIndex((a) => !a.ok)
   const lastFailed = lastFailedIndex >= 0 ? call.attempts[lastFailedIndex] : undefined
+  const birth = checkBirthDate(answers.birthDate)
 
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     if (!answers.phone.trim() || !answers.birthDate.trim() || !answers.motherName.trim()) {
       setError('Isi ketiga jawaban sebelum dicocokkan.')
+      return
+    }
+    if (birth.state !== 'valid') {
+      setError('Lengkapi tanggal lahir dengan format DD/MM/YYYY yang valid.')
       return
     }
     setError(null)
@@ -89,20 +95,32 @@ export function GuestVerificationCard({ call, onVerify }: { call: CallSession; o
             disabled={locked}
           />
         </Field>
-        <Field label="Tanggal lahir" htmlFor={`${id}-dob`}>
+        <Field
+          label="Tanggal lahir"
+          htmlFor={`${id}-dob`}
+          error={birth.state === 'invalid' ? birth.message : undefined}
+        >
           <div className="relative">
             <TextInput
               id={`${id}-dob`}
               inputMode="numeric"
               autoComplete="off"
-              placeholder="14 / 04 / 1990"
+              placeholder="DD/MM/YYYY"
+              maxLength={10}
               value={answers.birthDate}
-              onChange={set('birthDate')}
+              onChange={(e) => setAnswers((a) => ({ ...a, birthDate: formatBirthDateInput(e.target.value) }))}
               disabled={locked}
-              className="pr-28"
+              aria-invalid={birth.state === 'invalid'}
+              aria-describedby={`${id}-dob-hint`}
+              className={`pr-36 tabular-nums ${birth.state === 'invalid' ? 'border-[#e5484d]' : ''}`}
             />
-            <span className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-[13px] font-medium text-ink-soft">
-              DD/MM/YYYY
+            <span
+              id={`${id}-dob-hint`}
+              className={`pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-[13px] font-medium ${
+                birth.state === 'valid' ? 'text-[#1b7a50]' : 'text-ink-soft'
+              }`}
+            >
+              {birth.state === 'valid' ? birth.readable : 'DD/MM/YYYY'}
             </span>
           </div>
         </Field>

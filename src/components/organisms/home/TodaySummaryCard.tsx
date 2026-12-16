@@ -1,7 +1,7 @@
 import { Card, Heading } from '../../atoms'
 import { KpiTile } from '../../molecules'
 
-export type TodaySummary = { completed: number; aht: string; rating: string; ticketsCreated: number }
+export type TodaySummary = { completed: number; aht: string; ticketsCreated: number }
 
 export function TodaySummaryCard({ summary, shift }: { summary: TodaySummary; shift: string }) {
   return (
@@ -13,8 +13,9 @@ export function TodaySummaryCard({ summary, shift }: { summary: TodaySummary; sh
       <dl className="grid flex-1 grid-cols-2 gap-3">
         <KpiTile label="Panggilan selesai" value={String(summary.completed)} />
         <KpiTile label="AHT" value={summary.aht} />
-        <KpiTile label="Rating rata-rata" value={summary.rating} />
-        <KpiTile label="Tiket dibuat" value={String(summary.ticketsCreated)} />
+        <div className="col-span-2 grid">
+          <KpiTile label="Tiket dibuat" value={String(summary.ticketsCreated)} />
+        </div>
       </dl>
     </Card>
   )

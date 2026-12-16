@@ -3,6 +3,7 @@
 import { Device } from "mediasoup-client";
 import type { Consumer, Producer, RtpCapabilities, Transport, TransportOptions, RtpParameters, IceParameters } from "mediasoup-client/types";
 import { io, type Socket } from "socket.io-client";
+import { createHoldMusicBuffer } from "./holdMusic";
 
 export type SignalingAck<T = unknown> = { ok: true; data: T } | { ok: false; error: { code: string; message: string } };
 
@@ -270,19 +271,8 @@ export class VoiceEngine {
       const destination = context.createMediaStreamDestination();
       const track = destination.stream.getAudioTracks()[0]!;
       try {
-        const notes = [261.63, 329.63, 392, 523.25, 440, 392, 329.63, 293.66];
-        const noteLength = 0.5;
-        const buffer = context.createBuffer(1, context.sampleRate * 4, context.sampleRate);
-        const samples = buffer.getChannelData(0);
-        for (let i = 0; i < samples.length; i++) {
-          const time = i / context.sampleRate;
-          const note = Math.floor(time / noteLength);
-          const elapsed = time - note * noteLength;
-          const envelope = Math.min(elapsed / 0.03, (noteLength - elapsed) / 0.14, 1);
-          samples[i] = 0.12 * envelope * Math.sin(2 * Math.PI * notes[note]! * elapsed);
-        }
         const source = context.createBufferSource();
-        source.buffer = buffer;
+        source.buffer = createHoldMusicBuffer(context);
         source.loop = true;
         source.connect(destination);
         source.start();

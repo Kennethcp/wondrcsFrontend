@@ -72,7 +72,6 @@ export function AgentConsolePage({ session, onLogout }: { session: Session; onLo
   const summary = {
     completed: todayCalls.length,
     aht: todayCalls.length ? formatClock(Math.round(todayCalls.reduce((sum, item) => sum + item.durationSeconds, 0) / todayCalls.length)) : '—',
-    rating: '—',
     ticketsCreated: state.tickets.filter((ticket) => isSameDay(ticket.createdAt, now)).length,
   }
 

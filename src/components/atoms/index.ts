@@ -14,13 +14,16 @@ export {
   ClockIcon,
   DownloadIcon,
   EscalateIcon,
+  MicIcon,
   MicMuteIcon,
   PauseIcon,
   PersonCircleIcon,
   PhoneIcon,
   PlayIcon,
   RestartIcon,
+  SpeakerIcon,
   StarIcon,
+  WifiIcon,
 } from './icons'
 export { Logo } from './Logo'
 export { Pill, type PillTone } from './Pill'

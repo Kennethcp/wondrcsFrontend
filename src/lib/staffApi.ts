@@ -13,6 +13,8 @@ export type StaffCall = {
   uuid: string
   agentId: number | null
   callerType: CallerMode
+  /** Set once the caller is known: logged in, or a guest after a successful verification. */
+  customerId: number | null
   guestName: string | null
   guestPhone: string | null
   callReason: CallCategory
@@ -33,6 +35,7 @@ export type Incoming = {
   priority: boolean
   ringExpiresAt: string
 }
+export type CustomerDto = { id: number; cif: string; fullName: string; phone: string | null }
 export type Card = { id: number; cardType: string; maskedNumber: string; status: string }
 export type Blocked = { blockRef: string; blockedAt: string; reason: BlockReason }
 export type CallEvent = { type: string; detail: string | null; occurredAt: string }

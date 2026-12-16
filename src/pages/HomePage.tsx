@@ -1,4 +1,5 @@
 import {
+  AudioReadinessCard,
   FollowUpTicketsCard,
   ReadyHeroCard,
   RecentCallsCard,
@@ -53,7 +54,7 @@ export function HomePage({
       today={<TodaySummaryCard summary={summary} shift="—" />}
       history={<RecentCallsCard calls={recentCalls} onOpenHistory={onOpenHistory} />}
       tickets={<FollowUpTicketsCard tickets={tickets} onOpenTickets={onOpenTickets} />}
-      readiness={null}
+      readiness={<AudioReadinessCard />}
     />
   )
 }

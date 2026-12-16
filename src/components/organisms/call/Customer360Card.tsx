@@ -6,6 +6,8 @@ export function Customer360Card({ call }: { call: CallSession }) {
   const { caller } = call
   const p = caller.profile
   const guest = caller.mode === 'GUEST'
+  /** A guest still known only by the callback number they typed. */
+  const anonymousGuest = guest && !caller.identified
   return (
     <Card className="gap-5 pt-5" labelledBy="c360-title">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -27,7 +29,9 @@ export function Customer360Card({ call }: { call: CallSession }) {
           <p className="truncate text-xl leading-6.5 font-bold">{caller.name}</p>
           <div className="mt-1 flex flex-wrap items-center gap-2">
             <span className="text-[13px] leading-4.5 text-ink-soft">
-              {guest ? `Tamu · callback ${caller.maskedPhone}` : [caller.maskedCif, p?.since && `Nasabah sejak ${p.since}`].filter(Boolean).join(' · ')}
+              {anonymousGuest
+                ? `Tamu · callback ${caller.maskedPhone}`
+                : [caller.maskedCif, p?.since && `Nasabah sejak ${p.since}`].filter(Boolean).join(' · ')}
             </span>
             {p && <Pill tone="limeStrong">{p.tier}</Pill>}
           </div>
@@ -46,8 +50,11 @@ export function Customer360Card({ call }: { call: CallSession }) {
         </dl>
       ) : (
         <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3">
-          <DataItem label={guest ? "Nomor callback" : "No. HP"} value={caller.maskedPhone} />
-          <DataItem label="Verifikasi" value={call.verified ? "Terverifikasi" : "Belum terverifikasi"} />
+          <DataItem label={anonymousGuest ? 'Nomor callback' : 'No. HP'} value={caller.maskedPhone} />
+          <DataItem label="Verifikasi" value={call.verified ? 'Terverifikasi' : 'Belum terverifikasi'} />
+          {caller.identified && caller.guestName && caller.guestName !== caller.name && (
+            <DataItem label="Nama saat menelepon" value={caller.guestName} />
+          )}
         </dl>
       )}
 

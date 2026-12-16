@@ -45,7 +45,12 @@ export type Caller = {
   category: CallCategory
   emergency: boolean
   maskedCif?: string
+  /** The customer's phone; for a guest not yet identified, the callback number they entered. */
   maskedPhone: string
+  /** A guest matched to a customer record after verification: name and phone now come from it. */
+  identified?: boolean
+  /** The name the guest typed when calling, kept once `name` becomes the customer's name. */
+  guestName?: string
   queue: 'Darurat' | 'Standar'
   queuePosition?: number
   /** Seconds already waited in the queue when the call starts ringing. */

@@ -51,7 +51,7 @@ export function ActiveCallCard({
         {caller.name}
       </h2>
       <p className="mt-0.5 text-[13px] leading-4.5">
-        {guest ? `Tamu · callback ${caller.maskedPhone}` : `${caller.maskedCif} · ${caller.maskedPhone}`}
+        {guest && !caller.identified ? `Tamu · callback ${caller.maskedPhone}` : `${caller.maskedCif} · ${caller.maskedPhone}`}
       </p>
       <div className="mt-3 flex flex-wrap gap-1.5">
         <Pill tone={guest ? 'purple' : 'whiteTeal'}>{CALLER_MODE_LABEL[caller.mode]}</Pill>

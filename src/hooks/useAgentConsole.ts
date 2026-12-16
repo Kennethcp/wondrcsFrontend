@@ -3,7 +3,7 @@ import { io } from 'socket.io-client'
 import { VoiceEngine, type RealtimeSession } from '../lib/backend'
 import { categoryLabel } from '../lib/labels'
 import { pushAudioLevels, resetAudioLevels } from './useAudioLevels'
-import { request, timeline, toTicket, type Availability, type Blocked, type CallEvent, type Card, type Incoming, type Page, type Session, type Staff, type StaffCall, type TicketDto } from '../lib/staffApi'
+import { request, timeline, toTicket, type Availability, type Blocked, type CallEvent, type Card, type CustomerDto, type Incoming, type Page, type Session, type Staff, type StaffCall, type TicketDto } from '../lib/staffApi'
 import type { AgentStatus, BlockReason, CallRecord, CallSession, DebitCard, GuestAnswers, TicketCategory, TicketStatus } from '../types'
 
 export const RING_SECONDS = 30
@@ -18,6 +18,7 @@ const verified = (call: StaffCall) => call.verificationStatus === 'LOGGED_IN' ||
 const statusFor = (availability: Availability): AgentStatus =>
   availability === 'AWAY' ? 'away' : availability === 'OFFLINE' ? 'offline' : 'available'
 const time = (date: string | null) => date ? Date.parse(date) : undefined
+const initialsOf = (name: string) => name.split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase()
 const nameFor = (call: StaffCall, customer?: Incoming['customer']) =>
   customer?.fullName ?? call.guestName ?? (call.callerType === 'GUEST' ? 'Tamu' : 'Nasabah wondr')
 const cardFor = (card: Card): DebitCard => ({
@@ -31,7 +32,7 @@ function callFor(call: StaffCall, incoming?: Incoming): CallSession {
   return {
     uuid: call.uuid, phase: call.status === 'RINGING' ? 'ringing' : call.status === 'ONGOING' ? 'active' : 'wrapUp',
     caller: {
-      name, initials: name.split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase(),
+      name, initials: initialsOf(name),
       mode: call.callerType, category: call.callReason, emergency,
       maskedPhone: incoming?.customer?.phone ?? call.guestPhone ?? '—',
       maskedCif: incoming?.customer?.cif ? `•••• ${incoming.customer.cif.slice(-4)}` : undefined,
@@ -94,8 +95,39 @@ export function useAgentConsole(session: Session) {
       ...toTicket(item), notes: old.find((ticket) => ticket.id === item.ticketNumber)?.notes ?? [],
     })))
   }
+  /**
+   * A verified guest is linked to a customer (`customerId`). The call carries no name or phone for it,
+   * so look the customer up by the phone that matched Core Banking and take their name and number.
+   * Best effort: if it fails, the call keeps showing the guest's own details.
+   */
+  async function identifyGuest(dto: StaffCall, phone: string | null) {
+    const active = current.current
+    const digits = phone?.replace(/\D/g, '')
+    if (!active || active.uuid !== dto.uuid || active.caller.identified) return
+    if (dto.callerType !== 'GUEST' || !verified(dto) || dto.customerId === null || !digits) return
+    try {
+      const page = await request<Page<CustomerDto>>(`/api/customers?q=${encodeURIComponent(digits)}&pageSize=20`, token)
+      const customer = page.items.find((item) => item.id === dto.customerId)
+      const latest = current.current
+      if (!customer || latest?.uuid !== dto.uuid || latest.caller.identified) return
+      patchCall(dto.uuid, {
+        caller: {
+          ...latest.caller,
+          identified: true,
+          guestName: latest.caller.name,
+          name: customer.fullName,
+          initials: initialsOf(customer.fullName),
+          maskedPhone: customer.phone ?? digits,
+          maskedCif: `•••• ${customer.cif.slice(-4)}`,
+        },
+      })
+    } catch {
+      // Keep the guest's details.
+    }
+  }
   async function loadCallDetails(dto: StaffCall) {
     const route = `/api/calls/${encodeURIComponent(dto.uuid)}`
+    void identifyGuest(dto, dto.guestPhone)
     const results = await Promise.allSettled([
       request<CallEvent[]>(`${route}/events`, token),
       verified(dto) && dto.status === 'ONGOING' ? request<Card[]>(`${route}/cards`, token) : Promise.resolve(null),
@@ -261,7 +293,10 @@ export function useAgentConsole(session: Session) {
         phone: answers.phone.replace(/\D/g, ''), birthDate, motherMaidenName: answers.motherName.trim(),
       })
       patchCall(active.uuid, { verified: result.match, attempts: [...active.attempts, { ok: result.match, reason: result.match ? undefined : 'Data verifikasi tidak cocok.' }] })
-      await run('details', async () => loadCallDetails(await request<StaffCall>(route, token)))
+      const dto = await request<StaffCall>(route, token)
+      // The phone that just matched Core Banking is the customer's own number.
+      if (result.match) await identifyGuest(dto, answers.phone)
+      await run('details', () => loadCallDetails(dto))
     }),
     block: (cardId: string, reason: BlockReason) => callAction(async (active, route) => {
       const card = active.cards.find((item) => item.id === cardId)
