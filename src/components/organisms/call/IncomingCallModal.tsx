@@ -53,7 +53,7 @@ export function IncomingCallModal({ caller, secondsLeft, waitSeconds, onAnswer, 
       <div className="flex flex-col gap-5 p-8">
         <dl className="grid grid-cols-2 gap-x-6 gap-y-5">
           <DataItem size="md" label="Mode" value={guest ? 'Tamu (belum login)' : 'Nasabah login di wondr'} />
-          <DataItem size="md" label={guest ? 'Nomor callback' : 'CIF'} value={(guest ? caller.maskedPhone : caller.maskedCif) ?? '—'} />
+          {!guest && <DataItem size="md" label="CIF" value={caller.maskedCif ?? '—'} />}
           <DataItem size="md" label="Antrean" value={caller.queuePosition ? `${caller.queue} · posisi ${caller.queuePosition}` : caller.queue} />
           <DataItem size="md" label="Waktu tunggu" value={formatClock(waitSeconds)} />
         </dl>
@@ -67,8 +67,12 @@ export function IncomingCallModal({ caller, secondsLeft, waitSeconds, onAnswer, 
         </p>
 
         <div>
-          <p className="text-[13px] leading-4.5 font-bold">Ringkasan keluhan</p>
-          <p className="mt-1 text-sm leading-5 text-ink-soft">{caller.complaint}</p>
+          <p className="text-[13px] leading-4.5 font-bold">Alasan menelepon</p>
+          <p className="mt-1 text-sm leading-5">
+            <span className="font-semibold">{categoryLabel(caller.category)}</span>
+            {caller.complaint && <span className="text-ink-soft"> · {caller.complaint}</span>}
+          </p>
+          <p className="mt-0.5 text-xs leading-4 text-ink-soft">Dipilih nasabah di aplikasi wondr sebelum menelepon.</p>
         </div>
 
         <div className="mt-2 grid grid-cols-2 gap-6">

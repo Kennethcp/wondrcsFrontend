@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { io } from 'socket.io-client'
 import { VoiceEngine, type RealtimeSession } from '../lib/backend'
-import { categoryLabel } from '../lib/labels'
+import { categoryLabel, humanize } from '../lib/labels'
 import { pushAudioLevels, resetAudioLevels } from './useAudioLevels'
 import { request, timeline, toTicket, type Availability, type Blocked, type CallEvent, type Card, type CustomerDto, type Incoming, type Page, type Session, type Staff, type StaffCall, type TicketDto } from '../lib/staffApi'
 import type { AgentStatus, BlockReason, CallRecord, CallSession, DebitCard, GuestAnswers, TicketCategory, TicketStatus } from '../types'
@@ -19,6 +19,18 @@ const statusFor = (availability: Availability): AgentStatus =>
   availability === 'AWAY' ? 'away' : availability === 'OFFLINE' ? 'offline' : 'available'
 const time = (date: string | null) => date ? Date.parse(date) : undefined
 const initialsOf = (name: string) => name.split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase()
+/** The app's call context as one line, e.g. "Transaksi QRIS · Failed · Ref. TX-20261207-991 · Kartu •••• 4321". */
+function contextDetail(context: Incoming['context']) {
+  if (!context) return ''
+  return [
+    context.txType && `Transaksi ${context.txType}`,
+    context.txStatus && humanize(context.txStatus),
+    context.txRef && `Ref. ${context.txRef}`,
+    context.cardLast4 && `Kartu •••• ${context.cardLast4}`,
+  ]
+    .filter(Boolean)
+    .join(' · ')
+}
 const nameFor = (call: StaffCall, customer?: Incoming['customer']) =>
   customer?.fullName ?? call.guestName ?? (call.callerType === 'GUEST' ? 'Tamu' : 'Nasabah wondr')
 const cardFor = (card: Card): DebitCard => ({
@@ -38,7 +50,7 @@ function callFor(call: StaffCall, incoming?: Incoming): CallSession {
       maskedCif: incoming?.customer?.cif ? `•••• ${incoming.customer.cif.slice(-4)}` : undefined,
       queue: emergency ? 'Darurat' : 'Standar',
       queueWaitSeconds: Math.max(0, Math.floor(((time(incoming?.ringExpiresAt ?? null) ?? Date.now()) - (incoming ? RING_SECONDS * 1000 : 0) - Date.parse(call.queuedAt)) / 1000)),
-      complaint: incoming?.context?.txRef ? `Referensi transaksi: ${incoming.context.txRef}` : '',
+      complaint: contextDetail(incoming?.context),
       cards: [], openTicketIds: [],
     },
     ringAt: (time(incoming?.ringExpiresAt ?? null) ?? Date.now() + RING_SECONDS * 1000) - RING_SECONDS * 1000,

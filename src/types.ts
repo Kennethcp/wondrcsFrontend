@@ -55,6 +55,7 @@ export type Caller = {
   queuePosition?: number
   /** Seconds already waited in the queue when the call starts ringing. */
   queueWaitSeconds: number
+  /** Detail the wondr app sent with the call reason (transaction, card); empty for guests. */
   complaint: string
   profile?: CustomerProfile
   cards: DebitCard[]

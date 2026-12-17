@@ -134,7 +134,7 @@ export function GuestVerificationCard({ call, onVerify }: { call: CallSession; o
           />
         </Field>
         <Button type="submit" variant="primary" size="lg" disabled={locked} className="mt-3.5 w-full">
-          Cocokkan ke Core Banking
+          Verifikasi
         </Button>
       </form>
 

@@ -225,3 +225,20 @@ export function CheckIcon(props: IconProps) {
     </svg>
   )
 }
+
+/** Small × drawn as paths so it sits exactly in the middle of a round badge (a text "×" follows the font baseline). */
+export function CrossIcon(props: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 8 8"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.75}
+      strokeLinecap="round"
+      aria-hidden="true"
+      {...props}
+    >
+      <path d="M1 1l6 6M7 1L1 7" />
+    </svg>
+  )
+}

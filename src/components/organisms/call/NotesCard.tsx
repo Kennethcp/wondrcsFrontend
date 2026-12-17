@@ -19,10 +19,7 @@ export function NotesCard({
 }) {
   return (
     <Card className={`gap-3 pt-5 ${className}`} labelledBy="notes-title">
-      <div>
-        <Heading id="notes-title">Catatan agent</Heading>
-        <p className="mt-1 text-xs leading-4.5 text-ink-soft">agent_notes · tersimpan otomatis</p>
-      </div>
+      <Heading id="notes-title">Catatan agent</Heading>
       <TextArea
         aria-labelledby="notes-title"
         value={call.notes}

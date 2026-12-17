@@ -68,10 +68,14 @@ function ReportFraudForm({
         <div className="min-w-0">
           <p className="truncate text-[15px] leading-5.5 font-bold">{caller.name}</p>
           <p className="mt-0.5 truncate text-[13px] leading-4.5 text-ink-soft">
-            {CALLER_MODE_LABEL[caller.mode]} · {caller.mode === 'GUEST' && !caller.identified
-              ? caller.maskedPhone
-              : [caller.maskedCif, caller.maskedPhone].filter(Boolean).join(' · ')} ·{' '}
-            {categoryLabel(caller.category)}
+            {[
+              CALLER_MODE_LABEL[caller.mode],
+              // A guest not yet verified is shown by call reason only, not the number they typed.
+              ...(caller.mode === 'GUEST' && !caller.identified ? [] : [caller.maskedCif, caller.maskedPhone]),
+              categoryLabel(caller.category),
+            ]
+              .filter(Boolean)
+              .join(' · ')}
           </p>
         </div>
       </div>

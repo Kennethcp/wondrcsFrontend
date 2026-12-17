@@ -1,8 +1,9 @@
+import { useState } from 'react'
 import { CALLER_MODE_LABEL, categoryLabel } from '../../../lib/labels'
 import { formatClock } from '../../../lib/time'
 import type { CallSession } from '../../../types'
 import { useAudioLevels } from '../../../hooks/useAudioLevels'
-import { Button, MicMuteIcon, Pill, RestartIcon } from '../../atoms'
+import { Button, MicMuteIcon, PauseIcon, Pill, PlayIcon, RestartIcon } from '../../atoms'
 import { AudioLevelMeter } from '../../molecules'
 
 // Design: "Panggilan Aktif" card of "Agent – Panggilan Aktif".
@@ -20,12 +21,22 @@ export function ActiveCallCard({
   durationSeconds: number
   onToggleMute: () => void
   onToggleHold: () => void
-  onReconnectAudio: () => void
+  /** Renews the call session (POST /api/calls/{uuid}/session) and rebuilds the socket + WebRTC audio. */
+  onReconnectAudio: () => Promise<unknown>
   audioReady: boolean
   onEnd: () => void
 }) {
   const { caller } = call
   const guest = caller.mode === 'GUEST'
+  const [reconnecting, setReconnecting] = useState(false)
+  async function reconnect() {
+    setReconnecting(true)
+    try {
+      await onReconnectAudio()
+    } finally {
+      setReconnecting(false)
+    }
+  }
   return (
     <section
       aria-labelledby="active-call-name"
@@ -42,6 +53,16 @@ export function ActiveCallCard({
           {call.onHold ? 'DITAHAN' : 'LIVE'}
         </span>
         <span className="text-[13px] leading-5 font-medium">{call.onHold ? 'Panggilan ditahan' : 'Panggilan aktif'}</span>
+        <button
+          type="button"
+          onClick={reconnect}
+          disabled={reconnecting}
+          title="Buat ulang sambungan suara jika audio putus atau terdengar terganggu"
+          className="ml-auto inline-flex h-7 items-center gap-1.5 rounded-full bg-white px-3 text-xs leading-4 font-bold transition-colors hover:bg-[#fff3ea] disabled:cursor-wait disabled:opacity-70"
+        >
+          <RestartIcon className={`size-3.5 ${reconnecting ? 'animate-spin' : ''}`} />
+          {reconnecting ? 'Menyambungkan…' : 'Sambung ulang'}
+        </button>
       </div>
 
       <p className="mt-3 text-5xl leading-14.5 font-bold tabular-nums" role="timer" aria-label="Durasi panggilan">
@@ -51,14 +72,20 @@ export function ActiveCallCard({
         {caller.name}
       </h2>
       <p className="mt-0.5 text-[13px] leading-4.5">
-        {guest && !caller.identified ? `Tamu · callback ${caller.maskedPhone}` : `${caller.maskedCif} · ${caller.maskedPhone}`}
+        {guest && !caller.identified
+          ? `Alasan menelepon: ${[categoryLabel(caller.category), caller.complaint].filter(Boolean).join(' · ')}`
+          : `${caller.maskedCif} · ${caller.maskedPhone}`}
       </p>
       <div className="mt-3 flex flex-wrap gap-1.5">
         <Pill tone={guest ? 'purple' : 'whiteTeal'}>{CALLER_MODE_LABEL[caller.mode]}</Pill>
-        <Pill tone="dark">
-          {categoryLabel(caller.category)}
-          {caller.emergency ? ' · Darurat' : ''}
-        </Pill>
+        {guest && !caller.identified ? (
+          caller.emergency && <Pill tone="dark">Darurat</Pill>
+        ) : (
+          <Pill tone="dark">
+            {categoryLabel(caller.category)}
+            {caller.emergency ? ' · Darurat' : ''}
+          </Pill>
+        )}
       </div>
 
       <CallAudioLevels call={call} audioReady={audioReady} />
@@ -68,9 +95,9 @@ export function ActiveCallCard({
           <MicMuteIcon className="size-4" />
           {call.muted ? 'Bunyikan' : 'Bisukan'}
         </Button>
-        <Button variant="white" size="md" onClick={audioReady ? onToggleHold : onReconnectAudio} aria-pressed={audioReady ? call.onHold : undefined} className="gap-1.5 px-3 text-[13px]">
-          <RestartIcon className="size-4" />
-          {audioReady ? (call.onHold ? 'Lanjutkan' : 'Tahan') : 'Sambungkan audio'}
+        <Button variant="white" size="md" onClick={onToggleHold} disabled={!audioReady} aria-pressed={call.onHold} className="gap-1.5 px-3 text-[13px]">
+          {call.onHold ? <PlayIcon className="size-4" /> : <PauseIcon className="size-4" />}
+          {call.onHold ? 'Lanjutkan' : 'Tahan'}
         </Button>
         <Button variant="dark" size="md" onClick={onEnd}>
           Akhiri

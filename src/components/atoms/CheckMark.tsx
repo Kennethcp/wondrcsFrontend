@@ -1,4 +1,4 @@
-import { CheckIcon } from './icons'
+import { CheckIcon, CrossIcon } from './icons'
 
 /** ✓ / × / empty circle used in checklists. `soft` is the lighter teal of the Beranda design. */
 export function CheckMark({
@@ -13,8 +13,8 @@ export function CheckMark({
   const box = size === 'sm' ? 'size-4.5' : 'size-6'
   if (state === 'denied') {
     return (
-      <span aria-hidden="true" className={`grid ${box} shrink-0 place-items-center rounded-full bg-[#fde8e8] text-[13px] font-bold text-[#b42318]`}>
-        ×
+      <span aria-hidden="true" className={`grid ${box} shrink-0 place-items-center rounded-full bg-[#fde8e8] text-[#b42318]`}>
+        <CrossIcon className={size === 'sm' ? 'size-2' : 'size-2.5'} />
       </span>
     )
   }

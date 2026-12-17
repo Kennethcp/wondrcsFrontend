@@ -1,3 +1,4 @@
+import { categoryLabel } from '../../../lib/labels'
 import type { CallSession } from '../../../types'
 import { Avatar, Card, Divider, Heading, Pill } from '../../atoms'
 import { DataItem } from '../../molecules'
@@ -6,7 +7,7 @@ export function Customer360Card({ call }: { call: CallSession }) {
   const { caller } = call
   const p = caller.profile
   const guest = caller.mode === 'GUEST'
-  /** A guest still known only by the callback number they typed. */
+  /** A guest not yet matched to a customer: shown by call reason, not the number they typed. */
   const anonymousGuest = guest && !caller.identified
   return (
     <Card className="gap-5 pt-5" labelledBy="c360-title">
@@ -30,7 +31,7 @@ export function Customer360Card({ call }: { call: CallSession }) {
           <div className="mt-1 flex flex-wrap items-center gap-2">
             <span className="text-[13px] leading-4.5 text-ink-soft">
               {anonymousGuest
-                ? `Tamu · callback ${caller.maskedPhone}`
+                ? `Tamu · ${categoryLabel(caller.category)}`
                 : [caller.maskedCif, p?.since && `Nasabah sejak ${p.since}`].filter(Boolean).join(' · ')}
             </span>
             {p && <Pill tone="limeStrong">{p.tier}</Pill>}
@@ -50,7 +51,11 @@ export function Customer360Card({ call }: { call: CallSession }) {
         </dl>
       ) : (
         <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3">
-          <DataItem label={anonymousGuest ? 'Nomor callback' : 'No. HP'} value={caller.maskedPhone} />
+          {anonymousGuest ? (
+            <DataItem label="Alasan menelepon" value={categoryLabel(caller.category)} />
+          ) : (
+            <DataItem label="No. HP" value={caller.maskedPhone} />
+          )}
           <DataItem label="Verifikasi" value={call.verified ? 'Terverifikasi' : 'Belum terverifikasi'} />
           {caller.identified && caller.guestName && caller.guestName !== caller.name && (
             <DataItem label="Nama saat menelepon" value={caller.guestName} />

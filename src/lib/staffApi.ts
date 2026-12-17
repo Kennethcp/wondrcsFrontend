@@ -31,7 +31,8 @@ export type StaffCall = {
 export type Incoming = {
   call: StaffCall
   customer: { fullName: string; phone: string | null; cif: string } | null
-  context?: { txRef?: string }
+  /** Transaction/card hint the wondr app sends with the call; logged-in customers only. */
+  context?: { txRef?: string; txType?: string; txStatus?: string; cardLast4?: string }
   priority: boolean
   ringExpiresAt: string
 }
