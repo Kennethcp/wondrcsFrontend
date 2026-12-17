@@ -10,6 +10,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
+<<<<<<< Updated upstream
 <<<<<<< HEAD
     "audit": "node session-12-demo-1/2-solution/scripts/mvp-audit.mjs",
     "audit2": "node session-12-demo-2/2-solution/scripts/smoke-gate.mjs"
@@ -18,6 +19,10 @@
     "check:frontend": "npm run test:files && npm run test:coverage && eslint src vite.config.ts && npm run build",
     "test:files": "vitest run src/test/sourceFiles.test.ts --reporter=verbose"
 >>>>>>> af41f97 (test: add per-file frontend checks and coverage)
+=======
+    "audit": "node ../session-12-demo-1/2-solution/scripts/mvp-audit.mjs",
+    "audit2": "node ../session-12-demo-2/2-solution/scripts/smoke-gate.mjs"
+>>>>>>> Stashed changes
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.1",
