@@ -1,3 +1,4 @@
+import { apiOrigin } from '../api/http'
 import { apiFetch } from './apiFetch'
 import type { CallCategory, CallerMode, Ticket, TimelineEvent, BlockReason } from '../types'
 
@@ -54,7 +55,7 @@ export type TicketDto = {
 }
 export type Page<T> = { items: T[]; total: number }
 export async function request<T>(path: string, token?: string, method = 'GET', body?: unknown): Promise<T> {
-  return (await apiFetch<{ data: T }>(path, { token, method, body })).data
+  return (await apiFetch<{ data: T }>(`${apiOrigin()}${path}`, { token, method, body })).data
 }
 export function timeline(event: CallEvent): TimelineEvent {
   return { at: Date.parse(event.occurredAt), code: event.type, detail: event.detail ?? '', tone: 'gray' }
