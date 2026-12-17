@@ -162,11 +162,16 @@ export function useMicTest(onDone?: () => void) {
  * Plays the hold melody once on the default speaker: the same sound the customer hears on "Tahan".
  * `done` resolves when it ends or is stopped.
  */
-export function playHoldMusicOnce(): { done: Promise<void>; stop: () => void } {
+export function playHoldMusicOnce(onLevel: (level: number) => void): { done: Promise<void>; stop: () => void } {
   const context = new AudioContext()
   const source = context.createBufferSource()
   source.buffer = createHoldMusicBuffer(context)
-  source.connect(context.destination)
+  const analyser = context.createAnalyser()
+  analyser.fftSize = 2048
+  source.connect(analyser)
+  analyser.connect(context.destination)
+  const samples = new Uint8Array(analyser.fftSize)
+  let timer: number | undefined
 
   let started = false
   let finished = false
@@ -175,6 +180,8 @@ export function playHoldMusicOnce(): { done: Promise<void>; stop: () => void } {
     finish = () => {
       if (finished) return
       finished = true
+      window.clearInterval(timer)
+      onLevel(0)
       void context.close().catch(() => undefined)
       resolve()
     }
@@ -186,6 +193,12 @@ export function playHoldMusicOnce(): { done: Promise<void>; stop: () => void } {
       if (finished) return
       source.start()
       started = true
+      timer = window.setInterval(() => {
+        analyser.getByteTimeDomainData(samples)
+        let peak = 0
+        for (const sample of samples) peak = Math.max(peak, Math.abs(sample - 128))
+        onLevel(Math.min(100, Math.round((peak / 128) * 220)))
+      }, 60)
     })
     .catch(finish)
   return {

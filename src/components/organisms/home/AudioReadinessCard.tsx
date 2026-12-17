@@ -43,6 +43,8 @@ export function AudioReadinessCard() {
   const mic = useMicTest(() => void refresh())
   const [playback, setPlayback] = useState<ReturnType<typeof playHoldMusicOnce> | null>(null)
 
+  const [speakerLevel, setSpeakerLevel] = useState(0)
+
   // Stop the test melody if the agent leaves the Beranda while it plays.
   useEffect(() => () => playback?.stop(), [playback])
 
@@ -103,6 +105,13 @@ export function AudioReadinessCard() {
           dimmed={!mic.testing}
           surface="white"
         />
+        <AudioLevelMeter
+          label="Speaker"
+          level={speakerLevel}
+          status={playback ? 'Memutar' : '—'}
+          dimmed={!playback}
+          surface="white"
+        />
         {mic.error && (
           <p role="alert" className="text-xs leading-4 text-[#b42318]">
             {mic.error}
@@ -124,7 +133,7 @@ export function AudioReadinessCard() {
             aria-pressed={Boolean(playback)}
             onClick={() => {
               if (playback) return playback.stop()
-              const next = playHoldMusicOnce()
+              const next = playHoldMusicOnce(setSpeakerLevel)
               setPlayback(next)
               void next.done.then(() => setPlayback(null))
             }}
