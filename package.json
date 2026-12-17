@@ -9,7 +9,9 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "audit": "node session-12-demo-1/2-solution/scripts/mvp-audit.mjs",
+    "audit2": "node session-12-demo-2/2-solution/scripts/smoke-gate.mjs"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.1",
