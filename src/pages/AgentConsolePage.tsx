@@ -95,7 +95,7 @@ export function AgentConsolePage({ session, onLogout }: { session: Session; onLo
   if (page === 'Riwayat') {
     content = <HistoryPage history={state.history} now={now} />
   } else if (page === 'Ticket') {
-    content = <TicketsPage tickets={state.tickets} actions={actions} notify={notify} />
+    content = <TicketsPage staffId={session.staff.id} tickets={state.tickets} actions={actions} notify={notify} />
   } else if (page === 'Performa') {
     content = <MyPerformancePage agent={agent} calls={performance.data?.calls} loadedAt={performance.data?.loadedAt ?? now}
       partial={performance.data?.partial} notice={<ResourceNotice resource={performance} what="data performa" />} notify={notify} />

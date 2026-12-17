@@ -33,10 +33,12 @@ const isOpen = (t: Ticket) => t.status !== 'COMPLETED' && t.status !== 'CANCELLE
 const matches = (filter: Filter) => (t: Ticket) => (filter === 'all' ? true : filter === 'open' ? isOpen(t) : t.status === filter)
 
 export function TicketsPage({
+  staffId,
   tickets,
   actions,
   notify,
 }: {
+  staffId: number
   tickets: Ticket[]
   actions: ConsoleActions
   notify: (message: string) => void
@@ -63,10 +65,11 @@ export function TicketsPage({
         detail={
           selected ? (
             <TicketDetail
-              key={selected.id}
+              key={`${selected.id}:${selected.status}:${selected.assignedTo?.id ?? ''}`}
+              statusLocked={Boolean(selected.assignedTo && selected.assignedTo.id !== staffId)}
               ticket={selected}
               onChangeStatus={async (status, details) => {
-                if (!await actions.updateTicket(selected.id, status, details)) return false
+                if (!await actions.updateTicket(selected.id, selected.status, status, details)) return false
                 notify(statusNotice(selected.id, status))
                 return true
               }}

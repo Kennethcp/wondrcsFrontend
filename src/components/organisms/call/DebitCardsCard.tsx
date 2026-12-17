@@ -14,17 +14,25 @@ export function DebitCardsCard({
   return (
     <Card className="gap-4 pt-5" labelledBy="cards-title">
       <div className="flex items-center justify-between gap-2">
-        <Heading id="cards-title" size="lg">Kartu debit nasabah</Heading>
+        <Heading id="cards-title" size="lg">Kartu nasabah</Heading>
         <Pill tone="orange" size="md">
           Aksi protektif
         </Pill>
       </div>
 
-      <ul className="flex flex-col gap-3">
-        {call.cards.map((card) => (
-          <DebitCardRow key={card.id} card={card} onBlock={onBlock} />
-        ))}
-      </ul>
+      {call.cardsLoadStatus === 'error' ? (
+        <p role="alert" className="text-sm text-ink">Data kartu tidak dapat dimuat.</p>
+      ) : call.cards.length > 0 ? (
+        <ul className="flex flex-col gap-3">
+          {call.cards.map((card) => (
+            <DebitCardRow key={card.id} card={card} onBlock={onBlock} />
+          ))}
+        </ul>
+      ) : (
+        <p role="status" className="text-sm text-ink-soft">
+          {call.cardsLoadStatus === 'ready' ? 'Tidak ada kartu untuk nasabah ini.' : 'Memuat data kartu…'}
+        </p>
+      )}
 
       <Divider className="mt-1" />
       <div className="flex items-center justify-between gap-4">

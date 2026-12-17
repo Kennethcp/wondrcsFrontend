@@ -107,23 +107,25 @@ export function recoveryOrder(a: RecoveryItem, b: RecoveryItem) {
 
 // ── Ticket SLA board ───────────────────────────────────────────────────────
 
-export type BoardColumn = 'UNASSIGNED' | 'OVERDUE' | 'WAITING' | 'IN_PROGRESS'
+export type BoardColumn = 'UNASSIGNED' | 'OVERDUE' | 'COMPLETED' | 'IN_PROGRESS'
 
 export const BOARD_COLUMNS: { key: BoardColumn; title: string; dot: string; panel: string; tag: string }[] = [
   { key: 'UNASSIGNED', title: 'Belum ditugaskan', dot: 'bg-orange', panel: 'bg-[#ffe9da]', tag: 'bg-[#ffe9da]' },
-  { key: 'OVERDUE', title: 'Lewat SLA', dot: 'bg-[#e5484d]', panel: 'bg-[#fde8e8]', tag: 'bg-[#fde8e8]' },
-  { key: 'WAITING', title: 'Menunggu nasabah', dot: 'bg-purple', panel: 'bg-[#ece6fa]', tag: 'bg-[#ece6fa]' },
   { key: 'IN_PROGRESS', title: 'Diproses', dot: 'bg-teal', panel: 'bg-[#def4f1]', tag: 'bg-[#def4f1]' },
+  { key: 'OVERDUE', title: 'Lewat SLA', dot: 'bg-[#e5484d]', panel: 'bg-[#fde8e8]', tag: 'bg-[#fde8e8]' },
+  { key: 'COMPLETED', title: 'Selesai', dot: 'bg-purple', panel: 'bg-[#ece6fa]', tag: 'bg-[#ece6fa]' },
 ]
 
 export function boardColumn(ticket: EscalationTicket, now: number): BoardColumn {
+  if (ticket.status === 'COMPLETED') return 'COMPLETED'
   if (!ticket.assigneeId) return 'UNASSIGNED'
-  if (ticket.status === 'WAITING_CUSTOMER') return 'WAITING'
+  if (ticket.status === 'WAITING_CUSTOMER') return 'IN_PROGRESS'
   return ticket.dueAt < now ? 'OVERDUE' : 'IN_PROGRESS'
 }
 
 /** SLA clock on a ticket card: time left, time overdue, or time waiting on the customer. */
 export function ticketClock(ticket: EscalationTicket, now: number): { label: string; tone: PillTone } {
+  if (ticket.status === 'COMPLETED') return { label: 'Selesai', tone: 'good' }
   if (ticket.assigneeId && ticket.status === 'WAITING_CUSTOMER') {
     return { label: `Menunggu ${formatSpan(now - (ticket.waitingSince ?? now))}`, tone: 'soft' }
   }

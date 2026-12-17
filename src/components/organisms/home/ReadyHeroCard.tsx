@@ -4,22 +4,22 @@ import { Button, Dot } from '../../atoms'
 
 const STATUS_COPY: Record<AgentStatus, { pill: string; dot: string; desc: string; timerLabel: string }> = {
   available: {
-    pill: 'Tersedia · menunggu panggilan',
+    pill: 'Tersedia untuk menerima panggilan',
     dot: 'bg-teal',
-    desc: 'Anda siap menerima panggilan. Panggilan dirutekan ke agent yang paling lama idle — screen-pop akan muncul otomatis.',
-    timerLabel: 'Idle',
+    desc: 'Panggilan diprioritaskan untuk petugas yang paling lama menunggu. Saat panggilan masuk untuk Anda, pemberitahuan akan muncul otomatis.',
+    timerLabel: 'Waktu menunggu',
   },
   away: {
-    pill: 'Istirahat · tidak menerima panggilan',
+    pill: 'Sedang istirahat',
     dot: 'bg-purple',
     desc: 'Anda tidak menerima panggilan baru. Pilih Tersedia saat siap kembali melayani nasabah.',
-    timerLabel: 'Istirahat',
+    timerLabel: 'Lama istirahat',
   },
   offline: {
-    pill: 'Offline · tidak menerima panggilan',
+    pill: 'Offline',
     dot: 'bg-[#b5b5b5]',
     desc: 'Anda sedang offline. Pilih Tersedia untuk mulai menerima panggilan dari antrean.',
-    timerLabel: 'Offline',
+    timerLabel: 'Lama offline',
   },
 }
 
@@ -72,7 +72,7 @@ export function ReadyHeroCard({
       <div className="mt-auto border-t border-[#ffb07a] pt-4">
         <div className="flex flex-wrap gap-2">
           <Button variant="white" onClick={onTestAudio}>
-            Tes headset &amp; audio
+            Tes mikrofon dan speaker
           </Button>
           <Button variant="dark" onClick={onToggleBreak}>
             {status === 'available' ? 'Istirahat' : 'Siap menerima panggilan'}

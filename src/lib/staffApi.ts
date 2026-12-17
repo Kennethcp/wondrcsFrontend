@@ -48,6 +48,7 @@ export type TicketDto = {
   customer: { fullName: string } | null
   callUuid: string | null
   createdAt: string
+  assignedTo?: Ticket['assignedTo']
   resolutionNotes?: string | null
   events?: { message: string | null; isPublic: boolean; occurredAt: string }[]
 }
@@ -63,6 +64,7 @@ export function toTicket(ticket: TicketDto): Ticket {
     id: ticket.ticketNumber, category: ticket.category, status: ticket.status, subject: ticket.subject,
     customer: ticket.customer?.fullName ?? 'Tamu', callUuid: ticket.callUuid ?? '',
     createdAt: Date.parse(ticket.createdAt),
+    assignedTo: ticket.assignedTo,
     resolutionNotes: ticket.resolutionNotes ?? undefined,
     notes: (ticket.events ?? []).flatMap((event) => event.message ? [{
       at: Date.parse(event.occurredAt), text: event.message, visibility: event.isPublic ? 'public' : 'internal',

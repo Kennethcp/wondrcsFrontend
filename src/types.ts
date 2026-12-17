@@ -102,6 +102,7 @@ export type CallSession = {
   attempts: VerifyAttempt[]
   verified: boolean
   cards: DebitCard[]
+  cardsLoadStatus?: 'loading' | 'ready' | 'error'
   lastBlock?: BlockResult
   fraudReported: boolean
   actionCardPushed: boolean
@@ -135,6 +136,7 @@ export type Ticket = {
   createdAt: number
   /** Short SLA label, e.g. "SLA 2 jam lagi". */
   sla?: string
+  assignedTo?: { id: number; fullName: string } | null
   notes: TicketNote[]
   description?: string
   resolutionNotes?: string
@@ -213,11 +215,12 @@ export type EscalationTicket = {
   id: string
   category: TicketCategory
   subject: string
-  status: 'CREATED' | 'IN_PROGRESS' | 'WAITING_CUSTOMER'
+  status: 'CREATED' | 'IN_PROGRESS' | 'WAITING_CUSTOMER' | 'COMPLETED'
   assigneeId?: string
   assigneeName?: string
   dueAt: number
   waitingSince?: number
+  completedAt?: number
 }
 
 export type RecordingMarker = { second: number; label: string; tone: TimelineTone }

@@ -85,7 +85,7 @@ export function toTicket(t: ApiStaffTicket | ApiStaffTicketDetail, now = Date.no
 
 /** A card on the Tiket & SLA board. "Waiting since" is the last update while WAITING_CUSTOMER. */
 export function toEscalationTicket(t: ApiStaffTicket): EscalationTicket | null {
-  if (t.status === 'COMPLETED' || t.status === 'CANCELLED') return null
+  if (t.status === 'CANCELLED') return null
   return {
     id: t.ticketNumber,
     category: t.category,
@@ -95,6 +95,7 @@ export function toEscalationTicket(t: ApiStaffTicket): EscalationTicket | null {
     assigneeName: t.assignedTo?.fullName,
     dueAt: ms(t.slaDueAt),
     waitingSince: t.status === 'WAITING_CUSTOMER' ? ms(t.updatedAt) : undefined,
+    completedAt: t.status === 'COMPLETED' ? ms(t.resolvedAt ?? t.updatedAt) : undefined,
   }
 }
 
