@@ -1,0 +1,31 @@
+import type { CallSession } from '../types'
+
+export const call: CallSession = {
+  uuid: 'call-test',
+  phase: 'active',
+  caller: {
+    name: 'Nasabah Uji',
+    initials: 'NU',
+    mode: 'GUEST',
+    category: 'GENERAL',
+    emergency: false,
+    maskedPhone: '0812****0000',
+    queue: 'Standar',
+    queueWaitSeconds: 0,
+    complaint: '',
+    cards: [],
+    openTicketIds: [],
+  },
+  ringAt: 0,
+  muted: false,
+  onHold: false,
+  consent: 'pending',
+  timeline: [],
+  attempts: [],
+  verified: false,
+  cards: [],
+  fraudReported: false,
+  actionCardPushed: false,
+  notes: '',
+  ticketIds: [],
+}

@@ -1,12 +1,17 @@
 import react, { reactCompilerPreset } from '@vitejs/plugin-react'
 import babel from '@rolldown/plugin-babel'
 import tailwindcss from '@tailwindcss/vite'
-import { defineConfig, loadEnv } from 'vite'
+import { loadEnv } from 'vite'
+import { defineConfig } from 'vitest/config'
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
   const target = loadEnv(mode, process.cwd(), '').BACKEND_URL || 'https://app-cs-mock.azzban.my.id'
   return {
+    test: {
+      environment: 'jsdom',
+      setupFiles: ['./src/test/setup.ts'],
+    },
     server: {
       // Transform the app as soon as the dev server starts, before the browser asks for it:
       // the React Compiler (Babel) pass is the slow part of the first page load.
@@ -17,10 +22,7 @@ export default defineConfig(({ mode }) => {
         '/health': { target, changeOrigin: true },
       },
     },
-    devtools: {
-      // Remove this `apply` property to enable devtools for build as well
-      apply: 'serve',
-    },
+    devtools: mode === 'test' ? false : { apply: 'serve' },
     plugins: [
       react(),
       tailwindcss(),
