@@ -42,21 +42,52 @@ export function listMyCallsSince(agentId: number, since: number, signal?: AbortS
   return listCallsSince(since, signal, maxPages, (call) => call.agentId === agentId)
 }
 
+/** Pages requested at the same time when a list spans several pages. */
+const PAGE_CONCURRENCY = 4
+
 /**
- * Every call queued since `since` (ms) that passes `keep`, newest first, read page by page
- * (the list is ordered by queue time, newest first). `complete` is false when `maxPages` ran out.
+ * Reads pages 1…`maxPages` of a paged list: page 1 first (for the total), then the rest
+ * `PAGE_CONCURRENCY` at a time instead of one by one. `take` gets each page in order and
+ * returns true to stop. `complete` is false when `maxPages` ran out before the list did.
+ */
+async function readPages<T>(
+  fetchPage: (page: number) => Promise<ApiPage<T>>,
+  maxPages: number,
+  take: (items: T[]) => boolean,
+) {
+  const first = await fetchPage(1)
+  if (take(first.items)) return true
+  const pageCount = Math.max(1, Math.ceil(first.total / Math.max(1, first.pageSize)))
+  const lastPage = Math.min(maxPages, pageCount)
+  for (let start = 2; start <= lastPage; start += PAGE_CONCURRENCY) {
+    const numbers = Array.from({ length: Math.min(PAGE_CONCURRENCY, lastPage - start + 1) }, (_, i) => start + i)
+    const results = await Promise.all(numbers.map(fetchPage))
+    for (const result of results) if (take(result.items)) return true
+  }
+  return lastPage >= pageCount
+}
+
+/**
+ * Every call queued since `since` (ms) that passes `keep`, newest first (the list is ordered
+ * by queue time, newest first). `complete` is false when `maxPages` ran out.
  */
 export async function listCallsSince(since: number, signal?: AbortSignal, maxPages = 5, keep: (call: ApiStaffCall) => boolean = () => true) {
   const calls: ApiStaffCall[] = []
-  for (let page = 1; page <= maxPages; page++) {
-    const result = await listCalls({ page, pageSize: MAX_PAGE_SIZE }, signal)
-    for (const call of result.items) {
-      if (Date.parse(call.queuedAt) < since) return { calls, complete: true }
-      if (keep(call)) calls.push(call)
-    }
-    if (page * result.pageSize >= result.total) return { calls, complete: true }
-  }
-  return { calls, complete: false }
+  // A call queued while the pages load shifts the list by one, so a call can show up twice.
+  const seen = new Set<string>()
+  const complete = await readPages(
+    (page) => listCalls({ page, pageSize: MAX_PAGE_SIZE }, signal),
+    maxPages,
+    (items) => {
+      for (const call of items) {
+        if (Date.parse(call.queuedAt) < since) return true
+        if (!seen.has(call.uuid) && keep(call)) calls.push(call)
+        seen.add(call.uuid)
+      }
+      return false
+    },
+  )
+  return { calls, complete }
 }
 
 // ── Tickets ────────────────────────────────────────────────────────────────
@@ -110,12 +141,15 @@ export const listCallbacks = (query: { handled?: boolean; date?: string; page?: 
  */
 export async function listTicketedCalls(signal?: AbortSignal, maxPages = 10) {
   const uuids = new Set<string>()
-  for (let page = 1; page <= maxPages; page++) {
-    const result = await listTickets({ page }, signal)
-    for (const t of result.items) if (t.callUuid) uuids.add(t.callUuid)
-    if (page * result.pageSize >= result.total) return { uuids, complete: true }
-  }
-  return { uuids, complete: false }
+  const complete = await readPages(
+    (page) => listTickets({ page }, signal),
+    maxPages,
+    (items) => {
+      for (const t of items) if (t.callUuid) uuids.add(t.callUuid)
+      return false
+    },
+  )
+  return { uuids, complete }
 }
 
 const call = (uuid: string, rest = '') => `/api/calls/${encodeURIComponent(uuid)}${rest}`

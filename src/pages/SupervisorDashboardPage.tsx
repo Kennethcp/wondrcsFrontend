@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { supervisorRoutes, useWorkspacePage } from '../lib/workspaceRoutes'
 import { listCallsSince, listTicketedCalls } from '../api/endpoints'
-import { useResource } from '../hooks/useResource'
+import { usePrefetchedResource } from '../hooks/useResource'
 import { reportSince } from '../lib/agentPerformance'
 import { person } from '../lib/people'
 import { PerformancePage } from './supervisor/PerformancePage'
@@ -32,7 +32,8 @@ export function SupervisorDashboardPage({ name, token, onSignOut }: { name: stri
     setTimeout(() => setNotice((current) => (current === message ? null : current)), 2800)
   }
 
-  const performance = useResource(page === 'Performa' ? 'team-performance' : null, async (signal) => {
+  // Loaded in the background soon after sign-in: it reads up to 4 months of the team's calls.
+  const performance = usePrefetchedResource('team-performance', page === 'Performa', async (signal) => {
     const loadedAt = Date.now()
     const [history, tickets] = await Promise.all([
       listCallsSince(reportSince(loadedAt), signal, 30, (call) => call.status === 'ENDED' && call.agentId !== null),

@@ -1,6 +1,9 @@
 @import '@fontsource-variable/inter';
 @import 'tailwindcss';
 
+/* Screens tall enough for the roomy sign-in layout; shorter ones (e.g. 1366 × 768 laptops) get the compact one. */
+@custom-variant tall (@media (min-height: 820px));
+
 /* Design tokens taken from Dashboard.figcraft › "Agent - Dashboard" */
 @theme {
   --font-sans: 'Inter Variable', 'Inter', ui-sans-serif, system-ui, sans-serif;
@@ -37,6 +40,11 @@
 
 html {
   scrollbar-gutter: stable;
+}
+
+/* The sign-in page fits one screen: a reserved scrollbar gutter there would show as a grey strip. */
+html:has([data-layout='auth']) {
+  scrollbar-gutter: auto;
 }
 
 body {

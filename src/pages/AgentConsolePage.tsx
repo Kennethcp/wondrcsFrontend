@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { agentRoutes, useWorkspacePage } from '../lib/workspaceRoutes'
 import { listMyCallsSince, listTicketedCalls } from '../api/endpoints'
-import { useResource } from '../hooks/useResource'
+import { usePrefetchedResource } from '../hooks/useResource'
 import { reportSince } from '../lib/agentPerformance'
 import { MyPerformancePage } from './MyPerformancePage'
 import { ResourceNotice, Toast } from '../components/molecules'
@@ -26,7 +26,10 @@ function greetingFor(date: Date) {
   return 'Selamat malam'
 }
 
-const secondsSince = (from: number, now: number) => Math.max(0, Math.floor((now - from) / 1000))
+/** Safety cap for "Performa Saya": 100 pages = the 10,000 most recent calls of all agents. */
+const PERFORMANCE_MAX_PAGES = 100
+
+const secondsSince =(from: number, now: number) => Math.max(0, Math.floor((now - from) / 1000))
 
 /** Signed-in Agent Console: owns the console state and picks the page to show. */
 export function AgentConsolePage({ session, onLogout }: { session: Session; onLogout: () => void }) {
@@ -38,10 +41,13 @@ export function AgentConsolePage({ session, onLogout }: { session: Session; onLo
   const [page, setPage] = useWorkspacePage<NavItem>(agentRoutes, 'Halaman Utama')
   const [notice, setNotice] = useState<string | null>(null)
   const now = useNow()
-  const performance = useResource(page === 'Performa' ? `agent-performance-${session.staff.id}` : null, async (signal) => {
+  // Loaded in the background soon after sign-in: it reads up to 4 months of calls.
+  const performance = usePrefetchedResource(`agent-performance-${session.staff.id}`, page === 'Performa', async (signal) => {
     const loadedAt = Date.now()
     const [history, tickets] = await Promise.all([
-      listMyCallsSince(session.staff.id, reportSince(loadedAt), signal, 20),
+      // GET /api/calls lists every agent's calls, so this agent's 4 months can sit far down the
+      // list (a burst of ~2,000 calls filled 20 pages in 1.5 days). Read until reportSince instead.
+      listMyCallsSince(session.staff.id, reportSince(loadedAt), signal, PERFORMANCE_MAX_PAGES),
       listTicketedCalls(signal),
     ])
     const calls = history.calls.filter((call) => call.status === 'ENDED' && call.answeredAt !== null).map((call) => ({

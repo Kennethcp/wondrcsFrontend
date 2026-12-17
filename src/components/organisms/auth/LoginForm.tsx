@@ -17,8 +17,9 @@ const DEMO_ACCOUNTS = [
 
 type FieldErrors = Partial<Record<'identifier' | 'password', string>>
 
+// Compact by default so the page fits a 768 px-high laptop screen; roomier on tall screens.
 const inputClass =
-  'h-14 w-full rounded-2xl border-[1.5px] bg-[#f6f6f6] px-5 text-[15px] leading-5.5 text-[#1c1c1c] outline-none transition placeholder:text-[#8f8f8f] focus:border-[#007976] focus:bg-white focus:ring-4 focus:ring-teal/25'
+  'h-12 tall:h-14 w-full rounded-2xl border-[1.5px] bg-[#f6f6f6] px-5 text-[15px] leading-5.5 text-[#1c1c1c] outline-none transition placeholder:text-[#8f8f8f] focus:border-[#007976] focus:bg-white focus:ring-4 focus:ring-teal/25'
 
 export function LoginForm({ onLogin }: { onLogin: (credentials: LoginCredentials) => Promise<void> }) {
   const id = useId()
@@ -58,10 +59,10 @@ export function LoginForm({ onLogin }: { onLogin: (credentials: LoginCredentials
       noValidate
       onSubmit={handleSubmit}
       aria-labelledby={`${id}-title`}
-      className="flex w-full flex-col gap-6 rounded-[28px] bg-white p-8 shadow-[0_24px_48px_rgba(0,0,0,0.18)] sm:p-12"
+      className="flex w-full flex-col gap-4 rounded-[28px] bg-white p-6 shadow-[0_24px_48px_rgba(0,0,0,0.18)] sm:p-8 tall:gap-6 tall:sm:p-12"
     >
-      <header className="flex flex-col gap-2">
-        <h2 id={`${id}-title`} className="text-[30px] leading-9.5 font-bold">
+      <header className="flex flex-col gap-1.5 tall:gap-2">
+        <h2 id={`${id}-title`} className="text-[26px] leading-8 font-bold tall:text-[30px] tall:leading-9.5">
           Masuk ke Workspace
         </h2>
         <p className="text-[15px] leading-5.5 text-[#5a5a5a]">
@@ -70,13 +71,15 @@ export function LoginForm({ onLogin }: { onLogin: (credentials: LoginCredentials
       </header>
 
       {import.meta.env.DEV && (
-        <fieldset className="rounded-2xl border border-[#e3e3e3] p-4">
+        <fieldset className="rounded-2xl border border-[#e3e3e3] px-3 pt-1 pb-3 tall:p-4">
           <legend className="px-2 text-sm font-semibold">Pilih akun demo</legend>
           <div className="grid grid-cols-2 gap-2">
             {DEMO_ACCOUNTS.map(({ label, email }) => (
               <Button
                 key={email}
                 type="button"
+                size="sm"
+                className="tall:h-10"
                 variant={identifier === email ? 'lime' : 'outline'}
                 aria-pressed={identifier === email}
                 disabled={busy}
@@ -94,8 +97,8 @@ export function LoginForm({ onLogin }: { onLogin: (credentials: LoginCredentials
         </fieldset>
       )}
 
-      <div className="flex flex-col gap-5">
-        <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-4 tall:gap-5">
+        <div className="flex flex-col gap-1.5 tall:gap-2">
           <label htmlFor={`${id}-identifier`} className="text-sm leading-5 font-medium">
             Email staf
           </label>
@@ -118,7 +121,7 @@ export function LoginForm({ onLogin }: { onLogin: (credentials: LoginCredentials
           )}
         </div>
 
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-1.5 tall:gap-2">
           <label htmlFor={`${id}-password`} className="text-sm leading-5 font-medium">
             Password
           </label>
@@ -155,11 +158,11 @@ export function LoginForm({ onLogin }: { onLogin: (credentials: LoginCredentials
 
       {loginError && <p role="alert" className="text-danger-soft">{loginError}</p>}
 
-      <Button type="submit" disabled={busy} variant="lime" size="xl" className="w-full">
+      <Button type="submit" disabled={busy} variant="lime" size="lg" className="w-full tall:h-14 tall:text-[17px]">
         {busy ? 'Memproses...' : 'Masuk'}
       </Button>
 
-      <p className="rounded-[14px] bg-[#f5f5f5] px-4 py-3 text-[13px] leading-4.5 text-[#5a5a5a]">
+      <p className="rounded-[14px] bg-[#f5f5f5] px-4 py-2.5 tall:py-3 text-[13px] leading-4.5 text-[#5a5a5a]">
         Akses khusus staf CS. Setiap upaya masuk tercatat di log audit.
       </p>
     </form>

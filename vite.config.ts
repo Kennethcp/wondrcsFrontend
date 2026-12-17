@@ -8,6 +8,9 @@ export default defineConfig(({ mode }) => {
   const target = loadEnv(mode, process.cwd(), '').BACKEND_URL || 'https://app-cs-mock.azzban.my.id'
   return {
     server: {
+      // Transform the app as soon as the dev server starts, before the browser asks for it:
+      // the React Compiler (Babel) pass is the slow part of the first page load.
+      warmup: { clientFiles: ['./src/main.tsx', './src/pages/**/*.tsx'] },
       proxy: {
         '/api': { target, changeOrigin: true },
         '/ws/signaling': { target, changeOrigin: true, ws: true },

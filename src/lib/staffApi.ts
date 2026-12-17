@@ -1,4 +1,4 @@
-import { apiFetch } from './backend'
+import { apiFetch } from './apiFetch'
 import type { CallCategory, CallerMode, Ticket, TimelineEvent, BlockReason } from '../types'
 
 export type Availability = 'AVAILABLE' | 'AWAY' | 'OFFLINE' | 'BUSY' | 'WRAP_UP'

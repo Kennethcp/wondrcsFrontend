@@ -67,3 +67,30 @@ export function useResource<T>(
     reload: () => setVersion((v) => v + 1),
   }
 }
+
+/**
+ * useResource for a slow page: besides loading while `active`, it loads once in the
+ * background `delayMs` after mount, so the first visit already has data. Each later visit
+ * shows the last data at once and reloads it behind the scenes.
+ */
+export function usePrefetchedResource<T>(
+  key: string,
+  active: boolean,
+  load: (signal: AbortSignal) => Promise<T>,
+  delayMs = 3000,
+): Resource<T> {
+  const [warm, setWarm] = useState(false)
+  const [prefetched, setPrefetched] = useState(false)
+  useEffect(() => {
+    const timer = setTimeout(() => setWarm(true), delayMs)
+    return () => clearTimeout(timer)
+  }, [delayMs])
+  return useResource(active || (warm && !prefetched) ? key : null, async (signal) => {
+    try {
+      return await load(signal)
+    } finally {
+      // Stop the background load either way: a failed one is retried on the next visit.
+      setPrefetched(true)
+    }
+  })
+}

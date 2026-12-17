@@ -1,13 +1,25 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router'
 import { saveWorkspaceSession } from './lib/workspaceSession'
 import { workspacePaths } from './lib/workspaceRoutes'
-import { AgentConsolePage } from './pages/AgentConsolePage'
 import { setUnauthorizedHandler } from './api/http'
-import { SupervisorDashboardPage } from './pages/SupervisorDashboardPage'
-import { AdminPage } from './pages/AdminPage'
 import { LoginPage } from './pages/LoginPage'
 import { request, type Session } from './lib/staffApi'
+
+// Each role's workspace is its own chunk: an agent never downloads the Supervisor or Admin code.
+const AgentConsolePage = lazy(() => import('./pages/AgentConsolePage').then((m) => ({ default: m.AgentConsolePage })))
+const SupervisorDashboardPage = lazy(() =>
+  import('./pages/SupervisorDashboardPage').then((m) => ({ default: m.SupervisorDashboardPage })),
+)
+const AdminPage = lazy(() => import('./pages/AdminPage').then((m) => ({ default: m.AdminPage })))
+
+function WorkspaceLoading() {
+  return (
+    <div role="status" className="grid min-h-dvh place-items-center text-sm leading-5 font-medium text-ink-soft">
+      Memuat workspace…
+    </div>
+  )
+}
 
 function App({ initialSession }: { initialSession: Session | null }) {
   const [session, setSession] = useState<Session | null>(initialSession)
@@ -51,11 +63,13 @@ function App({ initialSession }: { initialSession: Session | null }) {
 
   // A shared route per role keeps the mounted console and active call across tab changes.
   return (
-    <Routes>
-      <Route path="/agent/*" element={staff.role === 'AGENT' ? workspace : null} />
-      <Route path="/supervisor/*" element={staff.role === 'SUPERVISOR' ? workspace : null} />
-      <Route path="/admin/staf" element={staff.role === 'ADMIN' ? workspace : null} />
-    </Routes>
+    <Suspense fallback={<WorkspaceLoading />}>
+      <Routes>
+        <Route path="/agent/*" element={staff.role === 'AGENT' ? workspace : null} />
+        <Route path="/supervisor/*" element={staff.role === 'SUPERVISOR' ? workspace : null} />
+        <Route path="/admin/staf" element={staff.role === 'ADMIN' ? workspace : null} />
+      </Routes>
+    </Suspense>
   )
 }
 export default App
