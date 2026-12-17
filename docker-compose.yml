@@ -5,7 +5,7 @@ services:
       dockerfile: Dockerfile
       args:
         VITE_API_BASE_URL: ${VITE_API_BASE_URL:-https://wondr-api.azzban.my.id}
-    image: wondrcs-frontend:latest
+    image: ${IMAGE_PREFIX:-ghcr.io/azzban/wondr-cs}-frontend:${IMAGE_TAG:-latest}
     ports:
       - "${PORT:-8080}:80"
     restart: unless-stopped
