@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { io } from 'socket.io-client'
+import { apiOrigin } from '../api/http'
 import { VoiceEngine, type RealtimeSession } from '../lib/backend'
 import { categoryLabel, humanize } from '../lib/labels'
 import { pushAudioLevels, resetAudioLevels } from './useAudioLevels'
@@ -208,7 +209,7 @@ export function useAgentConsole(session: Session) {
     voice.current = engine
     resetAudioLevels()
     setAudioReady(false)
-    await engine.connectCallSocket(window.location.origin, realtime, (socket) => {
+    await engine.connectCallSocket(apiOrigin(), realtime, (socket) => {
       socket.on('call_state', onCallState)
       socket.on('disconnect', () => setAudioReady(false))
       socket.on('consent_recorded', ({ decision }: { decision: 'GIVEN' | 'DECLINED' }) => {
@@ -225,7 +226,7 @@ export function useAgentConsole(session: Session) {
 
   useEffect(() => {
     let disposed = false
-    const socket = io(window.location.origin, { path: '/ws/signaling', auth: { token }, transports: ['websocket'] })
+    const socket = io(apiOrigin(), { path: '/ws/signaling', auth: { token }, transports: ['websocket'] })
     socket.on('agent_state', (data: { availability: Availability; statusChangedAt: string }) => setAgent(data.availability, data.statusChangedAt))
     socket.on('incoming_call', (incoming: Incoming) => {
       if (!current.current || current.current.phase === 'wrapUp' || current.current.uuid === incoming.call.uuid) {
