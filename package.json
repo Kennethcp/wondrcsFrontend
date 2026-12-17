@@ -10,8 +10,14 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
+<<<<<<< HEAD
     "audit": "node session-12-demo-1/2-solution/scripts/mvp-audit.mjs",
     "audit2": "node session-12-demo-2/2-solution/scripts/smoke-gate.mjs"
+=======
+    "test:coverage": "vitest run --coverage --exclude src/test/sourceFiles.test.ts",
+    "check:frontend": "npm run test:files && npm run test:coverage && eslint src vite.config.ts && npm run build",
+    "test:files": "vitest run src/test/sourceFiles.test.ts --reporter=verbose"
+>>>>>>> af41f97 (test: add per-file frontend checks and coverage)
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.1",
@@ -38,6 +44,7 @@
     "@vitejs/devtools-rolldown": "^0.8.3",
     "@vitejs/devtools-vite": "^0.8.3",
     "@vitejs/plugin-react": "^6.3.0",
+    "@vitest/coverage-v8": "^5.1.2",
     "babel-plugin-react-compiler": "^1.0.0",
     "eslint": "^10.15.0",
     "eslint-plugin-react-hooks": "^7.1.1",

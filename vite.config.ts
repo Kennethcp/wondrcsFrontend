@@ -11,6 +11,12 @@ export default defineConfig(({ mode }) => {
     test: {
       environment: 'jsdom',
       setupFiles: ['./src/test/setup.ts'],
+      include: ['src/**/*.{test,spec}.{ts,tsx}'],
+      coverage: {
+        include: ['src/**/*.{ts,tsx}'],
+        exclude: ['src/test/**', 'src/**/*.{test,spec}.{ts,tsx}', 'src/**/*.d.ts'],
+        reporter: ['text-summary', 'html', 'json-summary'],
+      },
     },
     server: {
       // Transform the app as soon as the dev server starts, before the browser asks for it:
