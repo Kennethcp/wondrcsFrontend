@@ -2,7 +2,7 @@
 // the Staff JWT, and the backend's error codes turned into messages for staff.
 
 /** Empty in development: Vite proxies /api to the backend (vite.config.ts). */
-const BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '')
+const BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').trim().replace(/\/+$/, '')
 
 export class ApiError extends Error {
   readonly status: number

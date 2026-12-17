@@ -9,7 +9,7 @@ export const SNAPSHOT_POLL_MS = 5_000
 
 /**
  * Supervisor data from the backend: the wallboard snapshot (polled), open
- * tickets for the SLA board, and today's MISSED/FAILED callbacks.
+ * and completed tickets for the SLA board, and today's MISSED/FAILED callbacks.
  */
 export function useSupervisorLive() {
   const snapshot = useResource(
@@ -20,7 +20,13 @@ export function useSupervisorLive() {
     }),
     { pollMs: SNAPSHOT_POLL_MS },
   )
-  const tickets = useResource('board-tickets', (signal) => listTickets({ status: OPEN_STATUSES }, signal), { pollMs: 30_000 })
+  const tickets = useResource('board-tickets', async (signal) => {
+    const [open, completed] = await Promise.all([
+      listTickets({ status: OPEN_STATUSES }, signal),
+      listTickets({ status: ['COMPLETED'] }, signal),
+    ])
+    return { items: [...open.items, ...completed.items] }
+  }, { pollMs: 30_000 })
   const callbacks = useResource(
     'callbacks',
     async (signal) => {

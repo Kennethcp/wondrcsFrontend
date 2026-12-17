@@ -18,7 +18,7 @@ export function EscalationTicketCard({
   categoryTag: string
   clock: { label: string; tone: PillTone }
   assignee?: TeamAgent
-  onAssign: () => void
+  onAssign?: () => void
 }) {
   return (
     <li className="flex flex-col gap-2.5 rounded-[18px] bg-white p-4 shadow-card">
@@ -33,7 +33,7 @@ export function EscalationTicketCard({
           <div className="flex items-center gap-2">
             <Avatar initials={assignee.initials} size="xs" />
             <span className="min-w-0 flex-1 truncate text-[13px] leading-4.5 font-medium">{assignee.name}</span>
-            <button
+            {onAssign && <button
               type="button"
               onClick={onAssign}
               aria-label={`Pindahkan ${id} ke staf lain`}
@@ -41,13 +41,13 @@ export function EscalationTicketCard({
             >
               Pindahkan
               <ArrowDropdownIcon className="size-5" />
-            </button>
+            </button>}
           </div>
-        ) : (
+        ) : onAssign ? (
           <Button variant="primary" size="sm" className="w-full" onClick={onAssign} aria-label={`Tugaskan staf untuk ${id}`}>
             Tugaskan staf
           </Button>
-        )}
+        ) : null}
       </div>
     </li>
   )

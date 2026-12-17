@@ -1,3 +1,4 @@
+import { apiOrigin } from '../api/http'
 import { apiFetch } from './apiFetch'
 import type { CallCategory, CallerMode, Ticket, TimelineEvent, BlockReason } from '../types'
 
@@ -48,12 +49,13 @@ export type TicketDto = {
   customer: { fullName: string } | null
   callUuid: string | null
   createdAt: string
+  assignedTo?: Ticket['assignedTo']
   resolutionNotes?: string | null
   events?: { message: string | null; isPublic: boolean; occurredAt: string }[]
 }
 export type Page<T> = { items: T[]; total: number }
 export async function request<T>(path: string, token?: string, method = 'GET', body?: unknown): Promise<T> {
-  return (await apiFetch<{ data: T }>(path, { token, method, body })).data
+  return (await apiFetch<{ data: T }>(`${apiOrigin()}${path}`, { token, method, body })).data
 }
 export function timeline(event: CallEvent): TimelineEvent {
   return { at: Date.parse(event.occurredAt), code: event.type, detail: event.detail ?? '', tone: 'gray' }
@@ -63,6 +65,7 @@ export function toTicket(ticket: TicketDto): Ticket {
     id: ticket.ticketNumber, category: ticket.category, status: ticket.status, subject: ticket.subject,
     customer: ticket.customer?.fullName ?? 'Tamu', callUuid: ticket.callUuid ?? '',
     createdAt: Date.parse(ticket.createdAt),
+    assignedTo: ticket.assignedTo,
     resolutionNotes: ticket.resolutionNotes ?? undefined,
     notes: (ticket.events ?? []).flatMap((event) => event.message ? [{
       at: Date.parse(event.occurredAt), text: event.message, visibility: event.isPublic ? 'public' : 'internal',

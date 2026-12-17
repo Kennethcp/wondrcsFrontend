@@ -25,10 +25,12 @@ const TRANSITIONS: Record<TicketStatus, { to: TicketStatus; label: string; varia
 
 export function TicketDetail({
   ticket,
+  statusLocked,
   onChangeStatus,
   onAddNote,
 }: {
   ticket: Ticket
+  statusLocked: boolean
   onChangeStatus: (status: TicketStatus, details?: { message?: string; resolutionNotes?: string }) => Promise<boolean>
   onAddNote: (text: string, visibility: TicketNote['visibility']) => void
 }) {
@@ -61,6 +63,7 @@ export function TicketDetail({
             <Button
               key={t.to}
               variant={t.variant}
+              disabled={statusLocked}
               onClick={() => {
                 if (t.to === 'WAITING_CUSTOMER' || t.to === 'COMPLETED') setPendingStatus(t.to)
                 else void onChangeStatus(t.to)
@@ -71,6 +74,13 @@ export function TicketDetail({
           ))}
         </div>
       </div>
+
+      {ticket.assignedTo && (
+        <p className="text-sm text-ink-soft">
+          Penanggung jawab: {ticket.assignedTo.fullName}.
+          {statusLocked && ' Hanya petugas yang ditugaskan atau Supervisor yang dapat mengubah status.'}
+        </p>
+      )}
 
       {ticket.status === 'WAITING_CUSTOMER' && (
         <div role="status" className="flex flex-col gap-1 rounded-2xl bg-[#ffe9da] px-5 py-4">

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { io } from 'socket.io-client'
+import { apiOrigin } from '../api/http'
 import { VoiceEngine, type RealtimeSession } from '../lib/backend'
 import { categoryLabel, humanize } from '../lib/labels'
 import { pushAudioLevels, resetAudioLevels } from './useAudioLevels'
@@ -33,8 +34,16 @@ function contextDetail(context: Incoming['context']) {
 }
 const nameFor = (call: StaffCall, customer?: Incoming['customer']) =>
   customer?.fullName ?? call.guestName ?? (call.callerType === 'GUEST' ? 'Tamu' : 'Nasabah wondr')
+const CARD_TYPE_LABEL: Partial<Record<string, string>> = {
+  DEBIT: 'Kartu debit',
+  CREDIT: 'Kartu kredit',
+}
+
 const cardFor = (card: Card): DebitCard => ({
-  id: String(card.id), name: card.cardType, maskedNumber: card.maskedNumber, art: 'orange',
+  id: String(card.id),
+  name: CARD_TYPE_LABEL[card.cardType] ?? card.cardType,
+  maskedNumber: card.maskedNumber,
+  art: 'orange',
   status: card.status === 'BLOCKED' ? 'BLOCKED' : 'ACTIVE',
 })
 
@@ -137,15 +146,24 @@ export function useAgentConsole(session: Session) {
       // Keep the guest's details.
     }
   }
-  async function loadCallDetails(dto: StaffCall) {
+  async function loadCallerCards(uuid: string, route: string) {
+    patchCall(uuid, { cards: [], cardsLoadStatus: 'loading' })
+    try {
+      const cards = await request<Card[]>(`${route}/cards`, token)
+      patchCall(uuid, { cards: cards.map(cardFor), cardsLoadStatus: 'ready' })
+    } catch {
+      patchCall(uuid, { cardsLoadStatus: 'error' })
+    }
+  }
+  async function loadCallDetails(dto: StaffCall, verifiedPhone = dto.guestPhone) {
     const route = `/api/calls/${encodeURIComponent(dto.uuid)}`
-    void identifyGuest(dto, dto.guestPhone)
+    void identifyGuest(dto, verifiedPhone)
     const results = await Promise.allSettled([
       request<CallEvent[]>(`${route}/events`, token),
-      verified(dto) && dto.status === 'ONGOING' ? request<Card[]>(`${route}/cards`, token) : Promise.resolve(null),
+      verified(dto) && dto.status === 'ONGOING' ? loadCallerCards(dto.uuid, route) : Promise.resolve(),
       request<Page<TicketDto>>(`/api/tickets?pageSize=100&callUuid=${encodeURIComponent(dto.uuid)}`, token),
     ] as const)
-    const [events, cards, linkedTickets] = results
+    const [events, , linkedTickets] = results
     if (events.status === 'fulfilled') {
       const consent = events.value.findLast((event) => event.type === 'RECORDING_CONSENT_GIVEN' || event.type === 'RECORDING_CONSENT_DECLINED')
       patchCall(dto.uuid, {
@@ -154,7 +172,6 @@ export function useAgentConsole(session: Session) {
         fraudReported: events.value.some((event) => event.type === 'FRAUD_REPORTED'),
       })
     }
-    if (cards.status === 'fulfilled' && cards.value) patchCall(dto.uuid, { cards: cards.value.map(cardFor) })
     if (linkedTickets.status === 'fulfilled' && current.current?.uuid === dto.uuid) {
       const related = linkedTickets.value.items.map(toTicket)
       patchCall(dto.uuid, { ticketIds: related.map((ticket) => ticket.id) })
@@ -208,7 +225,7 @@ export function useAgentConsole(session: Session) {
     voice.current = engine
     resetAudioLevels()
     setAudioReady(false)
-    await engine.connectCallSocket(window.location.origin, realtime, (socket) => {
+    await engine.connectCallSocket(apiOrigin(), realtime, (socket) => {
       socket.on('call_state', onCallState)
       socket.on('disconnect', () => setAudioReady(false))
       socket.on('consent_recorded', ({ decision }: { decision: 'GIVEN' | 'DECLINED' }) => {
@@ -225,7 +242,7 @@ export function useAgentConsole(session: Session) {
 
   useEffect(() => {
     let disposed = false
-    const socket = io(window.location.origin, { path: '/ws/signaling', auth: { token }, transports: ['websocket'] })
+    const socket = io(apiOrigin(), { path: '/ws/signaling', auth: { token }, transports: ['websocket'] })
     socket.on('agent_state', (data: { availability: Availability; statusChangedAt: string }) => setAgent(data.availability, data.statusChangedAt))
     socket.on('incoming_call', (incoming: Incoming) => {
       if (!current.current || current.current.phase === 'wrapUp' || current.current.uuid === incoming.call.uuid) {
@@ -266,7 +283,9 @@ export function useAgentConsole(session: Session) {
   }
   function mergeTicket(dto: TicketDto) {
     const ticket = toTicket(dto)
-    setTickets((old) => [ticket, ...old.filter((item) => item.id !== ticket.id)])
+    setTickets((old) => old.some((item) => item.id === ticket.id)
+      ? old.map((item) => item.id === ticket.id ? ticket : item)
+      : [ticket, ...old])
   }
 
   const actions = {
@@ -304,11 +323,16 @@ export function useAgentConsole(session: Session) {
       const result = await request<{ match: boolean; attemptsLeft: number }>(`${route}/verify`, token, 'POST', {
         phone: answers.phone.replace(/\D/g, ''), birthDate, motherMaidenName: answers.motherName.trim(),
       })
-      patchCall(active.uuid, { verified: result.match, attempts: [...active.attempts, { ok: result.match, reason: result.match ? undefined : 'Data verifikasi tidak cocok.' }] })
-      const dto = await request<StaffCall>(route, token)
-      // The phone that just matched Core Banking is the customer's own number.
-      if (result.match) await identifyGuest(dto, answers.phone)
-      await run('details', () => loadCallDetails(dto))
+      patchCall(active.uuid, { verified: result.match, cardsLoadStatus: result.match ? 'loading' : undefined, attempts: [...active.attempts, { ok: result.match, reason: result.match ? undefined : 'Data verifikasi tidak cocok.' }] })
+      try {
+        const dto = await request<StaffCall>(route, token)
+        await loadCallDetails(dto, result.match ? answers.phone : dto.guestPhone)
+      } catch (error) {
+        if (current.current?.uuid === active.uuid && current.current.cardsLoadStatus === 'loading') {
+          patchCall(active.uuid, { cardsLoadStatus: 'error' })
+        }
+        throw error
+      }
     }),
     block: (cardId: string, reason: BlockReason) => callAction(async (active, route) => {
       const card = active.cards.find((item) => item.id === cardId)
@@ -343,7 +367,26 @@ export function useAgentConsole(session: Session) {
       }
     }),
     openTicket: (id: string) => run(`ticket:${id}`, async () => mergeTicket(await request<TicketDto>(`/api/tickets/${encodeURIComponent(id)}`, token))),
-    updateTicket: (id: string, status: TicketStatus, details?: { message?: string; resolutionNotes?: string }) => run(`ticket:${id}`, async () => mergeTicket(await request<TicketDto>(`/api/tickets/${encodeURIComponent(id)}`, token, 'PATCH', { status, ...details }))),
+    updateTicket: async (id: string, expectedStatus: TicketStatus, status: TicketStatus, details?: { message?: string; resolutionNotes?: string }) => {
+      let saved = false
+      await run(`ticket:${id}`, async () => {
+        const route = `/api/tickets/${encodeURIComponent(id)}`
+        const latest = await request<TicketDto>(route, token)
+        if (latest.assignedTo && latest.assignedTo.id !== session.staff.id) {
+          mergeTicket(latest)
+          setError(`Tiket ${id} ditangani oleh ${latest.assignedTo.fullName}. Anda tidak dapat mengubah statusnya.`)
+          return
+        }
+        if (latest.status !== expectedStatus) {
+          mergeTicket(latest)
+          setError(`Status tiket ${id} sudah berubah. Periksa status terbaru sebelum menyimpan kembali.`)
+          return
+        }
+        mergeTicket(await request<TicketDto>(route, token, 'PATCH', { status, ...details }))
+        saved = true
+      })
+      return saved
+    },
     addTicketNote: (id: string, text: string, visibility: 'public' | 'internal') => run(`ticket:${id}`, async () => mergeTicket(await request<TicketDto>(`/api/tickets/${encodeURIComponent(id)}/notes`, token, 'POST', { message: text, isPublic: visibility === 'public' }))),
   }
   return { state: { call, history, tickets, status: statusFor(availability), statusSince }, actions, error, clearError: () => setError(null), audioReady }

@@ -4,7 +4,7 @@ import { BOARD_COLUMNS, boardColumn, ticketClock } from '../../../lib/supervisor
 import type { EscalationTicket } from '../../../types'
 import { EscalationTicketCard } from '../../molecules'
 
-/** Four SLA columns: unassigned, overdue, waiting on the customer, in progress. */
+/** Four SLA columns: unassigned, in progress, overdue, completed. */
 export function TicketBoard({
   tickets,
   now,
@@ -17,7 +17,10 @@ export function TicketBoard({
   return (
     <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
       {BOARD_COLUMNS.map((column) => {
-        const items = tickets.filter((t) => boardColumn(t, now) === column.key).sort((a, b) => a.dueAt - b.dueAt)
+        const items = tickets.filter((t) => boardColumn(t, now) === column.key)
+          .sort((a, b) => column.key === 'COMPLETED'
+            ? (b.completedAt ?? 0) - (a.completedAt ?? 0)
+            : a.dueAt - b.dueAt)
         const headingId = `board-${column.key}`
         return (
           <section
@@ -48,7 +51,7 @@ export function TicketBoard({
                     categoryTag={column.tag}
                     clock={ticketClock(t, now)}
                     assignee={t.assigneeId ? person(t.assigneeId, t.assigneeName ?? `Staf #${t.assigneeId}`) : undefined}
-                    onAssign={() => onAssign(t)}
+                    onAssign={t.status === 'COMPLETED' ? undefined : () => onAssign(t)}
                   />
                 ))}
               </ul>

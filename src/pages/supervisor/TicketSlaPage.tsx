@@ -11,7 +11,7 @@ import { FLOOR_STATUS, floorView } from '../../lib/supervisor'
 import type { EscalationTicket, TicketCategory } from '../../types'
 
 // Built from Dashboard - Copy.figcraft › "Supervisor – Tiket & SLA Board".
-// Data: GET /api/tickets (open statuses); assign = PATCH /api/tickets/:no { assignedTo }.
+// Data: GET /api/tickets (open and completed statuses); assign = PATCH /api/tickets/:no { assignedTo }.
 
 type CategoryFilter = TicketCategory | 'all'
 
@@ -41,7 +41,7 @@ export function TicketSlaPage({ live, now, notify }: { live: SupervisorLive; now
       agent: v.agent,
       status: FLOOR_STATUS_LABEL[v.status],
       statusTone: FLOOR_STATUS[v.status].tone,
-      openTickets: all.filter((t) => t.assigneeId === v.agent.id).length,
+      openTickets: all.filter((t) => t.status !== 'COMPLETED' && t.assigneeId === v.agent.id).length,
     }))
     // Responsive agents with the lightest load first.
     .sort((a, b) => Number(a.away) - Number(b.away) || a.openTickets - b.openTickets)
@@ -65,7 +65,7 @@ export function TicketSlaPage({ live, now, notify }: { live: SupervisorLive; now
   return (
     <PageTemplate
       title="Eskalasi tiket & SLA"
-      description="Tiket overdue dan belum ditugaskan · tugaskan ulang lintas staf"
+      description="Pantau tiket yang masih berjalan dan yang sudah selesai."
       actions={<ChipGroup options={FILTERS} value={filter} onChange={setFilter} label="Filter kategori tiket" size="sm" />}
     >
       <ResourceNotice resource={live.tickets} what="tiket" />

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { apiOrigin } from '../api/http'
 import type { WatchAlertType } from '../types'
 
 type Alert = { kind: WatchAlertType; callUuid: string; agentId: number | null; at: string }
@@ -13,8 +14,7 @@ export function useDashboardAlerts(token: string) {
 
     async function connect() {
       try {
-        const base = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '')
-        const response = await fetch(base + '/api/dashboard/stream', {
+        const response = await fetch(`${apiOrigin()}/api/dashboard/stream`, {
           headers: { Authorization: `Bearer ${token}`, Accept: 'text/event-stream' },
           signal: controller.signal,
         })
