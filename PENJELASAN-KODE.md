@@ -187,17 +187,25 @@ Data contoh.
 
 ## 7. Protected route
 
-Perlindungan rute ada di [App.tsx](src/App.tsx) dan [workspaceRoutes.ts](src/lib/workspaceRoutes.ts), tidak dalam komponen `<ProtectedRoute>` terpisah.
+Rute dilindungi dengan pola **layout route** milik react-router. Penjaganya ada di [ProtectedRoute.tsx](src/routes/ProtectedRoute.tsx), dan susunan rutenya ada di [App.tsx](src/App.tsx).
 
-1. **Wajib login.** Tanpa sesi, `App` menampilkan `LoginPage` untuk URL apa pun. Tujuan awal dipertahankan, jadi setelah login pengguna sampai di halaman yang dibuka.
-2. **Pembatasan per peran.** `workspacePaths(role)` memberi daftar path yang boleh dibuka. Path di luar daftar dialihkan ke halaman pertama peran tersebut. Misalnya supervisor yang membuka `/agent/tiket` dialihkan ke `/supervisor`.
-3. **Sesi berakhir otomatis.** Ada timer berdasarkan `expiresAt`, dan respons 401 dari backend juga memicu logout.
+| Penjaga | Tugas |
+|---|---|
+| `RequireAuth` | Tanpa sesi, semua alamat dialihkan ke `/login`. Alamat tujuan disimpan, jadi setelah login pengguna kembali ke halaman itu. |
+| `RequireRole` | Staf dengan peran lain dialihkan ke workspace-nya sendiri, misalnya supervisor yang membuka `/agent/tiket` dikirim ke `/supervisor`. Alamat yang tidak dikenal di dalam workspace menampilkan halaman 404. |
 
-Keduanya sudah diuji di [workspace.test.tsx](src/test/workspace.test.tsx).
+Aturan lain:
+- `/login` mengalihkan staf yang sudah login ke workspace-nya.
+- `/` membuka halaman pertama workspace sesuai peran.
+- Alamat yang tidak ada menampilkan [NotFoundPage](src/pages/NotFoundPage.tsx).
+- Sesi berakhir otomatis lewat timer dari `expiresAt`, dan respons 401 dari backend juga memicu logout. Keduanya membuat `RequireAuth` mengarahkan ke `/login`.
+- Fungsi bantu `homePath` dan `afterLoginPath` ada di [workspaceRoutes.ts](src/lib/workspaceRoutes.ts).
 
-**Batasan:**
-- Ini pengaman tampilan. Keamanan sesungguhnya ada di backend, yang menolak token dengan peran yang salah.
-- Tidak ada halaman 404 dan tidak ada pesan "akses ditolak"; pengalihannya diam-diam.
+Setiap peran tetap memakai **satu rute bersama** (`/agent/*`, `/supervisor/*`, `/admin/*`). Pindah tab hanya mengganti URL tanpa membuat ulang konsol, sehingga koneksi suara dan panggilan aktif tidak terputus.
+
+Semua perilaku ini diuji di [workspace.test.tsx](src/test/workspace.test.tsx).
+
+**Batasan:** ini pengaman tampilan. Keamanan sesungguhnya ada di backend, yang menolak token dengan peran yang salah.
 
 ## 8. Penyimpanan sesi
 

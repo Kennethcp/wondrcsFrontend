@@ -1,9 +1,12 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router'
 import { saveWorkspaceSession } from './lib/workspaceSession'
-import { workspacePaths } from './lib/workspaceRoutes'
 import { setUnauthorizedHandler, UserFacingError } from './api/http'
 import { LoginPage } from './pages/LoginPage'
+import { NotFoundPage } from './pages/NotFoundPage'
+import { afterLoginPath, homePath, type LoginRedirectState } from './lib/workspaceRoutes'
+import { RequireAuth, RequireRole } from './routes/ProtectedRoute'
+import type { LoginCredentials } from './components/organisms/auth'
 import { request, type Session } from './lib/staffApi'
 
 // Each role's workspace is its own chunk: an agent never downloads the Supervisor or Admin code.
@@ -23,7 +26,8 @@ function WorkspaceLoading() {
 
 function App({ initialSession }: { initialSession: Session | null }) {
   const [session, setSession] = useState<Session | null>(initialSession)
-  const { pathname } = useLocation()
+  const location = useLocation()
+  const from = (location.state as LoginRedirectState | null)?.from
   function signOut() {
     saveWorkspaceSession(null)
     setSession(null)
@@ -42,32 +46,39 @@ function App({ initialSession }: { initialSession: Session | null }) {
     return () => window.clearTimeout(timeout)
   }, [session])
 
-  if (!session) {
-    // Keep direct URLs intact through sign-in, then check the destination against the role.
-    return <LoginPage onLogin={async ({ identifier, password }) => {
-      const result = await request<Session>('/api/auth/staff/login', undefined, 'POST', { email: identifier, password })
-      if (result.staff.role === 'AGENT' && !result.staff.agent) throw new UserFacingError('Akun ini belum punya profil agent. Hubungi Admin untuk melengkapinya.')
-      saveWorkspaceSession(result)
-      setSession(result)
-    }} />
+  const login = async ({ identifier, password }: LoginCredentials) => {
+    const result = await request<Session>('/api/auth/staff/login', undefined, 'POST', { email: identifier, password })
+    if (result.staff.role === 'AGENT' && !result.staff.agent) throw new UserFacingError('Akun ini belum punya profil agent. Hubungi Admin untuk melengkapinya.')
+    saveWorkspaceSession(result)
+    setSession(result)
   }
-  const { staff } = session
-  const paths = workspacePaths(staff.role)
-  if (!paths.includes(pathname)) return <Navigate to={paths[0]} replace />
 
-  const workspace = staff.role === 'ADMIN'
-    ? <AdminPage staffId={staff.id} name={staff.fullName} onSignOut={signOut} />
-    : staff.role === 'SUPERVISOR'
-      ? <SupervisorDashboardPage token={session.token} name={staff.fullName} onSignOut={signOut} />
-      : <AgentConsolePage session={session} onLogout={signOut} />
-
-  // A shared route per role keeps the mounted console and active call across tab changes.
+  // One route per role keeps the mounted console and active call across tab changes:
+  // /agent, /agent/riwayat, … all render the same AgentConsolePage, which reads the URL itself.
   return (
     <Suspense fallback={<WorkspaceLoading />}>
       <Routes>
-        <Route path="/agent/*" element={staff.role === 'AGENT' ? workspace : null} />
-        <Route path="/supervisor/*" element={staff.role === 'SUPERVISOR' ? workspace : null} />
-        <Route path="/admin/staf" element={staff.role === 'ADMIN' ? workspace : null} />
+        <Route path="/login" element={session ? <Navigate to={afterLoginPath(session.staff.role, from)} replace /> : <LoginPage onLogin={login} />} />
+        <Route element={<RequireAuth session={session} />}>
+          {/* Without a session every path still has to match a route here, so RequireAuth can redirect it to /login. */}
+          {session ? (
+            <>
+              <Route path="/" element={<Navigate to={homePath(session.staff.role)} replace />} />
+              <Route element={<RequireRole session={session} role="AGENT" />}>
+                <Route path="/agent/*" element={<AgentConsolePage session={session} onLogout={signOut} />} />
+              </Route>
+              <Route element={<RequireRole session={session} role="SUPERVISOR" />}>
+                <Route path="/supervisor/*" element={<SupervisorDashboardPage token={session.token} name={session.staff.fullName} onSignOut={signOut} />} />
+              </Route>
+              <Route element={<RequireRole session={session} role="ADMIN" />}>
+                <Route path="/admin/*" element={<AdminPage staffId={session.staff.id} name={session.staff.fullName} onSignOut={signOut} />} />
+              </Route>
+              <Route path="*" element={<NotFoundPage homePath={homePath(session.staff.role)} />} />
+            </>
+          ) : (
+            <Route path="*" element={null} />
+          )}
+        </Route>
       </Routes>
     </Suspense>
   )

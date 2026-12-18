@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { MemoryRouter, useLocation } from 'react-router'
 import { expect, it, vi } from 'vitest'
 import App from '../App'
@@ -52,4 +53,39 @@ it('mengarahkan supervisor dari halaman agent ke workspace supervisor', async ()
   openWorkspace('/agent/tiket', staffSession('SUPERVISOR'))
   expect(await screen.findByRole('heading', { name: 'Dashboard Supervisor' })).toBeVisible()
   expect(screen.getByLabelText('URL aktif')).toHaveTextContent('/supervisor')
+})
+
+it('membuka halaman pertama workspace dari alamat utama', async () => {
+  openWorkspace('/', staffSession('ADMIN'))
+  expect(await screen.findByRole('heading', { name: 'Manajemen Staf' })).toBeVisible()
+  expect(screen.getByLabelText('URL aktif')).toHaveTextContent('/admin/staf')
+})
+
+it('mengarahkan staf yang sudah login dari halaman login ke workspace-nya', async () => {
+  openWorkspace('/login', staffSession('AGENT'))
+  expect(await screen.findByRole('heading', { name: 'Konsol Agent' })).toBeVisible()
+  expect(screen.getByLabelText('URL aktif')).toHaveTextContent('/agent')
+})
+
+it('menampilkan halaman 404 untuk alamat yang tidak ada', async () => {
+  openWorkspace('/supervisor/tidak-ada', staffSession('SUPERVISOR'))
+  expect(await screen.findByRole('heading', { name: 'Halaman tidak ditemukan' })).toBeVisible()
+  await userEvent.click(screen.getByRole('button', { name: 'Kembali ke workspace' }))
+  expect(await screen.findByRole('heading', { name: 'Dashboard Supervisor' })).toBeVisible()
+  expect(screen.getByLabelText('URL aktif')).toHaveTextContent('/supervisor')
+})
+
+it('kembali ke halaman yang diminta setelah login', async () => {
+  vi.stubGlobal('fetch', vi.fn(async () => Response.json({ success: true, data: staffSession('AGENT') })))
+  try {
+    openWorkspace('/agent/tiket', null)
+    await userEvent.type(await screen.findByLabelText(/email/i), 'agent1@dev.local')
+    await userEvent.type(screen.getByLabelText(/password/i), 'rahasia')
+    await userEvent.click(screen.getByRole('button', { name: 'Masuk' }))
+    expect(await screen.findByRole('heading', { name: 'Konsol Agent' })).toBeVisible()
+    expect(screen.getByLabelText('URL aktif')).toHaveTextContent('/agent/tiket')
+  } finally {
+    vi.unstubAllGlobals()
+    sessionStorage.clear()
+  }
 })
