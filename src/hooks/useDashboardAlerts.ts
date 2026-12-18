@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { apiOrigin } from '../api/http'
+import { apiOrigin, currentAuthToken, refreshAuthToken } from '../api/http'
 import type { WatchAlertType } from '../types'
 
 type Alert = { kind: WatchAlertType; callUuid: string; agentId: number | null; at: string }
@@ -15,9 +15,12 @@ export function useDashboardAlerts(token: string) {
     async function connect() {
       try {
         const response = await fetch(`${apiOrigin()}/api/dashboard/stream`, {
-          headers: { Authorization: `Bearer ${token}`, Accept: 'text/event-stream' },
+          // The newest access token: each reconnect after a refresh uses the renewed one.
+          headers: { Authorization: `Bearer ${currentAuthToken() ?? token}`, Accept: 'text/event-stream' },
           signal: controller.signal,
         })
+        // Expired token: renew it, then the retry below reconnects with the new one.
+        if (response.status === 401) await refreshAuthToken().catch(() => null)
         if (!response.ok || !response.body || !response.headers.get('content-type')?.includes('text/event-stream')) return
         setConnected(true)
         const reader = response.body.pipeThrough(new TextDecoderStream()).getReader()

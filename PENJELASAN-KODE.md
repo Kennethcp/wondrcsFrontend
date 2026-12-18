@@ -124,7 +124,7 @@ Logika tanpa UI.
 | apiFetch | Klien REST ringan untuk halaman login, supaya tidak menarik mediasoup |
 | backend | `VoiceEngine`: koneksi Socket.IO, mediasoup (WebRTC), meter level, dan statistik jaringan |
 | staffApi | Tipe respons backend untuk staf dan fungsi `request`, serta pengubah event dan tiket ke tipe UI |
-| workspaceSession | Menyimpan, memulihkan, dan memvalidasi sesi di `sessionStorage` |
+| workspaceSession | Menyimpan sesi di `localStorage`, memperbaruinya dengan refresh token, dan menyelaraskannya antar tab |
 | workspaceRoutes | Daftar path per peran, `workspacePaths`, dan hook `useWorkspacePage` |
 | labels | Nama tampilan bahasa Indonesia untuk semua kode enum backend |
 | tones | Pemetaan kategori, mode, dan status tiket ke warna Pill |
@@ -209,29 +209,31 @@ Semua perilaku ini diuji di [workspace.test.tsx](src/test/workspace.test.tsx).
 
 ## 8. Penyimpanan sesi
 
-Sesi login disimpan di `sessionStorage` agar bertahan saat halaman di-refresh. Alasan pemilihannya tidak tertulis di kode, jadi bagian ini berdasarkan perilaku `sessionStorage`.
+Sesi login disimpan di `localStorage` dan diperbarui otomatis dengan **refresh token** dari backend. Logikanya ada di [workspaceSession.ts](src/lib/workspaceSession.ts).
 
-| | `sessionStorage` | `localStorage` |
+| Token | Umur | Kegunaan |
 |---|---|---|
-| Hilang saat tab atau browser ditutup | Ya | Tidak |
-| Dibagi antar tab | Tidak | Ya |
-| Risiko di komputer bersama | Lebih kecil | Token tetap tersimpan setelah staf pergi |
+| Access token (`token`) | 15 menit | Dikirim di setiap permintaan, Socket.IO dan SSE |
+| Refresh token (`refreshToken`) | 7 hari, diganti setiap kali dipakai | Ditukar ke `POST /api/auth/staff/refresh` untuk pasangan token baru |
+
+Cara kerjanya:
+- **Diperbarui sebelum habis.** Sekitar satu menit sebelum access token kedaluwarsa, sesi diperbarui di latar belakang.
+- **401 diperbarui lalu diulang.** Kalau permintaan tetap mendapat 401, token diperbarui sekali, lalu permintaan diulang. Logout hanya terjadi kalau refresh token ditolak.
+- **Satu tab memperbarui pada satu waktu.** Backend menganggap refresh token lama yang dipakai ulang sebagai pencurian dan mencabut semua sesi. Karena itu hanya satu tab yang memperbarui sekaligus (Web Locks), dan tab lain mengikuti lewat event `storage`.
+- **Token terbaru dibaca saat dipakai.** Token dibaca lewat `currentAuthToken()`, jadi pembaruan token tidak membuat ulang Agent Console dan panggilan aktif tidak terputus.
+- **Keluar mencabut refresh token.** Tombol keluar memanggil `POST /api/auth/staff/logout`. Tab lain ikut keluar.
+
+| | Dulu (`sessionStorage`) | Sekarang (`localStorage` + refresh token) |
+|---|---|---|
+| Bertahan saat refresh halaman | Ya | Ya |
+| Tab baru otomatis login | Tidak | Ya |
+| Bertahan setelah browser ditutup | Tidak | Ya, sampai 7 hari |
+| Login ulang setiap token habis | Ya | Tidak |
 
 **Batasan:**
-- Rentan terhadap XSS, karena skrip berbahaya bisa membaca token.
-- Tab baru tidak otomatis login.
-- Kalau browser memblokir storage, sesi tetap berjalan di memori dan hanya tidak bertahan saat refresh.
-
-### Alternatif yang lebih aman
-
-| Pendekatan | Bertahan saat refresh | Aman dari XSS | Perlu ubah backend |
-|---|---|---|---|
-| Cookie `HttpOnly` | Ya | Ya | Ya |
-| Token di memori + refresh token cookie | Ya | Cukup baik | Ya |
-| Token hanya di memori | Tidak | Cukup baik | Tidak |
-| `sessionStorage` (sekarang) | Ya | Rentan | Tidak |
-
-**Rekomendasi:** pakai cookie `HttpOnly` (atau token di memori dengan refresh token cookie) kalau backend bisa diubah. Kalau backend sudah tetap, `sessionStorage` adalah kompromi yang wajar, dengan syarat tidak memuat skrip pihak ketiga dan memasang header Content-Security-Policy saat deploy. Perubahan di frontend untuk alternatif ini kecil: `workspaceSession.ts` dan `http.ts`. Pekerjaan utamanya ada di backend.
+- Rentan terhadap XSS: skrip berbahaya bisa membaca refresh token, yang berlaku 7 hari. Hindari skrip pihak ketiga dan pasang header Content-Security-Policy saat deploy.
+- Di komputer bersama, staf harus menekan tombol keluar. Menutup browser saja tidak mengakhiri sesi.
+- Pengaman yang lebih kuat adalah refresh token di cookie `HttpOnly`, tetapi itu perlu perubahan di backend.
 
 ## 9. Catatan kerapian
 

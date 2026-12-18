@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { io } from 'socket.io-client'
-import { apiOrigin, errorMessage, UserFacingError } from '../api/http'
+import { apiOrigin, currentAuthToken, errorMessage, UserFacingError } from '../api/http'
 import { VoiceEngine, type RealtimeSession } from '../lib/backend'
 import { categoryLabel, humanize } from '../lib/labels'
 import { pushAudioLevels, resetAudioLevels } from './useAudioLevels'
@@ -242,7 +242,12 @@ export function useAgentConsole(session: Session) {
 
   useEffect(() => {
     let disposed = false
-    const socket = io(apiOrigin(), { path: '/ws/signaling', auth: { token }, transports: ['websocket'] })
+    // auth as a callback: every reconnect sends the newest access token, not the one from login.
+    const socket = io(apiOrigin(), {
+      path: '/ws/signaling',
+      auth: (send) => send({ token: currentAuthToken() ?? token }),
+      transports: ['websocket'],
+    })
     socket.on('agent_state', (data: { availability: Availability; statusChangedAt: string }) => setAgent(data.availability, data.statusChangedAt))
     socket.on('incoming_call', (incoming: Incoming) => {
       if (!current.current || current.current.phase === 'wrapUp' || current.current.uuid === incoming.call.uuid) {

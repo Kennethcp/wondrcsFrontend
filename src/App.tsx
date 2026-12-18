@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router'
-import { saveWorkspaceSession } from './lib/workspaceSession'
+import { onWorkspaceSessionChange, saveWorkspaceSession, signOutWorkspace } from './lib/workspaceSession'
 import { setUnauthorizedHandler, UserFacingError } from './api/http'
 import { LoginPage } from './pages/LoginPage'
 import { NotFoundPage } from './pages/NotFoundPage'
@@ -29,7 +29,7 @@ function App({ initialSession }: { initialSession: Session | null }) {
   const location = useLocation()
   const from = (location.state as LoginRedirectState | null)?.from
   function signOut() {
-    saveWorkspaceSession(null)
+    signOutWorkspace()
     setSession(null)
   }
 
@@ -38,13 +38,13 @@ function App({ initialSession }: { initialSession: Session | null }) {
     return () => setUnauthorizedHandler(null)
   }, [])
 
-  useEffect(() => {
-    if (!session) return
-    const remaining = Date.parse(session.expiresAt) - Date.now()
-    if (!Number.isFinite(remaining)) return
-    const timeout = window.setTimeout(signOut, Math.max(0, remaining))
-    return () => window.clearTimeout(timeout)
-  }, [session])
+  // The access token is renewed in lib/workspaceSession.ts and read where it is used
+  // (currentAuthToken), so a refresh does not re-render the workspace or drop an active call.
+  // Only a sign-out, an ended session or another staff member signing in (in any tab) changes it.
+  useEffect(
+    () => onWorkspaceSessionChange((next) => setSession((prev) => (!next ? null : prev?.staff.id === next.staff.id ? prev : next))),
+    [],
+  )
 
   const login = async ({ identifier, password }: LoginCredentials) => {
     const result = await request<Session>('/api/auth/staff/login', undefined, 'POST', { email: identifier, password })

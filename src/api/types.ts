@@ -24,7 +24,14 @@ export type ApiStaff = {
   agent: { employeeCode: string; availability: ApiAvailability; statusChangedAt: string } | null
 }
 
-export type ApiStaffSession = { token: string; tokenType: 'Bearer'; expiresAt: string; staff: ApiStaff }
+export type ApiStaffSession = {
+  token: string
+  tokenType: 'Bearer'
+  expiresAt: string
+  refreshToken: string
+  refreshExpiresAt: string
+  staff: ApiStaff
+}
 
 export type ApiStaffCall = {
   uuid: string

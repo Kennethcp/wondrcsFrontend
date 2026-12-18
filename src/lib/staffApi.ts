@@ -9,7 +9,11 @@ export type Staff = {
   role: 'AGENT' | 'ADMIN' | 'SUPERVISOR'
   agent: { employeeCode: string; availability: Availability; statusChangedAt: string } | null
 }
-export type Session = { token: string; expiresAt: string; staff: Staff }
+/**
+ * Login and refresh response. The access token lives 15 minutes, the rotating refresh token 7 days.
+ * The refresh fields are optional so a backend without them still works until the access token expires.
+ */
+export type Session = { token: string; expiresAt: string; refreshToken?: string; refreshExpiresAt?: string; staff: Staff }
 export type StaffCall = {
   uuid: string
   agentId: number | null

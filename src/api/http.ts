@@ -20,14 +20,34 @@ export class ApiError extends Error {
 
 let authToken: string | null = null
 let onUnauthorized: (() => void) | null = null
+let refresher: (() => Promise<string | null>) | null = null
 
 export function setAuthToken(token: string | null) {
   authToken = token
 }
 
-/** Called when a signed-in request gets 401 (token expired or revoked). */
+/** The newest access token. It rotates every few minutes, so read it right before each request. */
+export function currentAuthToken() {
+  return authToken
+}
+
+/** Called when a signed-in request gets 401 and the session cannot be renewed. */
 export function setUnauthorizedHandler(handler: (() => void) | null) {
   onUnauthorized = handler
+}
+
+export function notifyUnauthorized() {
+  onUnauthorized?.()
+}
+
+/** Renews the access token (lib/workspaceSession.ts); resolves null when the session has ended. */
+export function setTokenRefresher(fn: (() => Promise<string | null>) | null) {
+  refresher = fn
+}
+
+/** Gets a new access token after a 401; null when there is no session left to renew. */
+export function refreshAuthToken(): Promise<string | null> {
+  return refresher ? refresher() : Promise.resolve(null)
 }
 
 type Query = Record<string, string | number | boolean | readonly string[] | null | undefined>
@@ -51,28 +71,33 @@ function urlFor(path: string, query?: Query) {
 
 /** Calls the backend and returns `data` from the success envelope; throws ApiError otherwise. */
 export async function api<T>(path: string, { method = 'GET', query, body, signal }: RequestOptions = {}): Promise<T> {
-  const headers: Record<string, string> = { Accept: 'application/json' }
-  if (body !== undefined) headers['Content-Type'] = 'application/json'
-  if (authToken) headers.Authorization = `Bearer ${authToken}`
-
-  let response: Response
-  try {
-    response = await fetch(urlFor(path, query), {
-      method,
-      headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
-      signal,
-    })
-  } catch (error) {
-    if (signal?.aborted) throw error
-    throw new ApiError(0, 'NETWORK_ERROR', 'Server tidak bisa dihubungi')
+  const send = async () => {
+    const headers: Record<string, string> = { Accept: 'application/json' }
+    if (body !== undefined) headers['Content-Type'] = 'application/json'
+    if (authToken) headers.Authorization = `Bearer ${authToken}`
+    try {
+      return await fetch(urlFor(path, query), {
+        method,
+        headers,
+        body: body === undefined ? undefined : JSON.stringify(body),
+        signal,
+      })
+    } catch (error) {
+      if (signal?.aborted) throw error
+      throw new ApiError(0, 'NETWORK_ERROR', 'Server tidak bisa dihubungi')
+    }
   }
+
+  const signedIn = Boolean(authToken)
+  let response = await send()
+  // An expired access token is renewed once with the refresh token, then the request is retried.
+  if (response.status === 401 && signedIn && (await refreshAuthToken())) response = await send()
 
   const json = await response.json().catch(() => null)
   if (response.ok && json?.success) return json.data as T
 
   const error = json?.error
-  if (response.status === 401 && authToken) onUnauthorized?.()
+  if (response.status === 401 && signedIn) onUnauthorized?.()
   throw new ApiError(response.status, error?.code ?? `HTTP_${response.status}`, error?.message ?? response.statusText, error?.details)
 }
 

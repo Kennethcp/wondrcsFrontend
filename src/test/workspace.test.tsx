@@ -4,6 +4,7 @@ import { MemoryRouter, useLocation } from 'react-router'
 import { expect, it, vi } from 'vitest'
 import App from '../App'
 import type { Session } from '../lib/staffApi'
+import { saveWorkspaceSession } from '../lib/workspaceSession'
 
 vi.mock('../pages/AgentConsolePage', () => ({
   AgentConsolePage: () => <h1>Konsol Agent</h1>,
@@ -86,6 +87,7 @@ it('kembali ke halaman yang diminta setelah login', async () => {
     expect(screen.getByLabelText('URL aktif')).toHaveTextContent('/agent/tiket')
   } finally {
     vi.unstubAllGlobals()
-    sessionStorage.clear()
+    saveWorkspaceSession(null)
+    localStorage.clear()
   }
 })

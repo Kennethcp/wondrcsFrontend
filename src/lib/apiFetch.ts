@@ -1,18 +1,30 @@
 // JSON REST client for the backend. Kept apart from lib/backend.ts so the sign-in page
 // does not pull in mediasoup-client and socket.io-client.
 
+import { currentAuthToken, notifyUnauthorized, refreshAuthToken } from "../api/http";
+
 export async function apiFetch<T>(
   url: string,
   opts: { method?: string; token?: string; body?: unknown; headers?: Record<string, string> } = {},
 ): Promise<T> {
-  const headers: Record<string, string> = { ...(opts.headers ?? {}) };
-  if (opts.token) headers.authorization = `Bearer ${opts.token}`;
-  if (opts.body !== undefined) headers["content-type"] = "application/json";
-  const res = await fetch(url, {
-    method: opts.method ?? "GET",
-    headers,
-    body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
-  });
+  const send = (token: string | undefined) => {
+    const headers: Record<string, string> = { ...(opts.headers ?? {}) };
+    if (token) headers.authorization = `Bearer ${token}`;
+    if (opts.body !== undefined) headers["content-type"] = "application/json";
+    return fetch(url, {
+      method: opts.method ?? "GET",
+      headers,
+      body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+    });
+  };
+  // A signed-in call uses the newest access token: the one passed in may already have been rotated.
+  let res = await send(opts.token && (currentAuthToken() ?? opts.token));
+  if (res.status === 401 && opts.token) {
+    // Renew an expired access token once and retry; end the session when it cannot be renewed.
+    const fresh = await refreshAuthToken();
+    if (fresh) res = await send(fresh);
+    if (res.status === 401) notifyUnauthorized();
+  }
   const text = await res.text();
   let parsed: { error?: { code?: string; message?: string; details?: unknown }; message?: string } | null;
   try {
