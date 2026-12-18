@@ -1,0 +1,235 @@
+# Penjelasan Kode Frontend CallCS
+
+Dokumen ini menjelaskan isi folder `src/`, library yang dipakai, dan keputusan teknis penting. Gambaran fitur ada di [RINGKASAN-FRONTEND.md](RINGKASAN-FRONTEND.md), dan cara menjalankan proyek ada di [README.md](README.md).
+
+## Daftar isi
+
+1. [Alur data secara singkat](#1-alur-data-secara-singkat)
+2. [`components/`](#2-components)
+3. [`hooks/`](#3-hooks)
+4. [`lib/`](#4-lib)
+5. [`data/`](#5-data)
+6. [Library yang dipakai](#6-library-yang-dipakai)
+7. [Protected route](#7-protected-route)
+8. [Penyimpanan sesi](#8-penyimpanan-sesi)
+9. [Catatan kerapian](#9-catatan-kerapian)
+
+## 1. Alur data secara singkat
+
+```
+Backend (REST, Socket.IO, SSE)
+        │
+   api/ · lib/staffApi · lib/backend      ← mengambil data, mengubah ke tipe frontend
+        │
+   hooks/                                 ← menyimpan state dan memuat data
+        │
+   pages/                                 ← menggabungkan data dan memilih halaman
+        │
+   components/ (templates → organisms → molecules → atoms)   ← hanya menampilkan UI
+```
+
+Komponen tidak memanggil backend. Mereka menerima data lewat props dari `pages/`, yang mendapatkannya dari `hooks/`.
+
+## 2. `components/`
+
+Memakai pola **atomic design**: dari elemen terkecil ke kerangka halaman.
+
+### Atoms: elemen terkecil, tanpa logika bisnis
+
+| File | Fungsi |
+|---|---|
+| Avatar | Lingkaran inisial dengan warna per orang |
+| Button | Tombol dengan varian (`primary`, `outline`, `danger`, dll.) dan ukuran |
+| Card | Permukaan putih membulat dengan bayangan |
+| CardArt | Gambar mini kartu debit BNI |
+| CheckMark | Ikon centang, silang, atau lingkaran kosong untuk checklist |
+| Divider, Dot | Garis pemisah dan titik status |
+| Heading | Judul bagian |
+| Logo | Logo wondr, berwarna atau putih |
+| Pill | Label kecil berwarna untuk status dan kategori |
+| ProgressBar, SplitBar | Bar progres dan bar dua warna (selesai vs tiket) |
+| Sparkline | Grafik garis mini |
+| Select, TextInput, TextArea, fieldStyles | Kolom isian dan gaya bersamanya |
+| icons | Semua ikon SVG, mengikuti warna teks |
+
+### Molecules: gabungan atom yang dipakai ulang
+
+| File | Fungsi |
+|---|---|
+| Modal, Drawer | Dialog di tengah dan panel samping kanan |
+| Toast | Notifikasi singkat |
+| Field | Label, kontrol, dan pesan error |
+| ChipGroup, SegmentedControl, NavTabs | Pilihan satu dari banyak dan tab navigasi |
+| AgentStatusCard | Kartu satu agent di grid wallboard |
+| AudioLevelMeter, Waveform, RttChart | Meter suara, gelombang rekaman, grafik RTT |
+| CountdownRing | Hitung mundur melingkar |
+| DataItem, StatCard, StatItem, KpiTile, TrendKpiCard | Pasangan label-nilai dan kartu angka KPI |
+| DataNotice, ResourceNotice | Pesan memuat, error, dan tombol coba lagi |
+| ChartCard, LegendItem | Kartu grafik dan legendanya |
+| CallRow, DebitCardRow | Satu baris panggilan dan satu kartu debit dengan tombol blokir |
+| QueueTile, SlaAlertItem | Kartu antrean dan item pelanggaran SLA |
+| EscalationTicketCard, TicketItem, TicketListItem, TicketNoteItem, TicketProgress | Berbagai tampilan tiket, catatan, dan tracker 3 langkah |
+| ChecklistItem, Timeline | Item checklist dan daftar kejadian panggilan |
+| RatingCard, StarRating | Rating bintang dan kartu inbox rating rendah |
+
+### Organisms: bagian halaman per fitur
+
+| Folder | Isi |
+|---|---|
+| `auth/` | LoginBrand (kolom brand dan teks legal), LoginForm (form login dan akun demo) |
+| `call/` | ActiveCallCard (kontrol panggilan), IncomingCallModal (screen-pop), GuestVerificationCard dan GuestScopeCard (verifikasi tamu dan cakupan aksinya), Customer360Card, DebitCardsCard dengan BlockCardModal dan BlockResultModal, ReportFraudModal, ConsentCard, CallTimelineCard, NotesCard, OpenTicketsCard, MiniTicketForm |
+| `console/` | Header, AvailabilityBar (status agent), CallBanner (pengingat panggilan berjalan) |
+| `home/` | Kartu Halaman Utama agent: hero siap terima, ringkasan hari ini, riwayat terbaru, tiket follow-up, kesiapan audio |
+| `wrapup/` | Ringkasan panggilan, checklist penutupan, catatan akhir, panel Mini-Ticket, timer 30 detik |
+| `history/` | Filter, tabel yang dikelompokkan per hari, dan KPI riwayat |
+| `tickets/` | Daftar tiket, detail, form catatan, dan dialog ubah status |
+| `performance/` | KPI, volume per hari, hasil panggilan, tren FCR, kategori, dan peringkat agent |
+| `wallboard/` | Grid status agent, KPI lantai, dialog paksa offline, ringkasan antrean, kartu pelanggaran SLA |
+| `fraud/`, `recovery/`, `escalation/`, `qa/` | Halaman supervisor: alert fraud, antrean telepon balik, papan tiket SLA dengan dialog penugasan, daftar rekaman, pemutar, diagnostik VoIP, dan inbox rating rendah |
+| `shell/`, `supervisor/` | WorkspaceHeader (header bersama semua workspace), SupervisorHeader, LivePill |
+
+### Templates: kerangka tata letak, tanpa isi
+
+| File | Fungsi |
+|---|---|
+| AuthTemplate | Layout login dua kolom |
+| ConsoleTemplate | Header, status bar, konten, dan overlay |
+| PageTemplate | Judul, deskripsi, aksi, dan konten halaman sekunder |
+| HomeTemplate, CallTemplate, WrapUpTemplate | Grid Beranda, tiga kolom panggilan aktif, dan layout wrap-up |
+| WallboardTemplate, SplitTemplate, ListDetailTemplate | Layout wallboard, utama-samping, dan daftar-detail |
+
+## 3. `hooks/`
+
+State dan pemuatan data.
+
+| File | Fungsi |
+|---|---|
+| useAgentConsole | Pusat state Agent Console: socket, status, panggilan masuk dan aktif, audio, verifikasi, blokir, fraud, catatan, dan tiket |
+| useResource | Memuat data per key, membatalkan request lama, mendukung polling. Berisi juga `usePrefetchedResource` untuk memuat di latar belakang |
+| useSupervisorLive | Snapshot wallboard (polling 5 detik), tiket terbuka, dan callback |
+| useDashboardAlerts | Menerima alert fraud real-time lewat SSE dan menyambung ulang otomatis |
+| useTeamCallHistory | Menghitung riwayat panggilan tim per hari atau minggu |
+| useAudioDevices | Membaca mic dan speaker, izin mikrofon, jaringan, tes mic, dan tes speaker |
+| useAudioLevels | Level suara panggilan (0–100) di luar state React agar hanya meter yang ter-render ulang |
+| useNow | Waktu sekarang yang diperbarui tiap detik |
+| usePlayback | Jam pemutaran rekaman tiruan. **Tidak dipakai saat ini** |
+| useSupervisorDashboard | Reducer lama untuk supervisor dari data contoh. **Tidak dipakai saat ini** |
+
+## 4. `lib/`
+
+Logika tanpa UI.
+
+| File | Fungsi |
+|---|---|
+| apiFetch | Klien REST ringan untuk halaman login, supaya tidak menarik mediasoup |
+| backend | `VoiceEngine`: koneksi Socket.IO, mediasoup (WebRTC), meter level, dan statistik jaringan |
+| staffApi | Tipe respons backend untuk staf dan fungsi `request`, serta pengubah event dan tiket ke tipe UI |
+| workspaceSession | Menyimpan, memulihkan, dan memvalidasi sesi di `sessionStorage` |
+| workspaceRoutes | Daftar path per peran, `workspacePaths`, dan hook `useWorkspacePage` |
+| labels | Nama tampilan bahasa Indonesia untuk semua kode enum backend |
+| tones | Pemetaan kategori, mode, dan status tiket ke warna Pill |
+| tickets | Kategori tiket default untuk tiap alasan telepon |
+| supervisor | Aturan wallboard: SLA antrean (60 detik darurat, 5 menit standar), status lantai, dan deteksi pelanggaran |
+| agentPerformance | Laporan performa dihitung di browser dari panggilan agent atau tim, plus ekspor CSV |
+| myPerformance, performance | Tipe dan helper laporan performa (delta, kategori, peringkat) dan ringkasan periode |
+| format, time | Format angka dan persen, serta format jam, tanggal, dan rentang waktu |
+| people | Inisial, warna avatar, dan penyamaran nomor HP dan CIF |
+| birthDate | Masker dan validasi tanggal lahir DD/MM/YYYY |
+| holdMusic | Melodi musik tunggu, dipakai saat tahan dan tes speaker |
+| waveform | Profil kerasnya rekaman untuk pemutar QA |
+| download | Menyimpan CSV dengan BOM agar terbaca di Excel |
+
+## 5. `data/`
+
+Data contoh.
+
+| File | Isi | Status |
+|---|---|---|
+| `sample.ts` | Agent, antrean, pengumuman, panggilan, dan tiket contoh dari desain awal | Tidak dipakai lagi |
+| `supervisorSample.ts` | Tim, lantai, alert, recovery, tiket SLA, dan rekaman contoh | Masih dipakai untuk konstanta (nama tim, SLA tiket, batas telepon balik). Datanya sudah diganti API |
+| `agentPerformanceSample.ts` | Definisi periode untuk halaman Performa | Dipakai untuk label dan pengaturan periode |
+
+## 6. Library yang dipakai
+
+### Masuk ke aplikasi
+
+| Library | Fungsi |
+|---|---|
+| react | Inti UI. Hook yang paling sering dipakai: `useState` (35×), `useId` (20×), `useEffect` (12×), `useRef` (7×). Juga `lazy` dan `Suspense` untuk memuat workspace per peran |
+| react-dom | `createRoot` di [main.tsx](src/main.tsx) memasang aplikasi ke elemen `#root`. Dipakai satu kali, tetapi wajib ada |
+| react-router | Navigasi tanpa reload: `BrowserRouter`, `Routes`, `Route`, `Navigate`, `useLocation`, `useNavigate` |
+| socket.io-client | WebSocket dua arah untuk panggilan masuk, perubahan status, persetujuan rekaman, dan signaling WebRTC |
+| mediasoup-client | Sisi klien WebRTC ke SFU untuk audio dua arah. Dimuat dengan `import()` dinamis, baru diunduh saat panggilan pertama |
+| @fontsource-variable/inter | Font Inter disertakan sendiri, tanpa Google Fonts |
+| tailwindcss | Gaya lewat kelas utilitas, dengan token desain di blok `@theme` |
+
+### Build dan pengembangan
+
+| Library | Fungsi |
+|---|---|
+| vite, @vitejs/plugin-react, @tailwindcss/vite | Dev server, proxy ke backend, build produksi, JSX, dan Tailwind |
+| @rolldown/plugin-babel, babel-plugin-react-compiler | Menjalankan React Compiler yang memoize komponen otomatis |
+| typescript | Pengecekan tipe lewat `tsc -b` |
+
+### Pengujian dan kualitas kode
+
+| Library | Fungsi |
+|---|---|
+| vitest, jsdom | Test runner dan browser tiruan |
+| @testing-library/react, user-event, jest-dom | Merender komponen, mensimulasikan ketikan dan klik, serta matcher tambahan |
+| eslint, typescript-eslint, eslint-plugin-react-hooks, eslint-plugin-react-refresh | Memeriksa kode, aturan hooks, dan kompatibilitas hot reload |
+
+### Yang sengaja tidak dipakai
+
+- **Tidak ada library UI atau grafik.** Grafik, modal, dan ikon ditulis sendiri dengan SVG dan Tailwind. Ini menjaga bundle kecil (login sekitar 297 kB).
+- **Tidak ada axios, Redux, atau React Query.** API dipanggil dengan `fetch` bawaan, dan state ditangani hook buatan sendiri.
+- `mediasoup-client` (±228 kB) dan `socket.io-client` hanya dimuat setelah login sebagai agent.
+
+## 7. Protected route
+
+Perlindungan rute ada di [App.tsx](src/App.tsx) dan [workspaceRoutes.ts](src/lib/workspaceRoutes.ts), tidak dalam komponen `<ProtectedRoute>` terpisah.
+
+1. **Wajib login.** Tanpa sesi, `App` menampilkan `LoginPage` untuk URL apa pun. Tujuan awal dipertahankan, jadi setelah login pengguna sampai di halaman yang dibuka.
+2. **Pembatasan per peran.** `workspacePaths(role)` memberi daftar path yang boleh dibuka. Path di luar daftar dialihkan ke halaman pertama peran tersebut. Misalnya supervisor yang membuka `/agent/tiket` dialihkan ke `/supervisor`.
+3. **Sesi berakhir otomatis.** Ada timer berdasarkan `expiresAt`, dan respons 401 dari backend juga memicu logout.
+
+Keduanya sudah diuji di [workspace.test.tsx](src/test/workspace.test.tsx).
+
+**Batasan:**
+- Ini pengaman tampilan. Keamanan sesungguhnya ada di backend, yang menolak token dengan peran yang salah.
+- Tidak ada halaman 404 dan tidak ada pesan "akses ditolak"; pengalihannya diam-diam.
+
+## 8. Penyimpanan sesi
+
+Sesi login disimpan di `sessionStorage` agar bertahan saat halaman di-refresh. Alasan pemilihannya tidak tertulis di kode, jadi bagian ini berdasarkan perilaku `sessionStorage`.
+
+| | `sessionStorage` | `localStorage` |
+|---|---|---|
+| Hilang saat tab atau browser ditutup | Ya | Tidak |
+| Dibagi antar tab | Tidak | Ya |
+| Risiko di komputer bersama | Lebih kecil | Token tetap tersimpan setelah staf pergi |
+
+**Batasan:**
+- Rentan terhadap XSS, karena skrip berbahaya bisa membaca token.
+- Tab baru tidak otomatis login.
+- Kalau browser memblokir storage, sesi tetap berjalan di memori dan hanya tidak bertahan saat refresh.
+
+### Alternatif yang lebih aman
+
+| Pendekatan | Bertahan saat refresh | Aman dari XSS | Perlu ubah backend |
+|---|---|---|---|
+| Cookie `HttpOnly` | Ya | Ya | Ya |
+| Token di memori + refresh token cookie | Ya | Cukup baik | Ya |
+| Token hanya di memori | Tidak | Cukup baik | Tidak |
+| `sessionStorage` (sekarang) | Ya | Rentan | Tidak |
+
+**Rekomendasi:** pakai cookie `HttpOnly` (atau token di memori dengan refresh token cookie) kalau backend bisa diubah. Kalau backend sudah tetap, `sessionStorage` adalah kompromi yang wajar, dengan syarat tidak memuat skrip pihak ketiga dan memasang header Content-Security-Policy saat deploy. Perubahan di frontend untuk alternatif ini kecil: `workspaceSession.ts` dan `http.ts`. Pekerjaan utamanya ada di backend.
+
+## 9. Catatan kerapian
+
+File yang sepertinya tidak terpakai lagi, berdasarkan pencarian impor (belum dikonfirmasi lewat build):
+
+- `data/sample.ts`
+- `hooks/usePlayback.ts`
+- `hooks/useSupervisorDashboard.ts`
+- sebagian `lib/myPerformance.ts`, yang tumpang tindih dengan `lib/agentPerformance.ts`

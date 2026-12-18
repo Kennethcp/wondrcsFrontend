@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router'
 import { saveWorkspaceSession } from './lib/workspaceSession'
 import { workspacePaths } from './lib/workspaceRoutes'
-import { setUnauthorizedHandler } from './api/http'
+import { setUnauthorizedHandler, UserFacingError } from './api/http'
 import { LoginPage } from './pages/LoginPage'
 import { request, type Session } from './lib/staffApi'
 
@@ -46,7 +46,7 @@ function App({ initialSession }: { initialSession: Session | null }) {
     // Keep direct URLs intact through sign-in, then check the destination against the role.
     return <LoginPage onLogin={async ({ identifier, password }) => {
       const result = await request<Session>('/api/auth/staff/login', undefined, 'POST', { email: identifier, password })
-      if (result.staff.role === 'AGENT' && !result.staff.agent) throw new Error('Profil agen belum tersedia.')
+      if (result.staff.role === 'AGENT' && !result.staff.agent) throw new UserFacingError('Akun ini belum punya profil agent. Hubungi Admin untuk melengkapinya.')
       saveWorkspaceSession(result)
       setSession(result)
     }} />

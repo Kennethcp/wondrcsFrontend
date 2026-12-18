@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { io } from 'socket.io-client'
-import { apiOrigin } from '../api/http'
+import { apiOrigin, errorMessage, UserFacingError } from '../api/http'
 import { VoiceEngine, type RealtimeSession } from '../lib/backend'
 import { categoryLabel, humanize } from '../lib/labels'
 import { pushAudioLevels, resetAudioLevels } from './useAudioLevels'
@@ -211,7 +211,7 @@ export function useAgentConsole(session: Session) {
       await task()
       return true
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Permintaan gagal.')
+      setError(errorMessage(cause))
       return false
     } finally {
       pending.current.delete(key)
@@ -250,7 +250,7 @@ export function useAgentConsole(session: Session) {
       }
     })
     socket.on('call_state', onCallState)
-    socket.on('connect_error', () => setError('Koneksi panggilan gagal. Socket.IO sedang mencoba menyambung kembali.'))
+    socket.on('connect_error', () => setError('Koneksi ke server panggilan terputus. Sistem sedang mencoba menyambung kembali, tunggu sebentar.'))
     socket.on('connect', () => {
       void run('recover', async () => {
         const page = await request<Page<StaffCall>>('/api/calls?status=ONGOING&pageSize=100', token)
@@ -336,7 +336,7 @@ export function useAgentConsole(session: Session) {
     }),
     block: (cardId: string, reason: BlockReason) => callAction(async (active, route) => {
       const card = active.cards.find((item) => item.id === cardId)
-      if (!card) throw new Error('Kartu tidak ditemukan.')
+      if (!card) throw new UserFacingError('Kartu tidak ditemukan di data nasabah ini. Muat ulang daftar kartu, lalu coba lagi.')
       const result = await request<Blocked>(`${route}/cards/${encodeURIComponent(cardId)}/block`, token, 'POST', { reason })
       patchCall(active.uuid, {
         lastBlock: { cardId, cardName: card.name, maskedNumber: card.maskedNumber, reason, ref: result.blockRef, at: Date.parse(result.blockedAt) },

@@ -1,4 +1,5 @@
 import { useId, useState, type FormEvent } from 'react'
+import { errorMessage } from '../../../api/http'
 import { Button } from '../../atoms'
 
 // Login card of "Login Page - Final".
@@ -44,7 +45,14 @@ export function LoginForm({ onLogin }: { onLogin: (credentials: LoginCredentials
       try {
         await onLogin({ identifier: identifier.trim(), password })
       } catch (error) {
-        setLoginError(error instanceof Error ? error.message : 'Login gagal.')
+        // On the login form a 401/403 means the credentials or the account, not an expired session.
+        setLoginError(
+          errorMessage(error, {
+            UNAUTHORIZED: 'Email atau password salah. Periksa kembali, lalu coba lagi.',
+            FORBIDDEN: 'Akun ini tidak aktif atau tidak punya akses. Hubungi Admin.',
+            TOO_MANY_REQUESTS: 'Terlalu banyak percobaan masuk. Tunggu sebentar, lalu coba lagi.',
+          }),
+        )
       } finally {
         setBusy(false)
       }

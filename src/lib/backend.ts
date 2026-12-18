@@ -4,6 +4,7 @@ import type { Device } from "mediasoup-client";
 import type { Consumer, Producer, RtpCapabilities, Transport, TransportOptions, RtpParameters, IceParameters } from "mediasoup-client/types";
 import { io, type Socket } from "socket.io-client";
 import { createHoldMusicBuffer } from "./holdMusic";
+import { UserFacingError } from "../api/http";
 
 export type SignalingAck<T = unknown> = { ok: true; data: T } | { ok: false; error: { code: string; message: string } };
 
@@ -100,7 +101,8 @@ export class VoiceEngine {
 
     await new Promise<void>((resolve, reject) => {
       s.once("connect", () => resolve());
-      s.once("connect_error", (err) => reject(err));
+      // Keep the technical cause for the log; staff see the NETWORK_ERROR text via errorMessage().
+      s.once("connect_error", (err) => reject(Object.assign(err, { code: "NETWORK_ERROR" })));
     });
     return s;
   }
@@ -224,7 +226,7 @@ export class VoiceEngine {
   async toggleHold(): Promise<boolean> {
     const producer = this.producer;
     const microphone = this.localStream?.getAudioTracks()[0];
-    if (!producer || !microphone || producer.closed) throw new Error("Audio belum tersambung.");
+    if (!producer || !microphone || producer.closed) throw new UserFacingError("Audio panggilan belum tersambung. Tunggu sebentar atau tekan Sambung ulang.");
     if (this.changingHold) return Boolean(this.holdAudio);
 
     this.changingHold = true;
@@ -253,7 +255,7 @@ export class VoiceEngine {
         source.start();
         await context.resume();
         await producer.replaceTrack({ track });
-        if (producer.closed) throw new Error("Panggilan sudah berakhir.");
+        if (producer.closed) throw new UserFacingError("Panggilan ini sudah berakhir.");
         this.holdAudio = { context, track };
         producer.resume();
         if (this.audioEl) this.audioEl.muted = true;

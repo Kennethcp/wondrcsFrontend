@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
+import { errorMessage, UserFacingError } from '../../../api/http'
 import { categoryLabel } from '../../../lib/labels'
 import { dayMonth, formatClock, hourMinute, timeOfDay } from '../../../lib/time'
 import { decodeLoudness } from '../../../lib/waveform'
@@ -76,7 +77,9 @@ export function RecordingPlayerCard({
       if (!fresh) return false
       setLink(fresh)
       const res = await fetch(fresh.src)
-      if (!res.ok) throw new Error(res.status === 410 ? 'masa simpan rekaman sudah habis' : `HTTP ${res.status}`)
+      if (res.status === 410) throw new UserFacingError('Masa simpan rekaman ini sudah habis, jadi audionya tidak bisa diputar lagi.')
+      if (res.status === 403) throw new UserFacingError('Tautan rekaman sudah kedaluwarsa. Tekan putar sekali lagi.')
+      if (!res.ok) throw Object.assign(new Error(`HTTP ${res.status}`), { status: res.status })
       const data = await res.arrayBuffer()
       if (!mounted.current) return false
       audioUrl.current = URL.createObjectURL(new Blob([data], { type: res.headers.get('content-type') ?? 'audio/ogg' }))
@@ -87,7 +90,7 @@ export function RecordingPlayerCard({
       )
       return true
     } catch (e) {
-      onError(`Audio rekaman gagal dimuat: ${e instanceof Error ? e.message : String(e)}`)
+      onError(`Audio rekaman gagal dimuat. ${errorMessage(e)}`)
       return false
     } finally {
       if (mounted.current) setLoading(false)
@@ -106,7 +109,7 @@ export function RecordingPlayerCard({
     try {
       await el.play()
     } catch {
-      onError('Audio rekaman tidak bisa diputar')
+      onError('Audio rekaman tidak bisa diputar. Coba tekan putar sekali lagi.')
     }
   }
 
@@ -146,7 +149,7 @@ export function RecordingPlayerCard({
         onEnded={() => setPlaying(false)}
         onError={() => {
           setPlaying(false)
-          if (audioUrl.current) onError('Audio rekaman tidak bisa diputar di browser ini')
+          if (audioUrl.current) onError('Audio rekaman tidak bisa diputar di browser ini. Coba buka dengan Chrome atau Edge versi terbaru.')
         }}
         className="hidden"
       />
