@@ -1,5 +1,5 @@
-import { formatNumber, formatPercent } from '../../../lib/format'
-import { categoryLabel } from '../../../lib/labels'
+import { formatNumber, formatPercent } from '../../../utilities/format'
+import { categoryLabel } from '../../../utilities/labels'
 import type { CategoryStats, PerformanceSummary } from '../../../lib/performance'
 import { SplitBar } from '../../atoms'
 import { ChartCard, LegendItem } from '../../molecules'

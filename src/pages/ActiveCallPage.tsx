@@ -17,7 +17,7 @@ import {
 } from '../components/organisms/call'
 import { CallTemplate } from '../components/templates'
 import type { ConsoleActions } from '../hooks/useAgentConsole'
-import { TICKET_CATEGORY_FOR } from '../lib/tickets'
+import { TICKET_CATEGORY_FOR } from '../utilities/tickets'
 import type { CallSession, DebitCard, Ticket } from '../types'
 
 // Designs: "Agent – Panggilan Aktif (Nasabah Login)", "Agent – Verifikasi Tamu (GUEST)",
@@ -28,17 +28,20 @@ type ActiveCallPageProps = {
   call: CallSession
   durationSeconds: number
   tickets: Ticket[]
+  pendingActions?: ReadonlyMap<string, string>
   actions: ConsoleActions
   notify: (message: string) => void
 }
 
-export function ActiveCallPage({ audioReady, call, durationSeconds, tickets, actions, notify }: ActiveCallPageProps) {
+export function ActiveCallPage({ audioReady, call, durationSeconds, tickets, pendingActions = new Map(), actions, notify }: ActiveCallPageProps) {
   const [blockTarget, setBlockTarget] = useState<DebitCard | null>(null)
   const [showBlockResult, setShowBlockResult] = useState(false)
   const [reportingFraud, setReportingFraud] = useState(false)
   const [ticketDefaults, setTicketDefaults] = useState<MiniTicketDefaults | null>(null)
 
   const guest = call.caller.mode === 'GUEST'
+  const pendingCallAction = pendingActions.get('call-action')
+  const detailsLoading = pendingActions.has('details') || pendingActions.has('recover') || pendingCallAction === 'answer' || pendingCallAction === 'verify'
   const openTickets = tickets.filter(
     (t) =>
       (call.caller.openTicketIds.includes(t.id) || call.ticketIds.includes(t.id)) &&
@@ -61,29 +64,32 @@ export function ActiveCallPage({ audioReady, call, durationSeconds, tickets, act
               onToggleHold={actions.toggleHold}
               onReconnectAudio={actions.reconnectAudio}
               audioReady={audioReady}
+              pendingAction={pendingCallAction}
+              holding={pendingActions.has('hold')}
               onEnd={actions.end}
             />
             <ConsentCard call={call} />
-            <CallTimelineCard call={call} />
+            <CallTimelineCard call={call} loading={detailsLoading} />
           </>
         }
         middle={
           guest && !call.verified ? (
-            <GuestVerificationCard call={call} onVerify={actions.verify} />
+            <GuestVerificationCard call={call} onVerify={actions.verify} pending={pendingCallAction === 'verify'} disabled={Boolean(pendingCallAction)} />
           ) : (
             <>
-              <Customer360Card call={call} />
+              <Customer360Card call={call} loading={detailsLoading} />
               <DebitCardsCard
                 call={call}
                 onBlock={setBlockTarget}
                 onReportFraud={() => setReportingFraud(true)}
+                disabled={Boolean(pendingCallAction)}
               />
             </>
           )
         }
         right={
           <>
-            {guest ? <GuestScopeCard call={call} /> : <OpenTicketsCard tickets={openTickets} />}
+            {guest ? <GuestScopeCard call={call} /> : <OpenTicketsCard tickets={openTickets} loading={detailsLoading} />}
             <NotesCard
               call={call}
               onChange={actions.setNotes}
@@ -92,6 +98,8 @@ export function ActiveCallPage({ audioReady, call, durationSeconds, tickets, act
               }}
               onCreateTicket={() => openTicketDrawer()}
               canCreateTicket={call.verified}
+              saving={pendingCallAction === 'saveNotes'}
+              disabled={Boolean(pendingCallAction)}
               className="flex-1"
             />
           </>
@@ -101,6 +109,7 @@ export function ActiveCallPage({ audioReady, call, durationSeconds, tickets, act
       <BlockCardModal
         card={blockTarget}
         ownerName={call.caller.name}
+        pending={pendingCallAction === 'block'}
         onCancel={() => setBlockTarget(null)}
         onConfirm={async (reason) => {
           if (!blockTarget || !await actions.block(blockTarget.id, reason)) return
@@ -112,6 +121,7 @@ export function ActiveCallPage({ audioReady, call, durationSeconds, tickets, act
       <ReportFraudModal
         open={reportingFraud}
         caller={call.caller}
+        pending={pendingCallAction === 'reportFraud'}
         onCancel={() => setReportingFraud(false)}
         onSubmit={async (summary) => {
           const saved = await actions.reportFraud(summary)
@@ -140,6 +150,8 @@ export function ActiveCallPage({ audioReady, call, durationSeconds, tickets, act
         open={ticketDefaults !== null}
         callUuid={call.uuid}
         defaults={ticketDefaults ?? { category: 'GENERAL', subject: '' }}
+        pending={pendingCallAction === 'createTicket'}
+        disabled={Boolean(pendingCallAction) && pendingCallAction !== 'createTicket'}
         onCancel={() => setTicketDefaults(null)}
         onSubmit={async (ticket) => {
           if (!await actions.createTicket(ticket)) return

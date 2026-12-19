@@ -1,5 +1,5 @@
 import { BLOCK_REASON_LABEL } from '../../../hooks/useAgentConsole'
-import { timeOfDay } from '../../../lib/time'
+import { timeOfDay } from '../../../utilities/time'
 import type { BlockResult } from '../../../types'
 import { Button, CheckIcon } from '../../atoms'
 import { Modal } from '../../molecules'

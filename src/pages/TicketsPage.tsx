@@ -1,14 +1,15 @@
-import { useState } from 'react'
-import { Card } from '../components/atoms'
+import { useEffect, useEffectEvent, useState } from 'react'
+import { Button, Card } from '../components/atoms'
 import { ChipGroup } from '../components/molecules'
 import { TicketDetail, TicketList } from '../components/organisms/tickets'
 import { ListDetailTemplate, PageTemplate } from '../components/templates'
 import type { ConsoleActions } from '../hooks/useAgentConsole'
 import type { Ticket, TicketStatus } from '../types'
+import { isOpenTicket, type TicketFilter } from '../utilities/tickets'
 
 // "Ticket" page: the agent's Mini-Tickets (Features.md › Mini-Ticket System).
 
-type Filter = 'open' | TicketStatus | 'all'
+type Filter = TicketFilter
 
 const FILTERS: { value: Filter; label: string }[] = [
   { value: 'open', label: 'Terbuka' },
@@ -29,25 +30,42 @@ const STATUS_NOTICE: Record<TicketStatus, string> = {
 
 const statusNotice = (id: string, status: TicketStatus) => `Tiket ${id} ${STATUS_NOTICE[status]}.`
 
-const isOpen = (t: Ticket) => t.status !== 'COMPLETED' && t.status !== 'CANCELLED'
-const matches = (filter: Filter) => (t: Ticket) => (filter === 'all' ? true : filter === 'open' ? isOpen(t) : t.status === filter)
+const matches = (filter: Filter) => (t: Ticket) => (filter === 'all' ? true : filter === 'open' ? isOpenTicket(t) : t.status === filter)
 
 export function TicketsPage({
   staffId,
   tickets,
   actions,
   notify,
+  loading = false,
+  pendingActions = new Map(),
+  filter: activeFilter,
+  onFilterChange,
+  pageInfo,
+  onPageChange,
 }: {
   staffId: number
   tickets: Ticket[]
   actions: ConsoleActions
   notify: (message: string) => void
+  loading?: boolean
+  pendingActions?: ReadonlyMap<string, string>
+  filter?: TicketFilter
+  onFilterChange?: (filter: TicketFilter) => void
+  pageInfo?: { total: number; page: number; pageSize: number }
+  onPageChange?: (page: number) => void
 }) {
-  const [filter, setFilter] = useState<Filter>('open')
+  const [localFilter, setLocalFilter] = useState<Filter>('open')
+  const filter = activeFilter ?? localFilter
   const [selectedId, setSelectedId] = useState<string | null>(null)
 
   const visible = tickets.filter(matches(filter))
-  const selected = tickets.find((t) => t.id === selectedId) ?? visible[0] ?? null
+  const selected = visible.find((t) => t.id === selectedId) ?? visible[0] ?? null
+  const currentId = selected?.id
+  const openTicket = useEffectEvent((id: string) => { void actions.openTicket(id) })
+  useEffect(() => {
+    if (currentId) openTicket(currentId)
+  }, [currentId])
 
   return (
     <PageTemplate
@@ -55,18 +73,28 @@ export function TicketsPage({
       description="Mini-Ticket yang Anda buat. Nasabah dapat melihat status dan catatan publik di detail tiket."
     >
       <ChipGroup
-        options={FILTERS.map((f) => ({ ...f, count: tickets.filter(matches(f.value)).length }))}
+        options={FILTERS.map((f) => ({ ...f, count: activeFilter === undefined ? tickets.filter(matches(f.value)).length : f.value === filter ? pageInfo?.total : undefined }))}
         value={filter}
-        onChange={setFilter}
+        onChange={(value) => { setSelectedId(null); setLocalFilter(value); onFilterChange?.(value) }}
         label="Filter status tiket"
       />
+      {pageInfo && onPageChange && (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-sm text-ink-soft">Menampilkan {visible.length} dari {pageInfo.total} tiket · Halaman {pageInfo.page}</p>
+          <div className="flex gap-2">
+            <Button size="sm" disabled={loading || pageInfo.page <= 1} onClick={() => { setSelectedId(null); onPageChange(pageInfo.page - 1) }}>Sebelumnya</Button>
+            <Button size="sm" disabled={loading || pageInfo.page * pageInfo.pageSize >= pageInfo.total} onClick={() => { setSelectedId(null); onPageChange(pageInfo.page + 1) }}>Berikutnya</Button>
+          </div>
+        </div>
+      )}
       <ListDetailTemplate
-        list={<TicketList tickets={visible} selectedId={selected?.id ?? null} onSelect={(id) => { setSelectedId(id); void actions.openTicket(id) }} />}
+        list={loading ? <Card><p role="status" className="text-sm text-ink-soft">Memuat daftar tiket…</p></Card> : <TicketList tickets={visible} selectedId={selected?.id ?? null} onSelect={(id) => { if (id === currentId) void actions.openTicket(id); setSelectedId(id) }} />}
         detail={
           selected ? (
             <TicketDetail
               key={`${selected.id}:${selected.status}:${selected.assignedTo?.id ?? ''}`}
               statusLocked={Boolean(selected.assignedTo && selected.assignedTo.id !== staffId)}
+              pendingAction={pendingActions.get(`ticket:${selected.id}`)}
               ticket={selected}
               onChangeStatus={async (status, details) => {
                 if (!await actions.updateTicket(selected.id, selected.status, status, details)) return false
@@ -74,12 +102,13 @@ export function TicketsPage({
                 return true
               }}
               onAddNote={async (text, visibility) => {
-                if (!await actions.addTicketNote(selected.id, text, visibility)) return
+                if (!await actions.addTicketNote(selected.id, text, visibility)) return false
                 notify(visibility === 'public' ? 'Catatan publik terkirim ke nasabah' : 'Catatan internal disimpan')
+                return true
               }}
             />
           ) : (
-            <Card className="items-center justify-center py-20 text-sm text-ink-soft">Pilih tiket untuk melihat detail.</Card>
+            <Card className="items-center justify-center py-20 text-sm text-ink-soft">{loading ? <p role="status">Memuat tiket…</p> : 'Pilih tiket untuk melihat detail.'}</Card>
           )
         }
       />

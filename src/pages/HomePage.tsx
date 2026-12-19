@@ -19,6 +19,9 @@ type HomePageProps = {
   summary: TodaySummary
   recentCalls: CallRecord[]
   tickets: Ticket[]
+  ticketsLoading?: boolean
+  statusPending?: boolean
+  testingAudio?: boolean
   onTestAudio: () => void
   onToggleBreak: () => void
   onOpenHistory: () => void
@@ -33,6 +36,9 @@ export function HomePage({
   summary,
   recentCalls,
   tickets,
+  ticketsLoading = false,
+  statusPending = false,
+  testingAudio = false,
   onTestAudio,
   onToggleBreak,
   onOpenHistory,
@@ -46,6 +52,8 @@ export function HomePage({
           status={status}
           statusSeconds={statusSeconds}
           statusSince={statusSince}
+          statusPending={statusPending}
+          testingAudio={testingAudio}
           onTestAudio={onTestAudio}
           onToggleBreak={onToggleBreak}
         />
@@ -53,7 +61,7 @@ export function HomePage({
       queues={null}
       today={<TodaySummaryCard summary={summary} shift="—" />}
       history={<RecentCallsCard calls={recentCalls} onOpenHistory={onOpenHistory} />}
-      tickets={<FollowUpTicketsCard tickets={tickets} onOpenTickets={onOpenTickets} />}
+      tickets={<FollowUpTicketsCard tickets={tickets} loading={ticketsLoading} onOpenTickets={onOpenTickets} />}
       readiness={<AudioReadinessCard />}
     />
   )

@@ -1,4 +1,4 @@
-import { formatClock } from '../../../lib/time'
+import { formatClock } from '../../../utilities/time'
 import type { AgentStatus, CallPhase } from '../../../types'
 import { Dot } from '../../atoms'
 import { SegmentedControl, StatItem, type SegmentOption } from '../../molecules'
@@ -31,6 +31,7 @@ export function AvailabilityBar({
   phase,
   wrapUpSecondsLeft,
   stats,
+  pending = false,
 }: {
   status: AgentStatus
   onChange: (status: AgentStatus) => void
@@ -38,6 +39,7 @@ export function AvailabilityBar({
   phase?: CallPhase
   wrapUpSecondsLeft: number
   stats: AvailabilityStat[]
+  pending?: boolean
 }) {
   const busy = phase === 'active'
   const wrapUp = phase === 'wrapUp'
@@ -53,9 +55,11 @@ export function AvailabilityBar({
           options={STATUS_OPTIONS}
           value={status}
           onChange={onChange}
+          disabled={pending}
           labelledBy="availability-title"
           tone={busy || wrapUp ? 'white' : 'lime'}
         />
+        {pending && <span role="status" className="text-xs text-ink-soft">Mengubah status…</span>}
 
         <span aria-hidden="true" className="mx-1 h-7 w-px bg-hairline" />
         <span className="text-[13px] leading-5 font-medium text-ink-soft">Sistem</span>

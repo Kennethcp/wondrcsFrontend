@@ -1,19 +1,20 @@
 import { useId, useState, type ChangeEvent, type FormEvent } from 'react'
 import { MAX_VERIFY_ATTEMPTS } from '../../../hooks/useAgentConsole'
-import { checkBirthDate, formatBirthDateInput } from '../../../lib/birthDate'
+import { checkBirthDate, formatBirthDateInput } from '../../../utilities/validation'
 import type { CallSession, GuestAnswers } from '../../../types'
 import { Button, Card, Divider, TextInput } from '../../atoms'
 import { Field } from '../../molecules'
 
 const EMPTY_ANSWERS: GuestAnswers = { phone: '', birthDate: '', motherName: '' }
 
-export function GuestVerificationCard({ call, onVerify }: { call: CallSession; onVerify: (answers: GuestAnswers) => void }) {
+export function GuestVerificationCard({ call, onVerify, pending = false, disabled = false }: { call: CallSession; onVerify: (answers: GuestAnswers) => void; pending?: boolean; disabled?: boolean }) {
   const id = useId()
   const [answers, setAnswers] = useState<GuestAnswers>(EMPTY_ANSWERS)
   const [error, setError] = useState<string | null>(null)
 
   const used = call.attempts.length
   const locked = !call.verified && used >= MAX_VERIFY_ATTEMPTS
+  const inputDisabled = locked || pending || disabled
   const current = Math.min(used + 1, MAX_VERIFY_ATTEMPTS)
   const left = MAX_VERIFY_ATTEMPTS - used
   const lastFailedIndex = call.attempts.findLastIndex((a) => !a.ok)
@@ -22,6 +23,7 @@ export function GuestVerificationCard({ call, onVerify }: { call: CallSession; o
 
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
+    if (inputDisabled) return
     if (!answers.phone.trim() || !answers.birthDate.trim() || !answers.motherName.trim()) {
       setError('Isi ketiga jawaban sebelum dicocokkan.')
       return
@@ -92,7 +94,7 @@ export function GuestVerificationCard({ call, onVerify }: { call: CallSession; o
             placeholder="08xx xxxx xxxx"
             value={answers.phone}
             onChange={set('phone')}
-            disabled={locked}
+            disabled={inputDisabled}
           />
         </Field>
         <Field
@@ -109,7 +111,7 @@ export function GuestVerificationCard({ call, onVerify }: { call: CallSession; o
               maxLength={10}
               value={answers.birthDate}
               onChange={(e) => setAnswers((a) => ({ ...a, birthDate: formatBirthDateInput(e.target.value) }))}
-              disabled={locked}
+              disabled={inputDisabled}
               aria-invalid={birth.state === 'invalid'}
               aria-describedby={`${id}-dob-hint`}
               className={`pr-36 tabular-nums ${birth.state === 'invalid' ? 'border-[#e5484d]' : ''}`}
@@ -130,11 +132,11 @@ export function GuestVerificationCard({ call, onVerify }: { call: CallSession; o
             autoComplete="off"
             value={answers.motherName}
             onChange={set('motherName')}
-            disabled={locked}
+            disabled={inputDisabled}
           />
         </Field>
-        <Button type="submit" variant="primary" size="lg" disabled={locked} className="mt-3.5 w-full">
-          Verifikasi
+        <Button type="submit" variant="primary" size="lg" disabled={inputDisabled} className="mt-3.5 w-full">
+          {pending ? 'Memverifikasi…' : 'Verifikasi'}
         </Button>
       </form>
 

@@ -58,8 +58,8 @@ export type TicketDto = {
   events?: { message: string | null; isPublic: boolean; occurredAt: string }[]
 }
 export type Page<T> = { items: T[]; total: number }
-export async function request<T>(path: string, token?: string, method = 'GET', body?: unknown): Promise<T> {
-  return (await apiFetch<{ data: T }>(`${apiOrigin()}${path}`, { token, method, body })).data
+export async function request<T>(path: string, token?: string, method = 'GET', body?: unknown, signal?: AbortSignal): Promise<T> {
+  return (await apiFetch<{ data: T }>(`${apiOrigin()}${path}`, { token, method, body, signal })).data
 }
 export function timeline(event: CallEvent): TimelineEvent {
   return { at: Date.parse(event.occurredAt), code: event.type, detail: event.detail ?? '', tone: 'gray' }

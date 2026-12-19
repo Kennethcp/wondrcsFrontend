@@ -1,10 +1,11 @@
 import type { PeriodKey, TeamAgent } from '../types'
-import { toCsv } from './download'
-import { formatNumber, formatPercent } from './format'
-import { categoryLabel } from './labels'
-import { person } from './people'
+import { toCsv } from '../utilities/download'
+import { formatNumber, formatPercent } from '../utilities/format'
+import { categoryLabel } from '../utilities/labels'
+import { person } from '../utilities/people'
 import { deltasFor, rangeLabel, totalsOf, type AgentStats, type CategoryStats, type PerformanceSummary } from './performance'
-import { dayMonth, formatClock, monthShort, startOfWeek } from './time'
+import { formatClock } from '../utilities/time'
+import { dayMonth, monthShort, startOfWeek } from '../utilities/date'
 
 // "Performa Saya", computed in the browser from the agent's own calls
 // (GET /api/calls) and the follow-up tickets that point at them (GET /api/tickets).
@@ -66,9 +67,9 @@ function periodStart(unit: Unit, now: number, back = 0) {
   return d.getTime()
 }
 
-/** Earliest call time any period of the report needs (the oldest month on the trend). */
-export function reportSince(now: number) {
-  return Math.min(periodStart('month', now, TREND_PERIODS - 1), periodStart('week', now, TREND_PERIODS - 1))
+/** Earliest call time required for the selected period, its comparison and four-period trend. */
+export function reportSince(period: PeriodKey, now: number) {
+  return periodStart(MY_PERIODS[period].unit, now, TREND_PERIODS - 1)
 }
 
 function summarize(calls: readonly HandledCall[]) {
@@ -125,7 +126,7 @@ function trendLabel(unit: Unit, start: number, now: number, back: number) {
 
 const NO_BASELINE = { label: '—', tone: 'muted' } as const
 
-/** The agent's report for one period, from every call they handled since `reportSince(now)`. */
+/** The agent's report for one period, from every call they handled since the selected period's `reportSince(period, now)`. */
 export function buildMyReport(period: PeriodKey, now: number, all: readonly HandledCall[]): MyPerformanceReport {
   const config = MY_PERIODS[period]
   const { unit } = config
@@ -177,7 +178,8 @@ export type TeamReport = MyPerformanceReport & { agents: AgentStats[] }
 /** The team's report for one period: the agent report's figures over every agent, plus one row per agent. */
 export function buildTeamReport(period: PeriodKey, now: number, all: readonly TeamCall[], roster: readonly TeamAgent[]): TeamReport {
   const report = buildMyReport(period, now, all)
-  const start = periodStart(MY_PERIODS[period].unit, now)
+  const unit = MY_PERIODS[period].unit
+  const start = periodStart(unit, now)
   const known = new Map(roster.map((a) => [a.id, a]))
 
   const byAgent = new Map<string, TeamCall[]>()
@@ -188,13 +190,13 @@ export function buildTeamReport(period: PeriodKey, now: number, all: readonly Te
     const current = calls.filter((c) => c.at >= start && c.at <= now)
     if (!current.length) continue
     const t = summarize(current)
-    // % resolved per week, the last four weeks (weeks without calls are left out).
+    // % resolved across the same four periods used by the selected report.
     const fcrTrend: number[] = []
     for (let back = TREND_PERIODS - 1; back >= 0; back--) {
-      const from = periodStart('week', now, back)
-      const to = back === 0 ? now + 1 : periodStart('week', now, back - 1)
-      const week = summarize(calls.filter((c) => c.at >= from && c.at < to))
-      if (week.calls) fcrTrend.push(Math.round(week.fcr * 1000) / 10)
+      const from = periodStart(unit, now, back)
+      const to = back === 0 ? now + 1 : periodStart(unit, now, back - 1)
+      const segment = summarize(calls.filter((c) => c.at >= from && c.at < to))
+      if (segment.calls) fcrTrend.push(Math.round(segment.fcr * 1000) / 10)
     }
     agents.push({
       agent: known.get(agentId) ?? person(agentId, `Agent #${agentId}`),

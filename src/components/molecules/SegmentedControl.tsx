@@ -21,6 +21,7 @@ export function SegmentedControl<T extends string>({
   size = 'md',
   tone = 'lime',
   className = '',
+  disabled = false,
 }: {
   options: readonly SegmentOption<T>[]
   value: T
@@ -30,6 +31,7 @@ export function SegmentedControl<T extends string>({
   size?: keyof typeof SIZES
   tone?: 'lime' | 'white'
   className?: string
+  disabled?: boolean
 }) {
   const s = SIZES[size]
   return (
@@ -47,8 +49,9 @@ export function SegmentedControl<T extends string>({
             type="button"
             role="radio"
             aria-checked={selected}
+            disabled={disabled}
             onClick={() => onChange(option.value)}
-            className={`flex items-center gap-1.5 rounded-full px-4 text-[13px] leading-5 transition ${s.item} ${
+            className={`flex items-center gap-1.5 rounded-full px-4 text-[13px] leading-5 transition disabled:cursor-wait disabled:opacity-60 ${s.item} ${
               selected
                 ? `font-bold text-ink ${tone === 'lime' ? 'bg-lime' : 'bg-white ring-1 ring-hairline'}`
                 : 'font-medium text-ink-soft hover:bg-black/5'

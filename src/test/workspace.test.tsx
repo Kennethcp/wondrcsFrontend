@@ -1,7 +1,7 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen } from '@testing-library/react/pure'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, useLocation } from 'react-router'
-import { expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import App from '../App'
 import type { Session } from '../lib/staffApi'
 import { saveWorkspaceSession } from '../lib/workspaceSession'
@@ -21,11 +21,12 @@ function CurrentPath() {
 }
 
 function openWorkspace(path: string, session: Session | null) {
-  render(
+  view = render(
     <MemoryRouter initialEntries={[path]}>
       <App initialSession={session} />
       <CurrentPath />
     </MemoryRouter>,
+    { container: testContainer },
   )
 }
 
@@ -43,6 +44,26 @@ function staffSession(role: Session['staff']['role']): Session {
     },
   }
 }
+
+let testContainer: HTMLDivElement
+let view: Pick<ReturnType<typeof render>, 'unmount'> | undefined
+
+beforeEach(() => {
+  testContainer = document.body.appendChild(document.createElement('div'))
+  view = undefined
+  saveWorkspaceSession(null)
+  localStorage.clear()
+  sessionStorage.clear()
+})
+
+afterEach(() => {
+  view?.unmount()
+  testContainer.remove()
+  saveWorkspaceSession(null)
+  localStorage.clear()
+  sessionStorage.clear()
+  vi.unstubAllGlobals()
+})
 
 it('meminta login ketika halaman staf dibuka tanpa sesi', () => {
   openWorkspace('/admin/staf', null)
@@ -78,16 +99,10 @@ it('menampilkan halaman 404 untuk alamat yang tidak ada', async () => {
 
 it('kembali ke halaman yang diminta setelah login', async () => {
   vi.stubGlobal('fetch', vi.fn(async () => Response.json({ success: true, data: staffSession('AGENT') })))
-  try {
-    openWorkspace('/agent/tiket', null)
-    await userEvent.type(await screen.findByLabelText(/email/i), 'agent1@dev.local')
-    await userEvent.type(screen.getByLabelText(/password/i), 'rahasia')
-    await userEvent.click(screen.getByRole('button', { name: 'Masuk' }))
-    expect(await screen.findByRole('heading', { name: 'Konsol Agent' })).toBeVisible()
-    expect(screen.getByLabelText('URL aktif')).toHaveTextContent('/agent/tiket')
-  } finally {
-    vi.unstubAllGlobals()
-    saveWorkspaceSession(null)
-    localStorage.clear()
-  }
+  openWorkspace('/agent/tiket', null)
+  await userEvent.type(await screen.findByLabelText(/email/i), 'agent1@dev.local')
+  await userEvent.type(screen.getByLabelText(/password/i), 'rahasia')
+  await userEvent.click(screen.getByRole('button', { name: 'Masuk' }))
+  expect(await screen.findByRole('heading', { name: 'Konsol Agent' })).toBeVisible()
+  expect(screen.getByLabelText('URL aktif')).toHaveTextContent('/agent/tiket')
 })

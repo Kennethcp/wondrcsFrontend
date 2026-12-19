@@ -7,7 +7,7 @@ import { Button, Card, Heading } from '../../components/atoms'
 import { ResourceNotice } from '../../components/molecules/ResourceNotice'
 import { PageTemplate } from '../../components/templates'
 import { useResource } from '../../hooks/useResource'
-import { FLOOR_STATUS_LABEL, STAFF_ROLE_LABEL } from '../../lib/labels'
+import { FLOOR_STATUS_LABEL, STAFF_ROLE_LABEL } from '../../utilities/labels'
 
 type Action =
   | { kind: 'create' }

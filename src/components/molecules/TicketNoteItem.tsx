@@ -1,4 +1,5 @@
-import { shortDate, timeOfDay } from '../../lib/time'
+import { timeOfDay } from '../../utilities/time'
+import { shortDate } from '../../utilities/date'
 import type { TicketNote } from '../../types'
 
 /** A public (teal) or internal (purple) ticket note. */

@@ -1,5 +1,5 @@
-import { categoryLabel } from '../../../lib/labels'
-import { person } from '../../../lib/people'
+import { categoryLabel } from '../../../utilities/labels'
+import { person } from '../../../utilities/people'
 import { BOARD_COLUMNS, boardColumn, ticketClock } from '../../../lib/supervisor'
 import type { EscalationTicket } from '../../../types'
 import { EscalationTicketCard } from '../../molecules'
@@ -15,7 +15,7 @@ export function TicketBoard({
   onAssign: (ticket: EscalationTicket) => void
 }) {
   return (
-    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+    <div className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-4">
       {BOARD_COLUMNS.map((column) => {
         const items = tickets.filter((t) => boardColumn(t, now) === column.key)
           .sort((a, b) => column.key === 'COMPLETED'
@@ -26,9 +26,9 @@ export function TicketBoard({
           <section
             key={column.key}
             aria-labelledby={headingId}
-            className={`flex min-h-60 flex-col gap-4 rounded-3xl p-3 pb-4 ${column.panel}`}
+            className={`flex min-h-60 max-h-[max(15rem,calc(100dvh_-_18rem))] min-w-0 flex-col gap-4 rounded-3xl p-3 pb-4 ${column.panel}`}
           >
-            <div className="flex items-center gap-2 px-2 pt-2">
+            <div className="flex shrink-0 items-center gap-2 px-2 pt-2">
               <span aria-hidden="true" className={`size-2.5 rounded-full ${column.dot}`} />
               <h2 id={headingId} className="flex-1 text-[15px] leading-5.5 font-bold">
                 {column.title}
@@ -41,7 +41,11 @@ export function TicketBoard({
             {items.length === 0 ? (
               <p className="px-2 py-6 text-center text-[13px] text-ink-soft">Tidak ada tiket.</p>
             ) : (
-              <ul className="flex flex-col gap-3">
+              <ul
+                aria-label={`Daftar tiket ${column.title}`}
+                tabIndex={0}
+                className="flex min-h-0 flex-auto flex-col gap-3 overflow-y-auto overscroll-y-contain pr-1 focus-visible:ring-2 focus-visible:ring-ink/20 focus-visible:outline-none [&>li]:shrink-0"
+              >
                 {items.map((t) => (
                   <EscalationTicketCard
                     key={t.id}

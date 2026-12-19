@@ -1,4 +1,5 @@
-import { categoryLabel } from '../../lib/labels'
+import { categoryLabel } from '../../utilities/labels'
+import { isOpenTicket } from '../../utilities/tickets'
 import { TICKET_STATUS } from '../../lib/tones'
 import type { Ticket } from '../../types'
 import { Pill } from '../atoms'
@@ -9,7 +10,7 @@ import { Pill } from '../atoms'
  * `inline`: ID and category on the left, status on the right (Panggilan aktif).
  */
 export function TicketItem({ ticket, layout = 'stacked' }: { ticket: Ticket; layout?: 'stacked' | 'inline' }) {
-  const isOpen = ticket.status !== 'COMPLETED' && ticket.status !== 'CANCELLED'
+  const isOpen = isOpenTicket(ticket)
   const status = ticket.sla && isOpen && layout === 'stacked' ? { label: ticket.sla, tone: 'red' as const } : TICKET_STATUS[ticket.status]
 
   if (layout === 'inline') {

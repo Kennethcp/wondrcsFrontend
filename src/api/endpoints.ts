@@ -1,5 +1,6 @@
 import { api } from './http'
 import type {
+  ApiCallEvent,
   ApiCallbackItem,
   ApiDashboardSnapshot,
   ApiPage,
@@ -46,59 +47,72 @@ export function listMyCallsSince(agentId: number, since: number, signal?: AbortS
 const PAGE_CONCURRENCY = 4
 
 /**
- * Reads pages 1…`maxPages` of a paged list: page 1 first (for the total), then the rest
- * `PAGE_CONCURRENCY` at a time instead of one by one. `take` gets each page in order and
- * returns true to stop. `complete` is false when `maxPages` ran out before the list did.
- */
-async function readPages<T>(
-  fetchPage: (page: number) => Promise<ApiPage<T>>,
-  maxPages: number,
-  take: (items: T[]) => boolean,
-) {
-  const first = await fetchPage(1)
-  if (take(first.items)) return true
-  const pageCount = Math.max(1, Math.ceil(first.total / Math.max(1, first.pageSize)))
-  const lastPage = Math.min(maxPages, pageCount)
-  for (let start = 2; start <= lastPage; start += PAGE_CONCURRENCY) {
-    const numbers = Array.from({ length: Math.min(PAGE_CONCURRENCY, lastPage - start + 1) }, (_, i) => start + i)
-    const results = await Promise.all(numbers.map(fetchPage))
-    for (const result of results) if (take(result.items)) return true
-  }
-  return lastPage >= pageCount
-}
-
-/**
  * Every call queued since `since` (ms) that passes `keep`, newest first (the list is ordered
  * by queue time, newest first). `complete` is false when `maxPages` ran out.
  */
-export async function listCallsSince(since: number, signal?: AbortSignal, maxPages = 5, keep: (call: ApiStaffCall) => boolean = () => true) {
-  const calls: ApiStaffCall[] = []
-  // A call queued while the pages load shifts the list by one, so a call can show up twice.
-  const seen = new Set<string>()
-  const complete = await readPages(
-    (page) => listCalls({ page, pageSize: MAX_PAGE_SIZE }, signal),
-    maxPages,
-    (items) => {
-      for (const call of items) {
-        if (Date.parse(call.queuedAt) < since) return true
-        if (!seen.has(call.uuid) && keep(call)) calls.push(call)
-        seen.add(call.uuid)
-      }
-      return false
-    },
-  )
-  return { calls, complete }
+export async function listCallsSince(
+  since: number,
+  signal?: AbortSignal,
+  maxPages = 5,
+  keep: (call: ApiStaffCall) => boolean = () => true,
+  status?: ApiStaffCall['status'],
+) {
+  const calls = new Map<string, ApiStaffCall>()
+  let complete = false
+  for (let page = 1; page <= maxPages; page++) {
+    signal?.throwIfAborted()
+    const result = await listCalls({ page, pageSize: MAX_PAGE_SIZE, status }, signal)
+    for (const call of result.items) {
+      if (Date.parse(call.queuedAt) < since) break
+      if (keep(call)) calls.set(call.uuid, call)
+    }
+    const oldest = result.items.at(-1)
+    complete = !oldest || Date.parse(oldest.queuedAt) < since || page * result.pageSize >= result.total
+    if (complete) break
+  }
+  return { calls: [...calls.values()], complete }
+}
+
+/**
+ * Read only enough pages for the initial history view. Agents can also retain
+ * calls near the day boundary so their daily summary stays available.
+ */
+export async function listRecentCalls(
+  signal: AbortSignal,
+  keep: (call: ApiStaffCall) => boolean,
+  { limit = 15, pageSize = 15, includeSince }: { limit?: number; pageSize?: number; includeSince?: number } = {},
+) {
+  const calls = new Map<string, ApiStaffCall>()
+  let complete: boolean
+  let total: number
+  for (let page = 1; ; page++) {
+    signal.throwIfAborted()
+    const result = await listCalls({ page, pageSize }, signal)
+    for (const call of result.items) {
+      if (keep(call)) calls.set(call.uuid, call)
+    }
+    total = result.total
+    complete = result.items.length === 0 || page * result.pageSize >= result.total
+    const oldest = result.items.at(-1)
+    const hasDailyHistory = includeSince === undefined || !oldest || Date.parse(oldest.queuedAt) < includeSince
+    // Avoid an unbounded scan on first render if many records don't match.
+    // Today's Agent summary still reads through the relevant date boundary.
+    if (complete || (hasDailyHistory && (calls.size >= limit || page >= 4))) break
+  }
+  const records = [...calls.values()]
+  const visible = includeSince === undefined ? records.slice(0, limit) : records
+  return { calls: visible, complete: complete && visible.length === records.length, total }
 }
 
 // ── Tickets ────────────────────────────────────────────────────────────────
 
 export const listTickets = (
-  query: { status?: readonly ApiTicketStatus[]; assignedTo?: 'me' | number; unassigned?: boolean; overdue?: boolean; page?: number; pageSize?: number },
+  query: { status?: readonly ApiTicketStatus[]; assignedTo?: 'me' | number; unassigned?: boolean; overdue?: boolean; page?: number; pageSize?: number; callUuid?: string; category?: ApiStaffTicket['category']; q?: string },
   signal?: AbortSignal,
 ) => api<ApiPage<ApiStaffTicket>>('/api/tickets', { query: { pageSize: MAX_PAGE_SIZE, ...query }, signal })
 
 export const getTicket = (ticketNumber: string, signal?: AbortSignal) =>
-  api<ApiStaffTicketDetail>(`/api/tickets/${encodeURIComponent(ticketNumber)}`, { signal })
+  api<ApiStaffTicketDetail>('/api/tickets/:ticketNo', { params: { ticketNo: ticketNumber }, signal })
 
 export const updateTicket = (
   ticketNumber: string,
@@ -110,8 +124,11 @@ export const addTicketNote = (ticketNumber: string, message: string, isPublic: b
 
 // ── Staff ──────────────────────────────────────────────────────────────────
 
-export const listStaff = (page: number, signal?: AbortSignal) =>
-  api<ApiPage<ApiStaff>>('/api/staff', { query: { page, pageSize: 20 }, signal })
+export const listStaff = (page: number, signal?: AbortSignal, role?: ApiStaffRole, pageSize = 20, q?: string) =>
+  api<ApiPage<ApiStaff>>('/api/staff', { query: { page, pageSize, role, q }, signal })
+
+export const getStaff = (id: number, signal?: AbortSignal) =>
+  api<ApiStaff>('/api/staff/:id', { params: { id }, signal })
 
 type StaffProfileInput = { fullName: string; email: string; employeeCode?: string }
 
@@ -119,7 +136,7 @@ export const createStaff = (body: StaffProfileInput & { role: ApiStaffRole; pass
   api<ApiStaff>('/api/staff', { method: 'POST', body })
 
 export const updateStaff = (id: number, body: Partial<StaffProfileInput> & { password?: string; isActive?: boolean }) =>
-  api<ApiStaff>(`/api/staff/${id}`, { method: 'PATCH', body })
+  api<ApiStaff>('/api/staff/:id', { method: 'PATCH', params: { id }, body })
 
 export const deactivateStaff = (id: number) =>
   api<ApiStaff>(`/api/staff/${id}`, { method: 'DELETE' })
@@ -136,29 +153,52 @@ export const listCallbacks = (query: { handled?: boolean; date?: string; page?: 
   api<ApiPage<ApiCallbackItem>>('/api/dashboard/callbacks', { query: { pageSize: MAX_PAGE_SIZE, ...query }, signal })
 
 /**
- * Call UUIDs that have a follow-up ticket, read from up to `maxPages` pages of
- * GET /api/tickets (the list has no "has call" filter).
+ * Resolve FCR only for calls that belong to the selected report.
+ * A small report uses exact call UUID lookups. For a larger report, compare the
+ * available ticket pages with the remaining lookups to avoid a request per call.
  */
-export async function listTicketedCalls(signal?: AbortSignal, maxPages = 10) {
+export async function listTicketedCalls(callUuids: readonly string[], signal?: AbortSignal, maxPages = 10) {
+  const pending = new Set(callUuids)
   const uuids = new Set<string>()
-  const complete = await readPages(
-    (page) => listTickets({ page }, signal),
-    maxPages,
-    (items) => {
-      for (const t of items) if (t.callUuid) uuids.add(t.callUuid)
-      return false
-    },
-  )
-  return { uuids, complete }
+  async function readExact() {
+    const ids = [...pending]
+    for (let start = 0; start < ids.length; start += PAGE_CONCURRENCY) {
+      signal?.throwIfAborted()
+      const batch = ids.slice(start, start + PAGE_CONCURRENCY)
+      const results = await Promise.all(batch.map((callUuid) => listTickets({ callUuid, page: 1, pageSize: 1 }, signal)))
+      results.forEach((result, index) => {
+        if (result.total > 0 || result.items.length > 0) uuids.add(batch[index])
+        pending.delete(batch[index])
+      })
+    }
+    return { uuids, complete: true }
+  }
+  if (pending.size <= PAGE_CONCURRENCY) return readExact()
+
+  let pageCount = 1
+  for (let page = 1; page <= Math.min(pageCount, maxPages); page++) {
+    signal?.throwIfAborted()
+    const result = await listTickets({ page, pageSize: MAX_PAGE_SIZE }, signal)
+    pageCount = Math.max(1, Math.ceil(result.total / Math.max(1, result.pageSize)))
+    for (const ticket of result.items) {
+      if (ticket.callUuid && pending.delete(ticket.callUuid)) uuids.add(ticket.callUuid)
+    }
+    if (pending.size === 0 || page >= pageCount || !result.items.length) return { uuids, complete: true }
+    if (pending.size <= PAGE_CONCURRENCY || pending.size <= Math.min(pageCount, maxPages) - page) return readExact()
+  }
+  return { uuids, complete: false }
 }
 
-const call = (uuid: string, rest = '') => `/api/calls/${encodeURIComponent(uuid)}${rest}`
-
-export const getCall = (uuid: string, signal?: AbortSignal) => api<ApiStaffCall>(call(uuid), { signal })
+export const getCall = (uuid: string, signal?: AbortSignal) =>
+  api<ApiStaffCall>('/api/calls/:uuid', { params: { uuid }, signal })
+export const getCallEvents = (uuid: string, signal?: AbortSignal) =>
+  api<ApiCallEvent[]>('/api/calls/:uuid/events', { params: { uuid }, signal })
 export const listRecordings = (
   query: { from?: string; to?: string; agentId?: number; page?: number; pageSize?: number },
   signal?: AbortSignal,
 ) => api<ApiPage<ApiRecording>>('/api/recordings', { query: { pageSize: MAX_PAGE_SIZE, ...query }, signal })
-export const getRecording = (uuid: string, signal?: AbortSignal) => api<ApiRecordingDetail>(call(uuid, '/recording'), { signal })
+export const getRecording = (uuid: string, signal?: AbortSignal) =>
+  api<ApiRecordingDetail>('/api/calls/:uuid/recording', { params: { uuid }, signal })
 /** Issues a 5-minute playback link; written to the recording's access trail (ISSUED). */
-export const getPlaybackUrl = (uuid: string) => api<ApiPlaybackUrl>(call(uuid, '/recording-url'))
+export const getPlaybackUrl = (uuid: string) =>
+  api<ApiPlaybackUrl>('/api/calls/:uuid/recording-url', { params: { uuid } })

@@ -1,7 +1,7 @@
 import { useId } from 'react'
-import { categoryLabel } from '../../../lib/labels'
+import { categoryLabel } from '../../../utilities/labels'
 import { QUEUE_SLA_LABEL, type SlaBreach } from '../../../lib/supervisor'
-import { formatClock } from '../../../lib/time'
+import { formatClock } from '../../../utilities/time'
 import { Card, Pill } from '../../atoms'
 import { SlaAlertItem } from '../../molecules'
 

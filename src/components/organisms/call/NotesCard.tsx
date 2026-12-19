@@ -1,4 +1,4 @@
-import { timeOfDay } from '../../../lib/time'
+import { timeOfDay } from '../../../utilities/time'
 import type { CallSession } from '../../../types'
 import { Button, Card, Heading, TextArea } from '../../atoms'
 
@@ -9,6 +9,8 @@ export function NotesCard({
   onCreateTicket,
   canCreateTicket,
   className = '',
+  saving = false,
+  disabled = false,
 }: {
   call: CallSession
   onChange: (notes: string) => void
@@ -16,6 +18,8 @@ export function NotesCard({
   onCreateTicket: () => void
   canCreateTicket: boolean
   className?: string
+  saving?: boolean
+  disabled?: boolean
 }) {
   return (
     <Card className={`gap-3 pt-5 ${className}`} labelledBy="notes-title">
@@ -23,12 +27,13 @@ export function NotesCard({
       <TextArea
         aria-labelledby="notes-title"
         value={call.notes}
+        disabled={saving}
         onChange={(e) => onChange(e.target.value)}
         placeholder="Tulis ringkasan keluhan, tindakan, dan janji tindak lanjut…"
         className="min-h-40 flex-1 leading-5.25"
       />
       <p className="text-xs leading-4.5 text-[#8c8c8c]" aria-live="polite">
-        {call.notesSavedAt ? `Disimpan ${timeOfDay(call.notesSavedAt)}` : 'Belum ada catatan'}
+        {saving ? 'Menyimpan catatan…' : call.notesSavedAt ? `Disimpan ${timeOfDay(call.notesSavedAt)}` : 'Belum ada catatan'}
       </p>
 
       <div className="mt-3 flex flex-col gap-2">
@@ -38,11 +43,11 @@ export function NotesCard({
             ? 'Masalah belum selesai di panggilan? Buat Mini-Ticket agar nasabah bisa memantau progresnya.'
             : 'Mini-Ticket untuk tamu terbuka setelah verifikasi berhasil.'}
         </p>
-        <Button variant="primary" size="lg" onClick={onCreateTicket} disabled={!canCreateTicket} className="mt-1 h-12 text-[15px]">
+        <Button variant="primary" size="lg" onClick={onCreateTicket} disabled={!canCreateTicket || disabled} className="mt-1 h-12 text-[15px]">
           Buat Mini-Ticket
         </Button>
-        <Button variant="outline" onClick={onSave} disabled={!call.notes}>
-          Simpan catatan
+        <Button variant="outline" onClick={onSave} disabled={!call.notes || saving || disabled}>
+          {saving ? 'Menyimpan…' : 'Simpan catatan'}
         </Button>
       </div>
     </Card>

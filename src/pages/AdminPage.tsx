@@ -1,6 +1,6 @@
 import { WorkspaceHeader } from '../components/organisms/shell'
 import { ConsoleTemplate } from '../components/templates'
-import { initialsOf } from '../lib/people'
+import { initialsOf } from '../utilities/people'
 import { StaffManagementPage } from './admin/StaffManagementPage'
 
 export function AdminPage({ name, staffId, onSignOut }: { name: string; staffId: number; onSignOut: () => void }) {

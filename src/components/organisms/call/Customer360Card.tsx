@@ -1,9 +1,9 @@
-import { categoryLabel } from '../../../lib/labels'
+import { categoryLabel } from '../../../utilities/labels'
 import type { CallSession } from '../../../types'
 import { Avatar, Card, Divider, Heading, Pill } from '../../atoms'
 import { DataItem } from '../../molecules'
 
-export function Customer360Card({ call }: { call: CallSession }) {
+export function Customer360Card({ call, loading = false }: { call: CallSession; loading?: boolean }) {
   const { caller } = call
   const p = caller.profile
   const guest = caller.mode === 'GUEST'
@@ -40,6 +40,7 @@ export function Customer360Card({ call }: { call: CallSession }) {
       </div>
 
       <Divider />
+      {loading && <p role="status" className="text-sm text-ink-soft">Memuat detail nasabah…</p>}
       {p ? (
         <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3">
           <DataItem label="No. HP" value={caller.maskedPhone} />

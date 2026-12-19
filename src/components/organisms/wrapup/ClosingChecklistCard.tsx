@@ -2,7 +2,7 @@ import type { CallSession } from '../../../types'
 import { Button, Card, Heading } from '../../atoms'
 import { ChecklistItem } from '../../molecules'
 
-export function ClosingChecklistCard({ call, onFinish }: { call: CallSession; onFinish: () => void }) {
+export function ClosingChecklistCard({ call, onFinish, pending = false, disabled = false }: { call: CallSession; onFinish: () => void; pending?: boolean; disabled?: boolean }) {
   const checklist: { label: string; done: boolean }[] = [
     { label: 'Catatan tersimpan', done: Boolean(call.notes && call.notesSavedAt) },
     { label: 'Mini-Ticket dibuat', done: call.ticketIds.length > 0 },
@@ -18,8 +18,8 @@ export function ClosingChecklistCard({ call, onFinish }: { call: CallSession; on
           </ChecklistItem>
         ))}
       </ul>
-      <Button variant="outline" className="mt-2 h-11 w-full" onClick={onFinish}>
-        Kembali AVAILABLE sekarang
+      <Button variant="outline" className="mt-2 h-11 w-full" onClick={onFinish} disabled={pending || disabled}>
+        {pending ? 'Memproses…' : 'Kembali AVAILABLE sekarang'}
       </Button>
     </Card>
   )

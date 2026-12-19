@@ -1,8 +1,8 @@
 import { useId, useState } from 'react'
-import { categoryLabel } from '../../../lib/labels'
+import { categoryLabel } from '../../../utilities/labels'
 import type { EscalationTicket, TeamAgent } from '../../../types'
 import { Avatar, Button, Pill, type PillTone } from '../../atoms'
-import { Modal } from '../../molecules'
+import { DataNotice, Modal } from '../../molecules'
 
 export type AssignableAgent = {
   agent: TeamAgent
@@ -17,24 +17,32 @@ export function AssignTicketModal({
   agents,
   onConfirm,
   onClose,
+  pending = false,
+  agentsLoading = false,
+  agentsError = null,
+  onRetryAgents = () => {},
 }: {
   ticket: EscalationTicket | null
   agents: AssignableAgent[]
   onConfirm: (agentId: string) => void
   onClose: () => void
+  pending?: boolean
+  agentsLoading?: boolean
+  agentsError?: string | null
+  onRetryAgents?: () => void
 }) {
   const id = useId()
   const [choice, setChoice] = useState(ticket?.assigneeId ?? '')
   const reassign = Boolean(ticket?.assigneeId)
 
   return (
-    <Modal open={ticket !== null} onClose={onClose} labelledBy={id} className="max-w-130">
+    <Modal open={ticket !== null} onClose={() => { if (!pending) onClose() }} labelledBy={id} className="max-w-130">
       {ticket && (
         <form
           className="flex max-h-[85vh] flex-col"
           onSubmit={(e) => {
             e.preventDefault()
-            if (choice && choice !== ticket.assigneeId) onConfirm(choice)
+            if (!pending && !agentsLoading && choice && choice !== ticket.assigneeId) onConfirm(choice)
           }}
         >
           <div className="px-7 pt-7 pb-4">
@@ -46,6 +54,8 @@ export function AssignTicketModal({
             </p>
           </div>
           <div role="radiogroup" aria-label="Pilih staf" className="min-h-0 flex-1 overflow-y-auto px-7">
+            <DataNotice loading={agentsLoading} error={agentsError} onRetry={onRetryAgents} what="daftar agent" />
+            {!agentsLoading && !agentsError && agents.length === 0 && <p className="py-3 text-sm text-ink-soft">Tidak ada agent yang tersedia.</p>}
             <ul className="flex flex-col gap-2">
               {agents.map(({ agent, status, statusTone, openTickets }) => {
                 const current = agent.id === ticket.assigneeId
@@ -61,6 +71,7 @@ export function AssignTicketModal({
                         name="assignee"
                         value={agent.id}
                         checked={choice === agent.id}
+                        disabled={pending || agentsLoading}
                         onChange={() => setChoice(agent.id)}
                         className="size-4 accent-[#6b7410]"
                       />
@@ -81,9 +92,9 @@ export function AssignTicketModal({
             </ul>
           </div>
           <div className="flex justify-end gap-2 border-t border-hairline px-7 pt-4 pb-7">
-            <Button onClick={onClose}>Batal</Button>
-            <Button type="submit" variant="primary" disabled={!choice || choice === ticket.assigneeId}>
-              {reassign ? 'Pindahkan' : 'Tugaskan'}
+            <Button onClick={onClose} disabled={pending}>Batal</Button>
+            <Button type="submit" variant="primary" disabled={pending || agentsLoading || !choice || choice === ticket.assigneeId || !agents.some(({ agent }) => agent.id === choice)}>
+              {pending ? 'Memproses penugasan…' : reassign ? 'Pindahkan' : 'Tugaskan'}
             </Button>
           </div>
         </form>

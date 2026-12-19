@@ -1,6 +1,6 @@
 import { useId } from 'react'
 import { teamAgent } from '../../../data/supervisorSample'
-import { dayMonth } from '../../../lib/time'
+import { dayMonth } from '../../../utilities/date'
 import type { LowRating } from '../../../types'
 import { Card } from '../../atoms'
 import { RatingCard } from '../../molecules'

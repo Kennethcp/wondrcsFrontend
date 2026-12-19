@@ -1,5 +1,6 @@
-import { act, render, renderHook, screen, waitFor } from '@testing-library/react'
-import { beforeEach, expect, it, vi } from 'vitest'
+import { act, render, renderHook, screen, waitFor } from '@testing-library/react/pure'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { listMyCallsSince, listRecentCalls } from '../api/endpoints'
 import { useAgentConsole } from '../hooks/useAgentConsole'
 import { TicketsPage } from '../pages/TicketsPage'
 import { request, toTicket, type Session, type TicketDto } from '../lib/staffApi'
@@ -8,6 +9,7 @@ vi.mock('socket.io-client', () => ({
   io: () => ({ on: vi.fn(), disconnect: vi.fn() }),
 }))
 vi.mock('../lib/staffApi', { spy: true })
+vi.mock('../api/endpoints', { spy: true })
 
 const session: Session = {
   token: 'test-token',
@@ -28,14 +30,37 @@ const second: TicketDto = { ...first, ticketNumber: 'T-02', subject: 'Tiket kedu
 const updated: TicketDto = { ...second, status: 'IN_PROGRESS' }
 const api = vi.mocked(request)
 
+let testContainer: HTMLDivElement
+let view: Pick<ReturnType<typeof render>, 'unmount' | 'rerender'> | undefined
+let unmountHook: (() => void) | undefined
+let hookContainer: HTMLDivElement
+
 beforeEach(() => {
+  testContainer = document.body.appendChild(document.createElement('div'))
+  view = undefined
+  unmountHook = undefined
+  hookContainer = document.body.appendChild(document.createElement('div'))
   api.mockReset()
-  api.mockResolvedValueOnce({ items: [], total: 0 })
+  vi.mocked(listMyCallsSince).mockReset()
+  vi.mocked(listMyCallsSince).mockResolvedValue({ calls: [], complete: true })
+  vi.mocked(listRecentCalls).mockReset()
+  vi.mocked(listRecentCalls).mockResolvedValue({ calls: [], complete: true, total: 0 })
   api.mockResolvedValueOnce({ items: [first, second], total: 2 })
 })
 
+afterEach(() => {
+  view?.unmount()
+  unmountHook?.()
+  hookContainer.remove()
+  testContainer.remove()
+  api.mockReset()
+  vi.mocked(listMyCallsSince).mockReset()
+  vi.mocked(listRecentCalls).mockReset()
+})
+
 async function renderConsole() {
-  const { result } = renderHook(() => useAgentConsole(session))
+  const { result, unmount } = renderHook(() => useAgentConsole(session), { container: hookContainer })
+  unmountHook = unmount
   await waitFor(() => expect(result.current.state.tickets).toHaveLength(2))
   api.mockClear()
   return result
@@ -48,6 +73,22 @@ it('memuat detail tiket kedua tanpa memindahkannya ke urutan pertama', async () 
   expect(result.current.state.tickets.map(({ id, status }) => [id, status])).toEqual([
     ['T-01', 'CREATED'], ['T-02', 'IN_PROGRESS'],
   ])
+})
+
+it('menampilkan status proses detail tiket sampai request selesai', async () => {
+  const result = await renderConsole()
+  let finish!: (value: TicketDto) => void
+  api.mockImplementationOnce(() => new Promise<TicketDto>((resolve) => { finish = resolve }))
+  let operation!: Promise<boolean>
+
+  act(() => { operation = result.current.actions.openTicket(second.ticketNumber) })
+  expect(result.current.pendingActions.get(`ticket:${second.ticketNumber}`)).toBe('detail')
+  expect(await result.current.actions.openTicket(second.ticketNumber)).toBe(false)
+  await act(async () => {
+    finish(updated)
+    await operation
+  })
+  expect(result.current.pendingActions.has(`ticket:${second.ticketNumber}`)).toBe(false)
 })
 
 it('memperingatkan Agent dan membatalkan penyimpanan jika status sudah berubah', async () => {
@@ -90,7 +131,8 @@ it('menonaktifkan tombol Selesaikan hanya untuk Agent yang tidak ditugaskan', as
   const result = await renderConsole()
   const ticket = toTicket({ ...updated, assignedTo: { id: 2, fullName: 'Agent Dua' } })
   const props = { tickets: [ticket], actions: result.current.actions, notify: vi.fn() }
-  const { rerender } = render(<TicketsPage {...props} staffId={1} />)
+  view = render(<TicketsPage {...props} staffId={1} />, { container: testContainer })
+  const { rerender } = view
 
   expect(screen.getByText(/Penanggung jawab: Agent Dua/)).toBeVisible()
   expect(screen.getByRole('button', { name: 'Selesaikan' })).toBeDisabled()

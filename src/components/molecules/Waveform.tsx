@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
-import { formatClock } from '../../lib/time'
-import { toBars } from '../../lib/waveform'
+import { formatClock } from '../../utilities/time'
+import { toBars } from '../../utilities/waveform'
 
 /** Bar width and pitch (px) and the inset of the first/last bar, as in the design. */
 const BAR = 4

@@ -34,3 +34,8 @@ export function niceStep(raw: number) {
   const m = raw / pow
   return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : m <= 7.5 ? 7.5 : 10) * pow
 }
+
+/** Format a value using at least two digits. */
+export function padTwoDigits(n: number) {
+  return String(n).padStart(2, '0')
+}

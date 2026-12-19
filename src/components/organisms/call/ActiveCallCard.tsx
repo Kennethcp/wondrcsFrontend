@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { CALLER_MODE_LABEL, categoryLabel } from '../../../lib/labels'
-import { formatClock } from '../../../lib/time'
+import { CALLER_MODE_LABEL, categoryLabel } from '../../../utilities/labels'
+import { formatClock } from '../../../utilities/time'
 import type { CallSession } from '../../../types'
 import { useAudioLevels } from '../../../hooks/useAudioLevels'
 import { Button, MicMuteIcon, PauseIcon, Pill, PlayIcon, RestartIcon } from '../../atoms'
@@ -16,6 +16,8 @@ export function ActiveCallCard({
   onReconnectAudio,
   audioReady,
   onEnd,
+  pendingAction,
+  holding = false,
 }: {
   call: CallSession
   durationSeconds: number
@@ -25,6 +27,8 @@ export function ActiveCallCard({
   onReconnectAudio: () => Promise<unknown>
   audioReady: boolean
   onEnd: () => void
+  pendingAction?: string
+  holding?: boolean
 }) {
   const { caller } = call
   const guest = caller.mode === 'GUEST'
@@ -56,7 +60,7 @@ export function ActiveCallCard({
         <button
           type="button"
           onClick={reconnect}
-          disabled={reconnecting}
+          disabled={reconnecting || Boolean(pendingAction)}
           title="Buat ulang sambungan suara jika audio putus atau terdengar terganggu"
           className="ml-auto inline-flex h-7 items-center gap-1.5 rounded-full bg-white px-3 text-xs leading-4 font-bold transition-colors hover:bg-[#fff3ea] disabled:cursor-wait disabled:opacity-70"
         >
@@ -95,12 +99,12 @@ export function ActiveCallCard({
           <MicMuteIcon className="size-4" />
           {call.muted ? 'Bunyikan' : 'Bisukan'}
         </Button>
-        <Button variant="white" size="md" onClick={onToggleHold} disabled={!audioReady} aria-pressed={call.onHold} className="gap-1.5 px-3 text-[13px]">
+        <Button variant="white" size="md" onClick={onToggleHold} disabled={!audioReady || holding || Boolean(pendingAction)} aria-pressed={call.onHold} className="gap-1.5 px-3 text-[13px]">
           {call.onHold ? <PlayIcon className="size-4" /> : <PauseIcon className="size-4" />}
-          {call.onHold ? 'Lanjutkan' : 'Tahan'}
+          {holding ? 'Memproses…' : call.onHold ? 'Lanjutkan' : 'Tahan'}
         </Button>
-        <Button variant="dark" size="md" onClick={onEnd}>
-          Akhiri
+        <Button variant="dark" size="md" onClick={onEnd} disabled={Boolean(pendingAction) || holding}>
+          {pendingAction === 'end' ? 'Mengakhiri…' : 'Akhiri'}
         </Button>
       </div>
     </section>

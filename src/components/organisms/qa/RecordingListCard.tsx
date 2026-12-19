@@ -1,8 +1,9 @@
 import { useId } from 'react'
-import { categoryLabel, verificationLabel } from '../../../lib/labels'
-import { dayMonth, formatClock, hourMinute } from '../../../lib/time'
+import { categoryLabel, verificationLabel } from '../../../utilities/labels'
+import { formatClock, hourMinute } from '../../../utilities/time'
+import { dayMonth } from '../../../utilities/date'
 import type { QaRecording } from '../../../types'
-import { Card, Pill } from '../../atoms'
+import { Button, Card, Pill } from '../../atoms'
 
 /** Recordings of the selected days, newest first (GET /api/recordings); a row opens it in the player. */
 export function RecordingListCard({
@@ -10,11 +11,19 @@ export function RecordingListCard({
   selectedId,
   onSelect,
   caption,
+  page,
+  totalPages,
+  loading,
+  onPageChange,
 }: {
   recordings: QaRecording[]
   selectedId: string | null
   onSelect: (id: string) => void
   caption: string
+  page: number
+  totalPages: number
+  loading: boolean
+  onPageChange: (page: number) => void
 }) {
   const id = useId()
   return (
@@ -43,16 +52,15 @@ export function RecordingListCard({
                     selected ? 'bg-[#fff1e6] ring-2 ring-orange' : 'bg-surface hover:bg-[#efefef]'
                   }`}
                 >
-                  <span className="flex items-center justify-between gap-2">
+                  <span className="flex max-w-full flex-wrap items-baseline gap-x-2 gap-y-0.5">
                     <span className="text-sm leading-5 font-semibold">{r.agent}</span>
-                    <span className="text-xs text-ink-soft tabular-nums">
-                      {dayMonth(r.at)} {hourMinute(r.at)}
-                    </span>
+                    <span title="Call UUID" className="font-mono text-[11px] leading-4 break-all text-ink-soft">{r.id}</span>
                   </span>
                   <span className="flex flex-wrap items-center gap-2 text-xs text-ink-soft">
                     <Pill tone="soft">{categoryLabel(r.category)}</Pill>
                     <span className="tabular-nums">{formatClock(r.durationSeconds)}</span>
                     <span>· {verificationLabel(r.verification)}</span>
+                    <span className="ml-auto tabular-nums">{dayMonth(r.at)} {hourMinute(r.at)}</span>
                   </span>
                 </button>
               </li>
@@ -60,6 +68,17 @@ export function RecordingListCard({
           })}
         </ul>
       )}
+      <nav aria-label="Pagination rekaman" className="flex flex-wrap items-center justify-center gap-2 border-t border-hairline pt-4">
+        <Button size="sm" disabled={loading || page <= 1} onClick={() => onPageChange(page - 1)}>
+          Sebelumnya
+        </Button>
+        <span className="text-sm text-ink-soft tabular-nums" aria-label={`Halaman ${page} dari ${totalPages}`}>
+          {page} / {totalPages}
+        </span>
+        <Button size="sm" disabled={loading || page >= totalPages} onClick={() => onPageChange(page + 1)}>
+          Berikutnya
+        </Button>
+      </nav>
     </Card>
   )
 }

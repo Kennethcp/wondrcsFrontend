@@ -1,6 +1,6 @@
 import { useId, useState, type FormEvent } from 'react'
 import type { NewTicket } from '../../../hooks/useAgentConsole'
-import { TICKET_CATEGORY_LABEL } from '../../../lib/labels'
+import { TICKET_CATEGORY_LABEL } from '../../../utilities/labels'
 import type { TicketCategory } from '../../../types'
 import { Button, Heading, Pill, TextArea, TextInput } from '../../atoms'
 import { ChipGroup, Drawer, Field, type ChipOption } from '../../molecules'
@@ -18,11 +18,13 @@ type MiniTicketFormProps = {
   defaults: MiniTicketDefaults
   onSubmit: (ticket: NewTicket) => void
   onCancel: () => void
+  pending?: boolean
+  disabled?: boolean
   /** Heading id for the surrounding dialog/region. */
   titleId: string
 }
 
-export function MiniTicketForm({ callUuid, defaults, onSubmit, onCancel, titleId }: MiniTicketFormProps) {
+export function MiniTicketForm({ callUuid, defaults, onSubmit, onCancel, titleId, pending = false, disabled = false }: MiniTicketFormProps) {
   const id = useId()
   const [category, setCategory] = useState<TicketCategory>(defaults.category)
   const [subject, setSubject] = useState(defaults.subject)
@@ -32,6 +34,7 @@ export function MiniTicketForm({ callUuid, defaults, onSubmit, onCancel, titleId
 
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
+    if (pending || disabled) return
     if (!subject.trim()) {
       setError('Subjek wajib diisi.')
       return
@@ -40,7 +43,7 @@ export function MiniTicketForm({ callUuid, defaults, onSubmit, onCancel, titleId
   }
 
   return (
-    <form onSubmit={submit} noValidate className="flex h-full flex-col">
+    <form onSubmit={submit} noValidate className="flex h-full flex-col" aria-busy={pending}>
       <div className="flex items-start justify-between gap-4">
         <div>
           <Heading id={titleId} size="xl">
@@ -51,6 +54,7 @@ export function MiniTicketForm({ callUuid, defaults, onSubmit, onCancel, titleId
         <button
           type="button"
           onClick={onCancel}
+          disabled={pending}
           aria-label="Tutup"
           className="-mt-1 grid size-9 shrink-0 place-items-center rounded-full text-[26px] leading-none text-ink-soft transition hover:bg-black/5"
         >
@@ -58,7 +62,7 @@ export function MiniTicketForm({ callUuid, defaults, onSubmit, onCancel, titleId
         </button>
       </div>
 
-      <div className="mt-5.5 flex flex-col gap-4.5">
+      <fieldset className="mt-5.5 flex flex-col gap-4.5" disabled={pending || disabled}>
         <Field label="Call UUID" htmlFor={`${id}-uuid`}>
           <TextInput id={`${id}-uuid`} value={callUuid} readOnly className="font-mono text-[13px]" />
         </Field>
@@ -113,14 +117,14 @@ export function MiniTicketForm({ callUuid, defaults, onSubmit, onCancel, titleId
         <p className="text-[13px] leading-4.5 font-medium text-ink-soft">
           Status awal: CREATED &nbsp;→&nbsp; tampil di aplikasi sebagai “Dibuat”
         </p>
-      </div>
+      </fieldset>
 
       <div className="mt-auto grid grid-cols-[160px_1fr] gap-4 pt-8">
-        <Button variant="outline" size="lg" onClick={onCancel}>
+        <Button variant="outline" size="lg" onClick={onCancel} disabled={pending}>
           Batal
         </Button>
-        <Button type="submit" variant="primary" size="lg">
-          Buat tiket
+        <Button type="submit" variant="primary" size="lg" disabled={pending || disabled}>
+          {pending ? 'Membuat tiket…' : 'Buat tiket'}
         </Button>
       </div>
     </form>
@@ -133,7 +137,7 @@ export function MiniTicketDrawer({
   ...formProps
 }: Omit<MiniTicketFormProps, 'titleId'> & { open: boolean }) {
   return (
-    <Drawer open={open} onClose={formProps.onCancel} labelledBy="mini-ticket-title">
+    <Drawer open={open} onClose={() => { if (!formProps.pending) formProps.onCancel() }} labelledBy="mini-ticket-title">
       <MiniTicketForm titleId="mini-ticket-title" {...formProps} />
     </Drawer>
   )

@@ -1,7 +1,7 @@
-import { initialsOf } from '../../../lib/people'
+import { initialsOf } from '../../../utilities/people'
 import { WorkspaceHeader } from '../shell'
 
-const SUPERVISOR_NAV = ['Wallboard', 'Performa', 'Fraud Watchlist', 'Recovery', 'Tiket & SLA', 'QA & Rekaman'] as const
+const SUPERVISOR_NAV = ['Wallboard', 'Riwayat', 'Performa', 'Fraud Watchlist', 'Recovery', 'Tiket & SLA', 'QA & Rekaman'] as const
 export type SupervisorNavItem = (typeof SUPERVISOR_NAV)[number]
 
 /** Supervisor Dashboard header. */

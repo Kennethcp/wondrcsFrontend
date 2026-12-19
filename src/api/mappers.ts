@@ -1,9 +1,10 @@
-import type { QaRecording, RecordingDetail, TimelineEvent } from '../types'
+import type { QaRecording, RecordingDetail, RecordingTimelineEvent, TimelineEvent } from '../types'
 import type { ApiRecording, ApiRecordingDetail } from './types'
-import { maskCif, maskPhone, person } from '../lib/people'
-import { formatSpan } from '../lib/time'
+import { maskCif, maskPhone, person } from '../utilities/people'
+import { formatSpan } from '../utilities/time'
 import type { CallRecord, EscalationTicket, FloorAgent, QueuedCall, RecoveryItem, Ticket, TicketNote } from '../types'
 import type {
+  ApiCallEvent,
   ApiCallbackItem,
   ApiDashboardSnapshot,
   ApiRosterEntry,
@@ -25,24 +26,24 @@ const VERIFICATION: Record<ApiVerificationStatus, CallRecord['verification']> = 
   UNVERIFIED: 'UNVERIFIED',
 }
 
-/** Calls that reached an outcome; QUEUED/RINGING/ONGOING/CANCELLED are not history. */
-export function isHistoryCall(call: ApiStaffCall) {
-  return call.status === 'ENDED' || call.status === 'MISSED' || call.status === 'FAILED'
+/** Calls with a terminal result. */
+export function isHistoryCall(call: Pick<ApiStaffCall, 'status'>) {
+  return call.status === 'ENDED' || call.status === 'MISSED' || call.status === 'FAILED' || call.status === 'CANCELLED'
 }
 
 /** One line of the agent's call history. The call list carries no customer name for logged-in callers. */
-export function toCallRecord(call: ApiStaffCall): CallRecord {
+export function toCallRecord(call: Pick<ApiStaffCall, 'uuid' | 'callerType' | 'guestName' | 'guestPhone' | 'status' | 'verificationStatus' | 'answeredAt' | 'queuedAt' | 'durationSec'> & { callReason: CallRecord['category'] }, callerName?: string): CallRecord {
   const guest = call.callerType === 'GUEST'
   const verification = VERIFICATION[call.verificationStatus] ?? 'UNVERIFIED'
   const guestState = verification === 'VERIFIED' ? 'terverifikasi' : verification === 'FAILED' ? '· verifikasi gagal' : ''
   return {
     id: call.uuid,
     at: ms(call.answeredAt ?? call.queuedAt),
-    name: guest ? (call.guestName ?? 'Tamu') : 'Nasabah wondr',
+    name: callerName || (guest ? (call.guestName ?? 'Tamu') : 'Nasabah wondr'),
     detail: guest ? `${maskPhone(call.guestPhone) ?? 'Tanpa nomor'} · Tamu ${guestState}`.trim() : 'Nasabah login',
     mode: call.callerType,
     category: call.callReason,
-    outcome: call.status === 'ENDED' ? 'COMPLETED' : call.status === 'FAILED' ? 'FAILED' : 'MISSED',
+    outcome: call.status === 'ENDED' ? 'COMPLETED' : call.status === 'FAILED' || call.status === 'CANCELLED' ? call.status : 'MISSED',
     verification,
     durationSeconds: call.durationSec ?? 0,
   }
@@ -158,6 +159,16 @@ const MARKER_TEXT: Partial<Record<string, [string, TimelineEvent['tone']]>> = {
   MEDIA_DISCONNECTED: ['Audio putus', 'orange'],
   MEDIA_RECONNECTED: ['Audio kembali', 'teal'],
   RECONNECTED: ['Reconnect', 'orange'],
+}
+
+/** The complete call event trail, including events outside the recorded audio. */
+export function toCallTimelineEvent(event: ApiCallEvent): RecordingTimelineEvent {
+  return {
+    at: ms(event.occurredAt),
+    code: event.type,
+    actorType: event.actorType,
+    detail: event.detail,
+  }
 }
 
 /** Markers on the player (events inside the recording), consent proof and the call's connection quality. */

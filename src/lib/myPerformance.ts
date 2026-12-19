@@ -1,10 +1,11 @@
 import { MY_PERIODS } from '../data/agentPerformanceSample'
 import type { CallRecord, PeriodKey, Ticket } from '../types'
-import { toCsv } from './download'
-import { formatNumber, formatPercent } from './format'
-import { categoryLabel } from './labels'
+import { toCsv } from '../utilities/download'
+import { formatNumber, formatPercent } from '../utilities/format'
+import { categoryLabel } from '../utilities/labels'
 import { deltasFor, rangeLabel, splitCategories, totalsOf, type PerformanceSummary } from './performance'
-import { dayMonth, formatClock, monthShort, startOfWeek } from './time'
+import { formatClock } from '../utilities/time'
+import { dayMonth, monthShort, startOfWeek } from '../utilities/date'
 
 export type VolumeBucket = { label: string; calls: number; resolved: number; escalated: number }
 export type FcrPoint = { label: string; pct: number }

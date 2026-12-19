@@ -70,6 +70,15 @@ const VERIFICATION_LABEL: Record<string, string> = {
 export const verificationLabel = (code: string) => VERIFICATION_LABEL[code] ?? humanize(code)
 
 const CALL_EVENT_LABEL: Record<string, string> = {
+  CREATED: 'Panggilan dibuat',
+  RINGING: 'Panggilan berdering',
+  ANSWERED: 'Panggilan dijawab',
+  ENDED: 'Panggilan berakhir',
+  MISSED: 'Panggilan tidak terjawab',
+  FAILED: 'Panggilan gagal',
+  CANCELLED: 'Panggilan dibatalkan',
+  REJECTED: 'Panggilan ditolak',
+  RING_TIMEOUT: 'Waktu menjawab habis',
   CALL_QUEUED: 'Masuk antrean',
   CALL_RINGING: 'Berdering',
   CALL_ANSWERED: 'Panggilan dijawab',
@@ -81,6 +90,8 @@ const CALL_EVENT_LABEL: Record<string, string> = {
   CALL_RESUMED: 'Panggilan dilanjutkan',
   RECORDING_CONSENT_GIVEN: 'Nasabah setuju direkam',
   RECORDING_CONSENT_DECLINED: 'Nasabah menolak direkam',
+  RECORDING_STARTED: 'Rekaman dimulai',
+  RECORDING_STOPPED: 'Rekaman dihentikan',
   VERIFY_ATTEMPT: 'Percobaan verifikasi',
   VERIFICATION_ATTEMPT: 'Percobaan verifikasi',
   VERIFIED: 'Verifikasi berhasil',
@@ -90,6 +101,7 @@ const CALL_EVENT_LABEL: Record<string, string> = {
   TICKET_CREATED: 'Tiket dibuat',
   ACTION_CARD_PUSHED: 'Kartu aksi dikirim ke nasabah',
   NOTES_SAVED: 'Catatan disimpan',
+  MEDIA_CONNECTED: 'Audio tersambung',
   MEDIA_DISCONNECTED: 'Audio terputus',
   MEDIA_RECONNECTED: 'Audio tersambung kembali',
   SIGNALING_DISCONNECTED: 'Koneksi sinyal terputus',

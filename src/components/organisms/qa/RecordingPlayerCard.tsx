@@ -1,8 +1,9 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useImperativeHandle, useRef, useState, type Ref } from 'react'
 import { errorMessage, UserFacingError } from '../../../api/http'
-import { categoryLabel } from '../../../lib/labels'
-import { dayMonth, formatClock, hourMinute, timeOfDay } from '../../../lib/time'
-import { decodeLoudness } from '../../../lib/waveform'
+import { categoryLabel } from '../../../utilities/labels'
+import { formatClock, hourMinute, timeOfDay } from '../../../utilities/time'
+import { dayMonth } from '../../../utilities/date'
+import { decodeLoudness } from '../../../utilities/waveform'
 import type { QaRecording, RecordingDetail, TimelineTone } from '../../../types'
 import { Card, PauseIcon, Pill, PlayIcon } from '../../atoms'
 import { ChipGroup, Waveform } from '../../molecules'
@@ -24,6 +25,7 @@ const MARKER: Record<TimelineTone, string> = {
 
 /** A playback link issued by the backend (audited as ISSUED; streaming is audited as STREAMED). */
 export type PlaybackLink = { src: string; issuedAt: number; expiresAt: number }
+export type RecordingPlayerHandle = { seek: (second: number) => void }
 
 /**
  * Consent-verified recording: real audio from the backend drawn as a sound wave, event
@@ -36,22 +38,28 @@ export function RecordingPlayerCard({
   detail,
   requestLink,
   onError,
+  onPlaybackPositionChange,
+  ref,
 }: {
   recording: QaRecording
   detail: RecordingDetail | undefined
   /** GET /api/calls/:uuid/recording-url; resolves null when refused. */
   requestLink: () => Promise<PlaybackLink | null>
   onError: (message: string) => void
+  onPlaybackPositionChange: (second: number) => void
+  ref: Ref<RecordingPlayerHandle>
 }) {
   const id = useId()
   const audio = useRef<HTMLAudioElement>(null)
   /** Object URL of the downloaded audio; revoked on unmount. */
   const audioUrl = useRef<string | null>(null)
   const mounted = useRef(true)
+  const hasPlayed = useRef(false)
   const [link, setLink] = useState<PlaybackLink | null>(null)
   const [levels, setLevels] = useState<number[] | null>(null)
   const [waveFailed, setWaveFailed] = useState(false)
   const [position, setPosition] = useState(0)
+  const positionRef = useRef(0)
   const [playing, setPlaying] = useState(false)
   const [loading, setLoading] = useState(false)
   const [speed, setSpeed] = useState(1)
@@ -101,10 +109,10 @@ export function RecordingPlayerCard({
     const el = audio.current
     if (!el || loading) return
     const first = !audioUrl.current
+    if (from !== undefined) seek(from)
     if (!(await load(el))) return
     // Start where the user scrubbed to before the audio was loaded.
-    if (from !== undefined) el.currentTime = from
-    else if (first) el.currentTime = position
+    if (first) el.currentTime = positionRef.current
     el.playbackRate = speed
     try {
       await el.play()
@@ -118,10 +126,20 @@ export function RecordingPlayerCard({
     else void play()
   }
 
-  const seek = (second: number) => {
+  const updatePosition = (second: number) => {
+    positionRef.current = second
     setPosition(second)
-    if (audioUrl.current && audio.current) audio.current.currentTime = second
+    onPlaybackPositionChange(second)
   }
+
+  const seek = (second: number) => {
+    if (!Number.isFinite(second)) return
+    const target = Math.max(0, Math.min(recording.durationSeconds, second))
+    updatePosition(target)
+    if (audioUrl.current && audio.current) audio.current.currentTime = target
+  }
+
+  useImperativeHandle(ref, () => ({ seek }))
 
   return (
     <Card labelledBy={id} className="gap-4">
@@ -143,10 +161,22 @@ export function RecordingPlayerCard({
       <audio
         ref={audio}
         preload="none"
-        onTimeUpdate={(e) => setPosition(e.currentTarget.currentTime)}
-        onPlay={() => setPlaying(true)}
-        onPause={() => setPlaying(false)}
-        onEnded={() => setPlaying(false)}
+        onTimeUpdate={(e) => {
+          if (hasPlayed.current) updatePosition(e.currentTarget.currentTime)
+        }}
+        onPlay={(e) => {
+          hasPlayed.current = true
+          setPlaying(true)
+          updatePosition(e.currentTarget.currentTime)
+        }}
+        onPause={(e) => {
+          setPlaying(false)
+          if (hasPlayed.current) updatePosition(e.currentTarget.currentTime)
+        }}
+        onEnded={(e) => {
+          setPlaying(false)
+          updatePosition(e.currentTarget.currentTime)
+        }}
         onError={() => {
           setPlaying(false)
           if (audioUrl.current) onError('Audio rekaman tidak bisa diputar di browser ini. Coba buka dengan Chrome atau Edge versi terbaru.')

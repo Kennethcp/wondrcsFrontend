@@ -2,8 +2,11 @@ import type { PersonTone, TeamAgent } from '../types'
 
 const TONES: PersonTone[] = ['teal', 'mint', 'orange', 'lime', 'purple']
 
-/** "Rina Prameswari" → "RP" */
-export function initialsOf(name: string) {
+/** Default: first and last words. Agent views use the first two words. */
+export function initialsOf(name: string, style: 'first-last' | 'first-two' = 'first-last') {
+  if (style === 'first-two') {
+    return name.split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase()
+  }
   const parts = name.trim().split(/\s+/).filter(Boolean)
   const letters = parts.length > 1 ? parts[0][0] + parts.at(-1)![0] : (parts[0] ?? '?').slice(0, 2)
   return letters.toUpperCase()

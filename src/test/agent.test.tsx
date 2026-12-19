@@ -1,26 +1,44 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen } from '@testing-library/react/pure'
 import userEvent from '@testing-library/user-event'
-import { expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { GuestVerificationCard } from '../components/organisms/call/GuestVerificationCard'
+import type { GuestAnswers } from '../types'
 import { call } from './callFixture'
 
+let onVerify: ReturnType<typeof vi.fn<(answers: GuestAnswers) => void>>
+let user: ReturnType<typeof userEvent.setup>
+
+let testContainer: HTMLDivElement
+let view: Pick<ReturnType<typeof render>, 'unmount'> | undefined
+
+beforeEach(() => {
+  testContainer = document.body.appendChild(document.createElement('div'))
+  view = undefined
+  onVerify = vi.fn()
+  user = userEvent.setup()
+})
+
+afterEach(() => {
+  view?.unmount()
+  testContainer.remove()
+  onVerify.mockReset()
+})
+
 it('tidak mengirim permintaan verifikasi jika jawaban kosong', async () => {
-  const onVerify = vi.fn()
-  render(<GuestVerificationCard call={call} onVerify={onVerify} />)
-  await userEvent.setup().click(screen.getByRole('button', { name: 'Verifikasi' }))
+  view = render(<GuestVerificationCard call={call} onVerify={onVerify} />, { container: testContainer })
+  await user.click(screen.getByRole('button', { name: 'Verifikasi' }))
   expect(screen.getByText('Isi ketiga jawaban sebelum dicocokkan.')).toBeVisible()
   expect(onVerify).not.toHaveBeenCalled()
 })
 
 it('mengunci verifikasi setelah tiga kegagalan', async () => {
-  const onVerify = vi.fn()
   const attempts = Array.from({ length: 3 }, () => ({ ok: false }))
-  render(<GuestVerificationCard call={{ ...call, attempts }} onVerify={onVerify} />)
+  view = render(<GuestVerificationCard call={{ ...call, attempts }} onVerify={onVerify} />, { container: testContainer })
   const submit = screen.getByRole('button', { name: 'Verifikasi' })
   expect(screen.getByText('Verifikasi terkunci')).toBeVisible()
   expect(screen.getByRole('textbox', { name: 'Nomor HP terdaftar' })).toBeDisabled()
   expect(submit).toBeDisabled()
-  await userEvent.setup().click(submit)
+  await user.click(submit)
   expect(onVerify).not.toHaveBeenCalled()
 })
 
@@ -28,9 +46,7 @@ it.each([
   ['31021990', false],
   ['28021990', true],
 ] as const)('A5/AC-07: memvalidasi tanggal lahir %s sebelum mengirim jawaban', async (birthDate, valid) => {
-  const onVerify = vi.fn()
-  const user = userEvent.setup()
-  render(<GuestVerificationCard call={call} onVerify={onVerify} />)
+  view = render(<GuestVerificationCard call={call} onVerify={onVerify} />, { container: testContainer })
 
   await user.type(screen.getByRole('textbox', { name: 'Nomor HP terdaftar' }), '081200000001')
   await user.type(screen.getByRole('textbox', { name: 'Tanggal lahir' }), birthDate)

@@ -1,9 +1,14 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { io } from 'socket.io-client'
+import { listRecentCalls } from '../api/endpoints'
 import { apiOrigin, currentAuthToken, errorMessage, UserFacingError } from '../api/http'
+import { isHistoryCall, toCallRecord } from '../api/mappers'
 import { VoiceEngine, type RealtimeSession } from '../lib/backend'
-import { categoryLabel, humanize } from '../lib/labels'
+import { humanize } from '../utilities/labels'
+import { initialsOf } from '../utilities/people'
+import { ticketFilterStatuses, type TicketFilter } from '../utilities/tickets'
 import { pushAudioLevels, resetAudioLevels } from './useAudioLevels'
+import { useResource } from './useResource'
 import { request, timeline, toTicket, type Availability, type Blocked, type CallEvent, type Card, type CustomerDto, type Incoming, type Page, type Session, type Staff, type StaffCall, type TicketDto } from '../lib/staffApi'
 import type { AgentStatus, BlockReason, CallRecord, CallSession, DebitCard, GuestAnswers, TicketCategory, TicketStatus } from '../types'
 
@@ -19,7 +24,7 @@ const verified = (call: StaffCall) => call.verificationStatus === 'LOGGED_IN' ||
 const statusFor = (availability: Availability): AgentStatus =>
   availability === 'AWAY' ? 'away' : availability === 'OFFLINE' ? 'offline' : 'available'
 const time = (date: string | null) => date ? Date.parse(date) : undefined
-const initialsOf = (name: string) => name.split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase()
+
 /** The app's call context as one line, e.g. "Transaksi QRIS · Failed · Ref. TX-20261207-991 · Kartu •••• 4321". */
 function contextDetail(context: Incoming['context']) {
   if (!context) return ''
@@ -53,7 +58,7 @@ function callFor(call: StaffCall, incoming?: Incoming): CallSession {
   return {
     uuid: call.uuid, phase: call.status === 'RINGING' ? 'ringing' : call.status === 'ONGOING' ? 'active' : 'wrapUp',
     caller: {
-      name, initials: initialsOf(name),
+      name, initials: initialsOf(name, 'first-two'),
       mode: call.callerType, category: call.callReason, emergency,
       maskedPhone: incoming?.customer?.phone ?? call.guestPhone ?? '—',
       maskedCif: incoming?.customer?.cif ? `•••• ${incoming.customer.cif.slice(-4)}` : undefined,
@@ -70,21 +75,46 @@ function callFor(call: StaffCall, incoming?: Incoming): CallSession {
   }
 }
 
-function recordFor(call: StaffCall): CallRecord {
-  return {
-    id: call.uuid, at: Date.parse(call.queuedAt), name: nameFor(call), detail: categoryLabel(call.callReason),
-    mode: call.callerType, category: call.callReason, outcome: call.status === 'ENDED' ? 'COMPLETED' : 'MISSED',
-    verification: call.verificationStatus === 'LOGGED_IN' ? 'AUTHENTICATED' : call.verificationStatus,
-    durationSeconds: call.durationSec ?? 0,
-  }
-}
-
-export function useAgentConsole(session: Session) {
+export function useAgentConsole(session: Session, ticketsNeeded = true, now = Date.now(), ticketFilter: TicketFilter = 'all', ticketPage = 1) {
   const [availability, setAvailability] = useState(session.staff.agent?.availability ?? 'OFFLINE')
   const [statusSince, setStatusSince] = useState(time(session.staff.agent?.statusChangedAt ?? null) ?? Date.now())
   const [call, setCall] = useState<CallSession | null>(null)
-  const [history, setHistory] = useState<CallRecord[]>([])
+  const agentId = session.staff.id
+  const dayStart = new Date(now).setHours(0, 0, 0, 0)
+  // Read only today's call statistics, allowing a short queue-time overlap across midnight.
+  const summarySince = dayStart - 3_600_000
+  const recent = useResource(`agent-recent-history-${agentId}-${dayStart}`, async (signal) => {
+    const result = await listRecentCalls(
+      signal,
+      (item) => item.agentId === agentId && isHistoryCall(item),
+      { limit: 0, pageSize: 100, includeSince: summarySince },
+    )
+    signal.throwIfAborted()
+    return { records: result.calls.map((item) => toCallRecord(item)), complete: result.complete, total: result.total }
+  })
+  const source = recent.data
+  const historyResource = recent
+  const refreshHistory = useEffectEvent(() => recent.reload())
+  // Terminal server events may arrive while paginated history is still loading.
+  const [historyUpdates, setHistoryUpdates] = useState<{ agentId: number; records: Map<string, CallRecord> }>(() => ({ agentId, records: new Map() }))
+  const history = useMemo(() => {
+    const records = new Map(source?.records.map((item) => [item.id, item]))
+    if (historyUpdates.agentId === agentId) {
+      historyUpdates.records.forEach((record, id) => records.set(id, record))
+    }
+    return [...records.values()].sort((a, b) => b.at - a.at)
+  }, [agentId, source?.records, historyUpdates])
   const [tickets, setTickets] = useState<ReturnType<typeof toTicket>[]>([])
+  const [ticketListing, setTicketListing] = useState<{ key: string; ids: string[]; total: number; page: number; pageSize: number }>()
+  const ticketListKey = `${agentId}:${ticketFilter}:${ticketPage}`
+  const ticketResource = useResource(ticketsNeeded ? ticketListKey : null, loadTickets)
+  const ticketsLoading = ticketResource.loading
+  const ticketList = ticketListing?.key === ticketListKey ? ticketListing : undefined
+  const ticketPageItems = (ticketList?.ids ?? []).flatMap((id) => {
+    const ticket = tickets.find((item) => item.id === id)
+    return ticket ? [ticket] : []
+  })
+  const [pendingActions, setPendingActions] = useState<ReadonlyMap<string, string>>(() => new Map())
   const [error, setError] = useState<string | null>(null)
   const [audioReady, setAudioReady] = useState(false)
   const current = useRef<CallSession | null>(null)
@@ -105,16 +135,36 @@ export function useAgentConsole(session: Session) {
     setStatusSince(Date.parse(changedAt))
     if (next === 'AVAILABLE' && current.current?.phase === 'wrapUp') updateCall(null)
   }
-  async function loadHistory() {
-    const data = await request<Page<StaffCall>>('/api/calls?pageSize=100', token)
-    setHistory(data.items.filter((item) => item.agentId === session.staff.id && ['ENDED', 'MISSED', 'FAILED', 'CANCELLED'].includes(item.status)).map(recordFor))
-    return data.items
+  function recordHistory(dto: StaffCall) {
+    if (dto.agentId !== agentId || !isHistoryCall(dto)) return
+    const active = current.current
+    const record = toCallRecord(dto, active?.uuid === dto.uuid ? active.caller.name : undefined)
+    setHistoryUpdates((previous) => {
+      const records = new Map(previous.agentId === agentId ? previous.records : [])
+      const existing = records.get(record.id)
+      // The duplicate terminal event from the other socket must not discard the known caller name.
+      records.set(record.id, { ...record, name: active?.uuid === dto.uuid ? record.name : existing?.name ?? record.name })
+      return { agentId, records }
+    })
   }
-  async function loadTickets() {
-    const data = await request<Page<TicketDto>>('/api/tickets?pageSize=100', token)
-    setTickets((old) => data.items.map((item) => ({
-      ...toTicket(item), notes: old.find((ticket) => ticket.id === item.ticketNumber)?.notes ?? [],
-    })))
+  async function loadTickets(signal: AbortSignal) {
+    try {
+      const query = new URLSearchParams({ page: String(ticketPage), pageSize: '15' })
+      for (const status of ticketFilterStatuses(ticketFilter) ?? []) query.append('status', status)
+      const data = await request<Page<TicketDto> & { page?: number; pageSize?: number }>(`/api/tickets?${query}`, token, 'GET', undefined, signal)
+      if (signal.aborted) return
+      setTickets((old) => {
+        const records = new Map(old.map((ticket) => [ticket.id, ticket]))
+        for (const item of data.items) {
+          records.set(item.ticketNumber, { ...toTicket(item), notes: records.get(item.ticketNumber)?.notes ?? [] })
+        }
+        return [...records.values()]
+      })
+      setTicketListing({ key: ticketListKey, ids: data.items.map((item) => item.ticketNumber), total: data.total, page: data.page ?? ticketPage, pageSize: data.pageSize ?? 15 })
+    } catch (cause) {
+      if (!signal.aborted) setError(errorMessage(cause))
+      throw cause
+    }
   }
   /**
    * A verified guest is linked to a customer (`customerId`). The call carries no name or phone for it,
@@ -137,7 +187,7 @@ export function useAgentConsole(session: Session) {
           identified: true,
           guestName: latest.caller.name,
           name: customer.fullName,
-          initials: initialsOf(customer.fullName),
+          initials: initialsOf(customer.fullName, 'first-two'),
           maskedPhone: customer.phone ?? digits,
           maskedCif: `•••• ${customer.cif.slice(-4)}`,
         },
@@ -157,11 +207,11 @@ export function useAgentConsole(session: Session) {
   }
   async function loadCallDetails(dto: StaffCall, verifiedPhone = dto.guestPhone) {
     const route = `/api/calls/${encodeURIComponent(dto.uuid)}`
-    void identifyGuest(dto, verifiedPhone)
     const results = await Promise.allSettled([
       request<CallEvent[]>(`${route}/events`, token),
       verified(dto) && dto.status === 'ONGOING' ? loadCallerCards(dto.uuid, route) : Promise.resolve(),
       request<Page<TicketDto>>(`/api/tickets?pageSize=100&callUuid=${encodeURIComponent(dto.uuid)}`, token),
+      identifyGuest(dto, verifiedPhone),
     ] as const)
     const [events, , linkedTickets] = results
     if (events.status === 'fulfilled') {
@@ -181,6 +231,7 @@ export function useAgentConsole(session: Session) {
     if (failed?.status === 'rejected') throw failed.reason
   }
   function onCallState(dto: StaffCall) {
+    recordHistory(dto)
     const active = current.current
     if (active?.uuid !== dto.uuid) return
     if (dto.status === 'RINGING' || (active.phase === 'ringing' && dto.status === 'ONGOING')) return
@@ -188,13 +239,11 @@ export function useAgentConsole(session: Session) {
       voice.current?.stopAll()
       setAudioReady(false)
       updateCall(null)
-      void run('history', loadHistory)
       return
     }
     if (dto.status === 'ENDED') {
       voice.current?.stopAll()
       setAudioReady(false)
-      void run('history', loadHistory)
     }
     patchCall(dto.uuid, {
       phase: dto.status === 'ENDED' ? 'wrapUp' : 'active', answeredAt: time(dto.answeredAt),
@@ -204,9 +253,10 @@ export function useAgentConsole(session: Session) {
     })
     void run('details', () => loadCallDetails(dto))
   }
-  async function run(key: string, task: () => Promise<unknown>): Promise<boolean> {
+  async function run(key: string, task: () => Promise<unknown>, action = key): Promise<boolean> {
     if (pending.current.has(key)) return false
     pending.current.add(key)
+    setPendingActions((previous) => new Map(previous).set(key, action))
     try {
       await task()
       return true
@@ -215,6 +265,11 @@ export function useAgentConsole(session: Session) {
       return false
     } finally {
       pending.current.delete(key)
+      setPendingActions((previous) => {
+        const next = new Map(previous)
+        next.delete(key)
+        return next
+      })
     }
   }
   async function attachVoice(uuid: string, realtime: RealtimeSession) {
@@ -242,6 +297,7 @@ export function useAgentConsole(session: Session) {
 
   useEffect(() => {
     let disposed = false
+    let connected = false
     // auth as a callback: every reconnect sends the newest access token, not the one from login.
     const socket = io(apiOrigin(), {
       path: '/ws/signaling',
@@ -257,6 +313,8 @@ export function useAgentConsole(session: Session) {
     socket.on('call_state', onCallState)
     socket.on('connect_error', () => setError('Koneksi ke server panggilan terputus. Sistem sedang mencoba menyambung kembali, tunggu sebentar.'))
     socket.on('connect', () => {
+      if (connected) refreshHistory()
+      connected = true
       void run('recover', async () => {
         const page = await request<Page<StaffCall>>('/api/calls?status=ONGOING&pageSize=100', token)
         const active = page.items.find((item) => item.agentId === session.staff.id)
@@ -266,8 +324,6 @@ export function useAgentConsole(session: Session) {
         }
       })
     })
-    void run('history', loadHistory)
-    void run('tickets', loadTickets)
     return () => {
       disposed = true
       socket.disconnect()
@@ -277,10 +333,10 @@ export function useAgentConsole(session: Session) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token, session.staff.id])
 
-  function callAction(operation: (active: CallSession, route: string) => Promise<unknown>) {
+  function callAction(action: string, operation: (active: CallSession, route: string) => Promise<unknown>) {
     const active = current.current
     if (!active) return Promise.resolve(false)
-    return run('call-action', () => operation(active, `/api/calls/${encodeURIComponent(active.uuid)}`))
+    return run('call-action', () => operation(active, `/api/calls/${encodeURIComponent(active.uuid)}`), action)
   }
   async function updateAvailability(next: AgentStatus) {
     const staff = await request<Staff>('/api/staff/me/availability', token, 'PUT', { availability: next.toUpperCase() })
@@ -294,17 +350,17 @@ export function useAgentConsole(session: Session) {
   }
 
   const actions = {
-    setStatus: (next: AgentStatus) => run('availability', () => updateAvailability(next)),
-    answer: () => callAction(async (active, route) => {
+    setStatus: (next: AgentStatus) => run('availability', () => updateAvailability(next), 'setStatus'),
+    answer: () => callAction('answer', async (active, route) => {
       const dto = await request<StaffCall & { session: RealtimeSession }>(`${route}/answer`, token, 'POST')
       updateCall({ ...active, phase: 'active', answeredAt: time(dto.answeredAt), verified: verified(dto) })
       await Promise.all([run('audio', () => attachVoice(active.uuid, dto.session)), run('details', () => loadCallDetails(dto))])
     }),
-    reject: () => callAction(async (active, route) => {
+    reject: () => callAction('reject', async (active, route) => {
       await request(`${route}/reject`, token, 'POST')
       if (current.current?.uuid === active.uuid) updateCall(null)
     }),
-    reconnectAudio: () => callAction(async (active, route) => {
+    reconnectAudio: () => callAction('reconnectAudio', async (active, route) => {
       const data = await request<{ session: RealtimeSession }>(`${route}/session`, token, 'POST')
       await attachVoice(active.uuid, data.session)
     }),
@@ -318,11 +374,11 @@ export function useAgentConsole(session: Session) {
     toggleMute: () => {
       if (current.current && voice.current && audioReady) patchCall(current.current.uuid, { muted: voice.current.toggleMute() })
     },
-    end: () => callAction(async (active, route) => {
+    end: () => callAction('end', async (active, route) => {
       onCallState(await request<StaffCall>(`${route}/end`, token, 'POST', { notes: active.notes }))
     }),
-    finishWrapUp: () => run('availability', () => updateAvailability('available')),
-    verify: (answers: GuestAnswers) => callAction(async (active, route) => {
+    finishWrapUp: () => run('availability', () => updateAvailability('available'), 'finishWrapUp'),
+    verify: (answers: GuestAnswers) => callAction('verify', async (active, route) => {
       const match = /^(\d{2})[/-](\d{2})[/-](\d{4})$/.exec(answers.birthDate.trim())
       const birthDate = match ? `${match[3]}-${match[2]}-${match[1]}` : answers.birthDate.trim()
       const result = await request<{ match: boolean; attemptsLeft: number }>(`${route}/verify`, token, 'POST', {
@@ -339,7 +395,7 @@ export function useAgentConsole(session: Session) {
         throw error
       }
     }),
-    block: (cardId: string, reason: BlockReason) => callAction(async (active, route) => {
+    block: (cardId: string, reason: BlockReason) => callAction('block', async (active, route) => {
       const card = active.cards.find((item) => item.id === cardId)
       if (!card) throw new UserFacingError('Kartu tidak ditemukan di data nasabah ini. Muat ulang daftar kartu, lalu coba lagi.')
       const result = await request<Blocked>(`${route}/cards/${encodeURIComponent(cardId)}/block`, token, 'POST', { reason })
@@ -348,18 +404,18 @@ export function useAgentConsole(session: Session) {
         cards: (current.current?.cards ?? []).map((item) => item.id === cardId ? { ...item, status: 'BLOCKED', blockRef: result.blockRef } : item),
       })
     }),
-    reportFraud: (summary: string) => callAction(async (active, route) => {
+    reportFraud: (summary: string) => callAction('reportFraud', async (active, route) => {
       await request(`${route}/fraud-report`, token, 'POST', { summary })
       patchCall(active.uuid, { fraudReported: true })
     }),
     setNotes: (notes: string) => {
       if (current.current) patchCall(current.current.uuid, { notes })
     },
-    saveNotes: () => callAction(async (active, route) => {
+    saveNotes: () => callAction('saveNotes', async (active, route) => {
       await request(`${route}/notes`, token, 'PUT', { notes: active.notes })
       patchCall(active.uuid, { notesSavedAt: Date.now() })
     }),
-    createTicket: (ticket: NewTicket) => callAction(async (active) => {
+    createTicket: (ticket: NewTicket) => callAction('createTicket', async (active) => {
       const created = await request<TicketDto>('/api/tickets', token, 'POST', {
         callUuid: active.uuid, category: ticket.category, subject: ticket.subject,
         description: ticket.internalNote.trim() || ticket.subject, contactPhone: active.caller.mode === 'GUEST' && active.caller.maskedPhone !== '—' ? active.caller.maskedPhone : undefined,
@@ -371,7 +427,7 @@ export function useAgentConsole(session: Session) {
         if (!saved) setError(`Tiket ${created.ticketNumber} sudah dibuat. Catatan publik belum tersimpan.`)
       }
     }),
-    openTicket: (id: string) => run(`ticket:${id}`, async () => mergeTicket(await request<TicketDto>(`/api/tickets/${encodeURIComponent(id)}`, token))),
+    openTicket: (id: string) => run(`ticket:${id}`, async () => mergeTicket(await request<TicketDto>(`/api/tickets/${encodeURIComponent(id)}`, token)), 'detail'),
     updateTicket: async (id: string, expectedStatus: TicketStatus, status: TicketStatus, details?: { message?: string; resolutionNotes?: string }) => {
       let saved = false
       await run(`ticket:${id}`, async () => {
@@ -388,13 +444,18 @@ export function useAgentConsole(session: Session) {
           return
         }
         mergeTicket(await request<TicketDto>(route, token, 'PATCH', { status, ...details }))
+        if (ticketFilter !== 'all' && !ticketFilterStatuses(ticketFilter)?.includes(status)) {
+          setTicketListing((listing) => listing && listing.key === ticketListKey && listing.ids.includes(id)
+            ? { ...listing, total: Math.max(0, listing.total - 1), ids: listing.ids.filter((ticketId) => ticketId !== id) }
+            : listing)
+        }
         saved = true
-      })
+      }, 'status')
       return saved
     },
-    addTicketNote: (id: string, text: string, visibility: 'public' | 'internal') => run(`ticket:${id}`, async () => mergeTicket(await request<TicketDto>(`/api/tickets/${encodeURIComponent(id)}/notes`, token, 'POST', { message: text, isPublic: visibility === 'public' }))),
+    addTicketNote: (id: string, text: string, visibility: 'public' | 'internal') => run(`ticket:${id}`, async () => mergeTicket(await request<TicketDto>(`/api/tickets/${encodeURIComponent(id)}/notes`, token, 'POST', { message: text, isPublic: visibility === 'public' })), 'note'),
   }
-  return { state: { call, history, tickets, status: statusFor(availability), statusSince }, actions, error, clearError: () => setError(null), audioReady }
+  return { state: { call, history, tickets, status: statusFor(availability), statusSince }, historyResource, historyPartial: source?.complete !== true, historyTotal: source?.total, ticketsLoading: ticketsNeeded && ticketsLoading, ticketPageItems, ticketList, pendingActions, actions, error, clearError: () => setError(null), audioReady }
 }
 
 export type ConsoleActions = ReturnType<typeof useAgentConsole>['actions']

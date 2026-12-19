@@ -1,24 +1,4 @@
-const pad = (n: number) => String(n).padStart(2, '0')
-
-/** Seconds as "mm:ss", or "h:mm:ss" from one hour. */
-export function formatClock(totalSeconds: number) {
-  const s = Math.max(0, Math.floor(totalSeconds))
-  const h = Math.floor(s / 3600)
-  const mmss = `${pad(Math.floor((s % 3600) / 60))}:${pad(s % 60)}`
-  return h > 0 ? `${h}:${mmss}` : mmss
-}
-
-/** "HH:MM:SS" wall-clock time. */
-export function timeOfDay(ms: number) {
-  const d = new Date(ms)
-  return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`
-}
-
-/** "HH:MM" wall-clock time. */
-export function hourMinute(ms: number) {
-  const d = new Date(ms)
-  return `${pad(d.getHours())}:${pad(d.getMinutes())}`
-}
+import { padTwoDigits } from './format'
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des']
 
@@ -40,16 +20,11 @@ export function dayLabel(ms: number, now: number) {
 /** "20261211" */
 export function compactDate(ms: number) {
   const d = new Date(ms)
-  return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`
+  return `${d.getFullYear()}${padTwoDigits(d.getMonth() + 1)}${padTwoDigits(d.getDate())}`
 }
 
 export function isSameDay(a: number, b: number) {
   return new Date(a).toDateString() === new Date(b).toDateString()
-}
-
-/** Whole seconds from `from` to `now` (never negative). */
-export function secondsSince(from: number, now: number) {
-  return Math.max(0, Math.floor((now - from) / 1000))
 }
 
 const DAYS = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu']
@@ -71,17 +46,6 @@ export function startOfWeek(ms: number) {
   d.setHours(0, 0, 0, 0)
   d.setDate(d.getDate() - ((d.getDay() + 6) % 7))
   return d.getTime()
-}
-
-/** A duration as "2h 4j", "3j 20m" or "40m" (h = hari, j = jam, m = menit). */
-export function formatSpan(ms: number) {
-  const totalMinutes = Math.max(0, Math.floor(Math.abs(ms) / 60_000))
-  const days = Math.floor(totalMinutes / 1440)
-  const hours = Math.floor((totalMinutes % 1440) / 60)
-  const minutes = totalMinutes % 60
-  if (days > 0) return hours ? `${days}h ${hours}j` : `${days}h`
-  if (hours > 0) return minutes ? `${hours}j ${minutes}m` : `${hours}j`
-  return `${minutes}m`
 }
 
 /** "Des" — the month `monthsBack` months before the one containing `ms`. */

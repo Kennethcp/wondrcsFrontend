@@ -1,5 +1,6 @@
 import { useId, useState } from 'react'
-import { shortDate, timeOfDay } from '../../../lib/time'
+import { timeOfDay } from '../../../utilities/time'
+import { shortDate } from '../../../utilities/date'
 import { TICKET_STATUS } from '../../../lib/tones'
 import type { Ticket, TicketNote, TicketStatus } from '../../../types'
 import { Button, Card, Divider, Heading, Pill } from '../../atoms'
@@ -28,11 +29,13 @@ export function TicketDetail({
   statusLocked,
   onChangeStatus,
   onAddNote,
+  pendingAction,
 }: {
   ticket: Ticket
   statusLocked: boolean
   onChangeStatus: (status: TicketStatus, details?: { message?: string; resolutionNotes?: string }) => Promise<boolean>
-  onAddNote: (text: string, visibility: TicketNote['visibility']) => void
+  onAddNote: (text: string, visibility: TicketNote['visibility']) => Promise<boolean>
+  pendingAction?: string
 }) {
   const id = useId()
   const [pendingStatus, setPendingStatus] = useState<TicketStatusAction | null>(null)
@@ -63,7 +66,7 @@ export function TicketDetail({
             <Button
               key={t.to}
               variant={t.variant}
-              disabled={statusLocked}
+              disabled={statusLocked || Boolean(pendingAction)}
               onClick={() => {
                 if (t.to === 'WAITING_CUSTOMER' || t.to === 'COMPLETED') setPendingStatus(t.to)
                 else void onChangeStatus(t.to)
@@ -74,6 +77,9 @@ export function TicketDetail({
           ))}
         </div>
       </div>
+
+      {pendingAction === 'detail' && <p role="status" className="text-sm text-ink-soft">Memuat detail tiket…</p>}
+      {pendingAction === 'status' && <p role="status" className="text-sm text-ink-soft">Memproses perubahan status tiket…</p>}
 
       {ticket.assignedTo && (
         <p className="text-sm text-ink-soft">
@@ -130,7 +136,9 @@ export function TicketDetail({
           <Heading as="h3" id={`${id}-notes`}>
             Catatan
           </Heading>
-          {ticket.notes.length === 0 ? (
+          {pendingAction === 'detail' && ticket.notes.length === 0 ? (
+            <p role="status" className="mt-3 text-[13px] text-ink-soft">Memuat catatan tiket…</p>
+          ) : ticket.notes.length === 0 ? (
             <p className="mt-3 text-[13px] text-ink-soft">Belum ada catatan.</p>
           ) : (
             <ul className="mt-3 flex flex-col gap-2">
@@ -141,7 +149,7 @@ export function TicketDetail({
           )}
         </section>
 
-        <TicketNoteForm titleId={`${id}-add`} disabled={cancelled} onAdd={onAddNote} />
+        <TicketNoteForm titleId={`${id}-add`} disabled={cancelled || Boolean(pendingAction)} sending={pendingAction === 'note'} onAdd={onAddNote} />
       </div>
     </Card>
   )

@@ -1,4 +1,4 @@
-import { formatClock } from '../../../lib/time'
+import { formatClock } from '../../../utilities/time'
 import { Card, Heading, ProgressBar } from '../../atoms'
 
 export function WrapUpTimerCard({ secondsLeft, total }: { secondsLeft: number; total: number }) {

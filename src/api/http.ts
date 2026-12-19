@@ -51,16 +51,26 @@ export function refreshAuthToken(): Promise<string | null> {
 }
 
 type Query = Record<string, string | number | boolean | readonly string[] | null | undefined>
+type PathParams = Record<string, string | number>
 
 export type RequestOptions = {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
+  params?: PathParams
   query?: Query
   body?: unknown
   signal?: AbortSignal
 }
 
-function urlFor(path: string, query?: Query) {
-  const url = new URL(`${BASE_URL}${path}`, window.location.origin)
+function urlFor(path: string, params?: PathParams, query?: Query) {
+  const resolvedPath = path.replace(/(^|\/):([A-Za-z_]\w*)(?=\/|$)/g, (_, prefix: string, name: string) => {
+    const value = params?.[name]
+    const valid = typeof value === 'string'
+      ? value.trim().length > 0 && value !== '.' && value !== '..'
+      : typeof value === 'number' && Number.isSafeInteger(value) && value > 0
+    if (!valid) throw new ApiError(400, 'VALIDATION_ERROR', `Parameter URL ${name} tidak valid.`)
+    return `${prefix}${encodeURIComponent(String(value))}`
+  })
+  const url = new URL(`${BASE_URL}${resolvedPath}`, window.location.origin)
   for (const [key, value] of Object.entries(query ?? {})) {
     if (value === undefined || value === null || value === '') continue
     if (Array.isArray(value)) value.forEach((v) => url.searchParams.append(key, v))
@@ -70,13 +80,15 @@ function urlFor(path: string, query?: Query) {
 }
 
 /** Calls the backend and returns `data` from the success envelope; throws ApiError otherwise. */
-export async function api<T>(path: string, { method = 'GET', query, body, signal }: RequestOptions = {}): Promise<T> {
+export async function api<T>(path: string, req: RequestOptions = {}): Promise<T> {
+  const { method = 'GET', query, body, signal } = req
+  const url = urlFor(path, req.params, query)
   const send = async () => {
     const headers: Record<string, string> = { Accept: 'application/json' }
     if (body !== undefined) headers['Content-Type'] = 'application/json'
     if (authToken) headers.Authorization = `Bearer ${authToken}`
     try {
-      return await fetch(urlFor(path, query), {
+      return await fetch(url, {
         method,
         headers,
         body: body === undefined ? undefined : JSON.stringify(body),

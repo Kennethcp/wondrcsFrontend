@@ -154,7 +154,7 @@ Catatan:
 
 - Saat development, Vite meneruskan `/api`, `/ws/signaling`, dan `/health` ke backend. Alamat backend diatur lewat `BACKEND_URL`.
 - Respons backend diubah ke tipe frontend di `src/api/mappers.ts`, jadi komponen tidak bergantung langsung pada bentuk data backend.
-- Kode enum backend (`BLOCK_CARD`, `WRAP_UP`, `CALL_ANSWERED`, dst.) hanya dipakai untuk logika. Teks yang dilihat pengguna diambil dari `src/lib/labels.ts`.
+- Kode enum backend (`BLOCK_CARD`, `WRAP_UP`, `CALL_ANSWERED`, dst.) hanya dipakai untuk logika. Teks yang dilihat pengguna diambil dari `src/utilities/labels.ts`.
 - Fitur yang belum punya endpoint di backend disembunyikan, supaya tidak menampilkan data palsu.
 
 ## 6. Arsitektur kode
@@ -185,7 +185,7 @@ React 19 dengan React Compiler, TypeScript, Vite 8, Tailwind CSS v4, React Route
 | `hooks/useResource.ts` | Memuat data dengan pembatalan request, polling, dan prefetch |
 | `lib/backend.ts` | Voice engine WebRTC (mediasoup), meter level, dan statistik koneksi |
 | `lib/agentPerformance.ts`, `lib/performance.ts` | Perhitungan performa agent dan tim |
-| `lib/labels.ts` | Label bahasa Indonesia untuk kode enum backend |
+| `utilities/labels.ts` | Label bahasa Indonesia untuk kode enum backend |
 
 ## 7. Performa aplikasi
 

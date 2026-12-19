@@ -1,5 +1,5 @@
-import { callEventLabel } from '../../lib/labels'
-import { timeOfDay } from '../../lib/time'
+import { callEventLabel } from '../../utilities/labels'
+import { timeOfDay } from '../../utilities/time'
 import type { TimelineEvent, TimelineTone } from '../../types'
 
 const DOT: Record<TimelineTone, string> = {

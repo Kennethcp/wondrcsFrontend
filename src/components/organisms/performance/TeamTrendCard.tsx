@@ -1,4 +1,4 @@
-import { formatNumber, niceStep } from '../../../lib/format'
+import { formatNumber, niceStep } from '../../../utilities/format'
 import type { buildReport } from '../../../lib/performance'
 import { ChartCard } from '../../molecules'
 

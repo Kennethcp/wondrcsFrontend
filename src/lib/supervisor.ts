@@ -11,8 +11,8 @@ import type {
   WatchAlertStatus,
   WatchAlertType,
 } from '../types'
-import { categoryLabel } from './labels'
-import { formatSpan, secondsSince } from './time'
+import { categoryLabel } from '../utilities/labels'
+import { formatSpan, secondsSince } from '../utilities/time'
 
 // Rules the Supervisor Dashboard derives from the live data.
 

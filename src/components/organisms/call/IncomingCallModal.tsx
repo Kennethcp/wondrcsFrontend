@@ -1,6 +1,6 @@
 import { RING_SECONDS } from '../../../hooks/useAgentConsole'
-import { CALLER_MODE_LABEL, categoryLabel } from '../../../lib/labels'
-import { formatClock } from '../../../lib/time'
+import { CALLER_MODE_LABEL, categoryLabel } from '../../../utilities/labels'
+import { formatClock } from '../../../utilities/time'
 import type { Caller } from '../../../types'
 import { Button, Pill } from '../../atoms'
 import { CountdownRing, DataItem, Modal } from '../../molecules'
@@ -14,14 +14,15 @@ type IncomingCallModalProps = {
   waitSeconds: number
   onAnswer: () => void
   onReject: () => void
+  pendingAction?: string
 }
 
-export function IncomingCallModal({ caller, secondsLeft, waitSeconds, onAnswer, onReject }: IncomingCallModalProps) {
+export function IncomingCallModal({ caller, secondsLeft, waitSeconds, onAnswer, onReject, pendingAction }: IncomingCallModalProps) {
   if (!caller) return null
   const guest = caller.mode === 'GUEST'
 
   return (
-    <Modal open onClose={onReject} labelledBy="incoming-title" role="alertdialog" closeOnBackdrop={false} className="max-w-140">
+    <Modal open onClose={() => { if (!pendingAction) onReject() }} labelledBy="incoming-title" role="alertdialog" closeOnBackdrop={false} className="max-w-140">
       <div className="relative isolate overflow-hidden bg-orange px-8 py-10">
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
           <div className="absolute -top-30 -right-20 size-65 rounded-full bg-[#fea86b]" />
@@ -76,11 +77,11 @@ export function IncomingCallModal({ caller, secondsLeft, waitSeconds, onAnswer, 
         </div>
 
         <div className="mt-2 grid grid-cols-2 gap-6">
-          <Button variant="outline" size="lg" onClick={onReject}>
-            Tolak
+          <Button variant="outline" size="lg" onClick={onReject} disabled={Boolean(pendingAction)}>
+            {pendingAction === 'reject' ? 'Menolak…' : 'Tolak'}
           </Button>
-          <Button variant="primary" size="lg" onClick={onAnswer} data-autofocus>
-            Jawab
+          <Button variant="primary" size="lg" onClick={onAnswer} disabled={Boolean(pendingAction)} data-autofocus>
+            {pendingAction === 'answer' ? 'Menjawab…' : 'Jawab'}
           </Button>
         </div>
       </div>

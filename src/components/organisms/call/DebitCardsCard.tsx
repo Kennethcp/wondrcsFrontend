@@ -6,10 +6,12 @@ export function DebitCardsCard({
   call,
   onBlock,
   onReportFraud,
+  disabled = false,
 }: {
   call: CallSession
   onBlock: (card: DebitCard) => void
   onReportFraud: () => void
+  disabled?: boolean
 }) {
   return (
     <Card className="gap-4 pt-5" labelledBy="cards-title">
@@ -25,7 +27,7 @@ export function DebitCardsCard({
       ) : call.cards.length > 0 ? (
         <ul className="flex flex-col gap-3">
           {call.cards.map((card) => (
-            <DebitCardRow key={card.id} card={card} onBlock={onBlock} />
+            <DebitCardRow key={card.id} card={card} onBlock={onBlock} disabled={disabled} />
           ))}
         </ul>
       ) : (
@@ -44,7 +46,7 @@ export function DebitCardsCard({
               : 'Catat sebagai laporan fraud dan beri tahu Supervisor.'}
           </p>
         </div>
-        <Button variant="danger" onClick={onReportFraud} disabled={call.fraudReported} className="min-w-42.5">
+        <Button variant="danger" onClick={onReportFraud} disabled={call.fraudReported || disabled} className="min-w-42.5">
           {call.fraudReported ? 'Fraud dilaporkan' : 'Laporkan fraud'}
         </Button>
       </div>

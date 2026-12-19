@@ -1,4 +1,4 @@
-import { timeOfDay } from '../../../lib/time'
+import { timeOfDay } from '../../../utilities/time'
 import type { CallSession } from '../../../types'
 import { Card, Pill } from '../../atoms'
 

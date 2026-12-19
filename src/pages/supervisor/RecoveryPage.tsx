@@ -4,7 +4,7 @@ import { ResourceNotice } from '../../components/molecules'
 import { RecoveryKpis, RecoveryQueueCard } from '../../components/organisms/recovery'
 import { PageTemplate } from '../../components/templates'
 import type { SupervisorLive } from '../../hooks/useSupervisorLive'
-import { categoryLabel } from '../../lib/labels'
+import { categoryLabel } from '../../utilities/labels'
 import { recoveryOrder } from '../../lib/supervisor'
 import type { RecoveryKind } from '../../types'
 

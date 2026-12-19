@@ -9,10 +9,14 @@ export function MiniTicketPanel({
   call,
   defaults,
   onCreate,
+  pending = false,
+  disabled = false,
 }: {
   call: CallSession
   defaults: MiniTicketDefaults
-  onCreate: (ticket: NewTicket) => void
+  onCreate: (ticket: NewTicket) => Promise<boolean>
+  pending?: boolean
+  disabled?: boolean
 }) {
   const [formKey, setFormKey] = useState(0)
   const [formOpen, setFormOpen] = useState(call.ticketIds.length === 0)
@@ -25,10 +29,11 @@ export function MiniTicketPanel({
           titleId="wrap-ticket-title"
           callUuid={call.uuid}
           defaults={defaults}
+          pending={pending}
+          disabled={disabled}
           onCancel={() => setFormOpen(false)}
-          onSubmit={(ticket) => {
-            onCreate(ticket)
-            setFormOpen(false)
+          onSubmit={async (ticket) => {
+            if (await onCreate(ticket)) setFormOpen(false)
           }}
         />
       ) : (
@@ -50,6 +55,7 @@ export function MiniTicketPanel({
           )}
           <Button
             variant="primary"
+            disabled={disabled || pending}
             onClick={() => {
               setFormKey((k) => k + 1)
               setFormOpen(true)

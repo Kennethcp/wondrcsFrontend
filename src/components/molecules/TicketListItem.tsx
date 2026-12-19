@@ -1,11 +1,12 @@
-import { categoryLabel } from '../../lib/labels'
+import { categoryLabel } from '../../utilities/labels'
+import { isOpenTicket } from '../../utilities/tickets'
 import { TICKET_STATUS } from '../../lib/tones'
 import type { Ticket } from '../../types'
 import { Pill } from '../atoms'
 
 /** Selectable ticket in the Ticket page list. */
 export function TicketListItem({ ticket: t, active, onSelect }: { ticket: Ticket; active: boolean; onSelect: () => void }) {
-  const isOpen = t.status !== 'COMPLETED' && t.status !== 'CANCELLED'
+  const isOpen = isOpenTicket(t)
   const s = TICKET_STATUS[t.status]
   return (
     <li>

@@ -9,9 +9,10 @@ import { LivePill } from '../../components/organisms/supervisor'
 import { AgentStatusGrid, FloorKpis, ForceOfflineModal, QueueOverview, SlaBreachCard } from '../../components/organisms/wallboard'
 import { PageTemplate, WallboardTemplate } from '../../components/templates'
 import { SNAPSHOT_POLL_MS, type SupervisorLive } from '../../hooks/useSupervisorLive'
-import { categoryLabel } from '../../lib/labels'
+import { categoryLabel } from '../../utilities/labels'
 import { floorView, slaBreaches } from '../../lib/supervisor'
-import { longDate, timeOfDay } from '../../lib/time'
+import { timeOfDay } from '../../utilities/time'
+import { longDate } from '../../utilities/date'
 import type { QueuedCall } from '../../types'
 
 // Built from Dashboard - Copy.figcraft › "Supervisor – Live Floor Wallboard".
@@ -101,7 +102,7 @@ export function WallboardPage({
           <p>{cancelTarget?.caller} akan dikeluarkan dari antrean.</p>
           <div className="flex gap-3">
             <Button variant="outline" disabled={cancelling} onClick={() => setCancelTarget(null)}>Kembali</Button>
-            <Button variant="danger" disabled={cancelling} onClick={() => void cancelQueued()}>Batalkan panggilan</Button>
+            <Button variant="danger" disabled={cancelling} onClick={() => void cancelQueued()}>{cancelling ? 'Membatalkan panggilan…' : 'Batalkan panggilan'}</Button>
           </div>
         </div>
       </Modal>

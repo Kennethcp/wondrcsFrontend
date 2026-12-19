@@ -1,7 +1,7 @@
 import { Card, Pill } from '../../components/atoms'
 import { PageTemplate } from '../../components/templates'
 import type { useDashboardAlerts } from '../../hooks/useDashboardAlerts'
-import { ALERT_TYPE_LABEL, humanize } from '../../lib/labels'
+import { ALERT_TYPE_LABEL, humanize } from '../../utilities/labels'
 
 export function FraudWatchlistPage({ stream }: { stream: ReturnType<typeof useDashboardAlerts> }) {
   return (
@@ -11,7 +11,8 @@ export function FraudWatchlistPage({ stream }: { stream: ReturnType<typeof useDa
       actions={<Pill tone={stream.connected ? 'teal' : 'soft'}>{stream.connected ? 'Terhubung' : 'Menunggu koneksi'}</Pill>}
     >
       <Card>
-        {stream.alerts.length === 0 ? <p>Belum ada alert yang diterima pada sesi ini.</p> : (
+        {!stream.connected && <p role="status" className="text-sm text-ink-soft">Menyambungkan ke layanan alert fraud…</p>}
+        {stream.alerts.length === 0 ? (stream.connected && <p>Belum ada alert yang diterima pada sesi ini.</p>) : (
           <ul className="divide-y divide-hairline">
             {stream.alerts.map((alert) => (
               <li key={`${alert.callUuid}-${alert.kind}-${alert.at}`} className="flex flex-wrap items-center gap-3 py-3">

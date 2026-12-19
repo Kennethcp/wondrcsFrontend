@@ -2,7 +2,7 @@ import type { DebitCard } from '../../types'
 import { Button, CardArt, Pill } from '../atoms'
 
 /** One debit card with its status and the block action. */
-export function DebitCardRow({ card, onBlock }: { card: DebitCard; onBlock: (card: DebitCard) => void }) {
+export function DebitCardRow({ card, onBlock, disabled = false }: { card: DebitCard; onBlock: (card: DebitCard) => void; disabled?: boolean }) {
   return (
     <li className="flex flex-wrap items-center gap-4 rounded-2xl bg-surface p-3.5">
       <CardArt art={card.art} />
@@ -15,7 +15,7 @@ export function DebitCardRow({ card, onBlock }: { card: DebitCard; onBlock: (car
           <Pill tone="mint" dot size="md">
             Aktif
           </Pill>
-          <Button variant="dangerOutline" size="sm" onClick={() => onBlock(card)} className="ml-auto w-31">
+          <Button variant="dangerOutline" size="sm" onClick={() => onBlock(card)} disabled={disabled} className="ml-auto w-31">
             Blokir kartu
           </Button>
         </>

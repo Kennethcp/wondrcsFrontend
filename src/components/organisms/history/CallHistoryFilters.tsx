@@ -1,15 +1,21 @@
-import { CALL_CATEGORY_LABEL } from '../../../lib/labels'
-import type { CallCategory } from '../../../types'
+import { CALL_CATEGORY_LABEL } from '../../../utilities/labels'
+import { CALL_OUTCOME } from '../../../lib/tones'
+import type { CallCategory, CallRecord } from '../../../types'
 import { Select, TextInput } from '../../atoms'
 import { SegmentedControl } from '../../molecules'
 
-export type OutcomeFilter = 'all' | 'COMPLETED' | 'MISSED'
+export type OutcomeFilter = 'all' | CallRecord['outcome']
 export type CategoryFilter = CallCategory | 'all'
+export type HistoryLimit = '15' | '30' | '50' | '100' | 'all'
+
+const DISPLAY_LIMITS: HistoryLimit[] = ['15', '30', '50', '100', 'all']
 
 const OUTCOME_OPTIONS = [
   { value: 'all', label: 'Semua' },
-  { value: 'COMPLETED', label: 'Selesai' },
-  { value: 'MISSED', label: 'Terlewat' },
+  { value: 'COMPLETED', label: CALL_OUTCOME.COMPLETED.label },
+  { value: 'MISSED', label: CALL_OUTCOME.MISSED.label },
+  { value: 'FAILED', label: CALL_OUTCOME.FAILED.label },
+  { value: 'CANCELLED', label: CALL_OUTCOME.CANCELLED.label },
 ] as const
 
 const CATEGORIES: CallCategory[] = ['BLOCK_CARD', 'FRAUD_REPORT', 'LOGIN_ISSUE', 'CARD_REPLACEMENT', 'GENERAL']
@@ -21,7 +27,19 @@ export function CallHistoryFilters({
   onOutcomeChange,
   category,
   onCategoryChange,
+  agent,
+  agentOptions,
+  onAgentChange,
+  onAgentFocus,
+  month,
+  monthOptions,
+  onMonthChange,
+  onMonthFocus,
+  limit,
+  onLimitChange,
   count,
+  visibleCount,
+  partial = false,
 }: {
   query: string
   onQueryChange: (query: string) => void
@@ -29,19 +47,33 @@ export function CallHistoryFilters({
   onOutcomeChange: (outcome: OutcomeFilter) => void
   category: CategoryFilter
   onCategoryChange: (category: CategoryFilter) => void
+  agent: string
+  agentOptions?: { value: string; label: string }[]
+  onAgentChange: (value: string) => void
+  onAgentFocus?: () => void
+  month: string
+  monthOptions: { value: string; label: string }[]
+  onMonthChange: (value: string) => void
+  onMonthFocus?: () => void
+  limit: HistoryLimit
+  onLimitChange: (limit: HistoryLimit) => void
   count: number
+  visibleCount: number
+  partial?: boolean
 }) {
   return (
     <div className="flex flex-wrap items-center gap-3">
       <TextInput
         type="search"
         aria-label="Cari riwayat"
-        placeholder="Cari nama, nomor, kategori, atau ref. blokir"
+        placeholder={agentOptions ? "Cari Call UUID, penelepon, atau Agent" : "Cari Call UUID, nama, nomor, atau kategori"}
         value={query}
         onChange={(e) => onQueryChange(e.target.value)}
         className="h-11 max-w-90 flex-1 basis-64"
       />
-      <SegmentedControl options={OUTCOME_OPTIONS} value={outcome} onChange={onOutcomeChange} label="Filter hasil" size="lg" />
+      <div className="max-w-full overflow-x-auto">
+        <SegmentedControl options={OUTCOME_OPTIONS} value={outcome} onChange={onOutcomeChange} label="Filter hasil" size="lg" />
+      </div>
       <Select aria-label="Filter kategori" value={category} onChange={(e) => onCategoryChange(e.target.value as CategoryFilter)}>
         <option value="all">Semua kategori</option>
         {CATEGORIES.map((c) => (
@@ -50,8 +82,38 @@ export function CallHistoryFilters({
           </option>
         ))}
       </Select>
+      <div className="flex flex-wrap items-end gap-3">
+        {agentOptions && (
+          <label className="flex flex-col gap-1 text-xs font-medium text-ink-soft">
+            Filter Agent
+            <Select value={agent} onFocus={onAgentFocus} onChange={(e) => onAgentChange(e.target.value)} className="min-w-40">
+              <option value="">Semua Agent</option>
+              {agentOptions.map(({ value, label }) => (
+                <option key={value} value={value}>{label}</option>
+              ))}
+            </Select>
+          </label>
+        )}
+        <label className="flex flex-col gap-1 text-xs font-medium text-ink-soft">
+          Filter bulan
+          <Select value={month} onFocus={onMonthFocus} onChange={(e) => onMonthChange(e.target.value)} className="min-w-40">
+            <option value="">Semua bulan</option>
+            {monthOptions.map(({ value, label }) => (
+              <option key={value} value={value}>{label}</option>
+            ))}
+          </Select>
+        </label>
+        <label className="flex flex-col gap-1 text-xs font-medium text-ink-soft">
+          Jumlah tampilan
+          <Select value={limit} onChange={(e) => onLimitChange(e.target.value as HistoryLimit)}>
+            {DISPLAY_LIMITS.map((value) => (
+              <option key={value} value={value}>{value === 'all' ? 'Semua panggilan' : `${value} panggilan`}</option>
+            ))}
+          </Select>
+        </label>
+      </div>
       <span className="ml-auto text-xs text-ink-soft" aria-live="polite">
-        {count} panggilan
+        {partial ? `Menampilkan ${visibleCount} panggilan yang sudah dimuat` : `Menampilkan ${visibleCount} dari ${count} panggilan`}
       </span>
     </div>
   )

@@ -1,5 +1,5 @@
-import { CALLER_MODE_LABEL, categoryLabel } from '../../../lib/labels'
-import { formatClock, timeOfDay } from '../../../lib/time'
+import { CALLER_MODE_LABEL, categoryLabel } from '../../../utilities/labels'
+import { formatClock, timeOfDay } from '../../../utilities/time'
 import type { CallSession } from '../../../types'
 import { Heading, Pill } from '../../atoms'
 import { KpiTile } from '../../molecules'

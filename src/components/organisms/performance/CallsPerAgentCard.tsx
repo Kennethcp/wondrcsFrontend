@@ -1,4 +1,4 @@
-import { formatNumber, formatPercent } from '../../../lib/format'
+import { formatNumber, formatPercent } from '../../../utilities/format'
 import type { PerformanceReport } from '../../../lib/performance'
 import { SplitBar } from '../../atoms'
 import { ChartCard, LegendItem } from '../../molecules'

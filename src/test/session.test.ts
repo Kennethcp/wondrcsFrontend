@@ -17,20 +17,36 @@ function session(token: string, refreshToken: string, expiresInMinutes = 15): Se
 const ok = (data: unknown) => Response.json({ success: true, data })
 const unauthorized = () => Response.json({ success: false, error: { code: 'UNAUTHORIZED', message: 'Unauthorized' } }, { status: 401 })
 
-// Each test gets fresh module state (current session, timers, refresh in flight).
+let activeStore: typeof import('../lib/workspaceSession') | undefined
+const spyStorageListeners = () => vi.spyOn(window, 'addEventListener')
+let storageSpy: ReturnType<typeof spyStorageListeners>
+
 async function load() {
-  vi.resetModules()
+  activeStore = await import('../lib/workspaceSession')
   return {
     http: await import('../api/http'),
-    store: await import('../lib/workspaceSession'),
+    store: activeStore,
     staffApi: await import('../lib/staffApi'),
   }
 }
 
-beforeEach(() => localStorage.clear())
+beforeEach(() => {
+  vi.resetModules()
+  activeStore = undefined
+  storageSpy = spyStorageListeners()
+  localStorage.clear()
+  sessionStorage.clear()
+})
+
 afterEach(() => {
+  activeStore?.saveWorkspaceSession(null)
+  for (const [type, listener] of storageSpy.mock.calls) {
+    if (type === 'storage') window.removeEventListener(type, listener)
+  }
+  storageSpy.mockRestore()
   vi.unstubAllGlobals()
   localStorage.clear()
+  sessionStorage.clear()
 })
 
 it('memulihkan sesi dari localStorage selama refresh token masih berlaku', async () => {

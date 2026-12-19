@@ -9,6 +9,7 @@ export const agentRoutes = {
 
 export const supervisorRoutes = {
   Wallboard: '/supervisor',
+  Riwayat: '/supervisor/riwayat',
   Performa: '/supervisor/performa',
   'Fraud Watchlist': '/supervisor/fraud-watchlist',
   Recovery: '/supervisor/recovery',

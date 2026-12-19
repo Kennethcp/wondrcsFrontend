@@ -1,5 +1,5 @@
 import { useId } from 'react'
-import { FLOOR_STATUS_LABEL } from '../../../lib/labels'
+import { FLOOR_STATUS_LABEL } from '../../../utilities/labels'
 import type { FloorView } from '../../../lib/supervisor'
 import { Avatar, Button } from '../../atoms'
 import { Modal } from '../../molecules'
@@ -19,7 +19,7 @@ export function ForceOfflineModal({
   const id = useId()
   const onCall = view?.status === 'BUSY'
   return (
-    <Modal open={view !== null} onClose={onClose} labelledBy={id} role="alertdialog" className="max-w-110 p-7">
+    <Modal open={view !== null} onClose={() => { if (!pending) onClose() }} labelledBy={id} role="alertdialog" className="max-w-110 p-7">
       {view && (
         <div className="flex flex-col gap-5">
           <div className="flex items-center gap-3">
@@ -38,7 +38,7 @@ export function ForceOfflineModal({
             {onCall && ' Panggilan yang sedang berjalan akan diakhiri dan dicatat sebagai gagal.'} Tindakan ini tercatat di log audit.
           </p>
           <div className="flex justify-end gap-2">
-            <Button onClick={onClose} data-autofocus>
+            <Button onClick={onClose} disabled={pending} data-autofocus>
               Batal
             </Button>
             <Button variant="danger" onClick={onConfirm} disabled={pending}>

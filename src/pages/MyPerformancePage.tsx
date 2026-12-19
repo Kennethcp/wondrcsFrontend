@@ -1,11 +1,12 @@
-import { useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { Button, Card, DownloadIcon } from '../components/atoms'
 import { SegmentedControl } from '../components/molecules'
 import { CallOutcomeCard, CallVolumeCard, CategoryBreakdownCard, FcrTrendCard, PerformanceKpis } from '../components/organisms/performance'
 import { PageTemplate, SplitTemplate } from '../components/templates'
-import { downloadCsv } from '../lib/download'
+import { downloadCsv } from '../utilities/download'
 import { buildMyReport, myReportCsv, MY_PERIODS, type HandledCall } from '../lib/agentPerformance'
-import { compactDate, hourMinute } from '../lib/time'
+import { hourMinute } from '../utilities/time'
+import { compactDate } from '../utilities/date'
 import type { PeriodKey } from '../types'
 
 // Built from Dashboard - Copy.figcraft › "Agent – Performa Saya".
@@ -17,14 +18,18 @@ const PERIOD_OPTIONS = (Object.keys(MY_PERIODS) as PeriodKey[]).map((key) => ({ 
 export function MyPerformancePage({
   agent,
   calls,
+  period,
+  onPeriodChange,
   loadedAt,
   partial = false,
   notice,
   notify,
 }: {
   agent: { name: string; id: string }
-  /** Calls the agent handled since lib/myPerformance `reportSince`; undefined while loading. */
+  /** Calls the agent handled for the selected reporting window; undefined while loading. */
   calls: readonly HandledCall[] | undefined
+  period: PeriodKey
+  onPeriodChange: (period: PeriodKey) => void
   /** When `calls` was loaded. */
   loadedAt: number
   /** True when only the most recent part of the history could be read. */
@@ -33,7 +38,6 @@ export function MyPerformancePage({
   notice?: ReactNode
   notify: (message: string) => void
 }) {
-  const [period, setPeriod] = useState<PeriodKey>('week')
   const report = calls ? buildMyReport(period, loadedAt, calls) : null
 
   return (
@@ -44,7 +48,7 @@ export function MyPerformancePage({
       }
       actions={
         <>
-          <SegmentedControl options={PERIOD_OPTIONS} value={period} onChange={setPeriod} label="Periode laporan" size="lg" tone="white" />
+          <SegmentedControl options={PERIOD_OPTIONS} value={period} onChange={onPeriodChange} label="Periode laporan" size="lg" tone="white" />
           <Button
             size="md"
             className="h-11"

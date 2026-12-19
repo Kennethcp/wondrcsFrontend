@@ -1,6 +1,6 @@
-import { formatNumber, formatPercent } from '../../../lib/format'
+import { formatNumber, formatPercent } from '../../../utilities/format'
 import type { PerformanceSummary } from '../../../lib/performance'
-import { formatClock } from '../../../lib/time'
+import { formatClock } from '../../../utilities/time'
 import { CheckCircleIcon, ClockIcon, EscalateIcon, PhoneIcon } from '../../atoms'
 import { TrendKpiCard } from '../../molecules'
 

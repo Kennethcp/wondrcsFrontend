@@ -1,4 +1,4 @@
-import { formatClock } from '../../../lib/time'
+import { formatClock } from '../../../utilities/time'
 import type { AgentStatus } from '../../../types'
 import { Button, Dot } from '../../atoms'
 
@@ -31,6 +31,8 @@ export function ReadyHeroCard({
   statusSince,
   onTestAudio,
   onToggleBreak,
+  statusPending = false,
+  testingAudio = false,
 }: {
   greeting: string
   status: AgentStatus
@@ -38,6 +40,8 @@ export function ReadyHeroCard({
   statusSince: string
   onTestAudio: () => void
   onToggleBreak: () => void
+  statusPending?: boolean
+  testingAudio?: boolean
 }) {
   const copy = STATUS_COPY[status]
   return (
@@ -71,11 +75,11 @@ export function ReadyHeroCard({
 
       <div className="mt-auto border-t border-[#ffb07a] pt-4">
         <div className="flex flex-wrap gap-2">
-          <Button variant="white" onClick={onTestAudio}>
-            Tes mikrofon dan speaker
+          <Button variant="white" onClick={onTestAudio} disabled={testingAudio}>
+            {testingAudio ? 'Menguji audio…' : 'Tes mikrofon dan speaker'}
           </Button>
-          <Button variant="dark" onClick={onToggleBreak}>
-            {status === 'available' ? 'Istirahat' : 'Siap menerima panggilan'}
+          <Button variant="dark" onClick={onToggleBreak} disabled={statusPending}>
+            {statusPending ? 'Mengubah status…' : status === 'available' ? 'Istirahat' : 'Siap menerima panggilan'}
           </Button>
         </div>
       </div>

@@ -1,4 +1,4 @@
-import { formatPercent } from '../../../lib/format'
+import { formatPercent } from '../../../utilities/format'
 import { StatCard } from '../../molecules'
 
 /** Today's MISSED/FAILED counts and how many already have a follow-up ticket. */

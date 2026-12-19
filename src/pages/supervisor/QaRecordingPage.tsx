@@ -1,15 +1,16 @@
-import { useState } from 'react'
-import { getCall, getPlaybackUrl, getRecording, listRecordings } from '../../api/endpoints'
+import { useRef, useState } from 'react'
+import { getCall, getCallEvents, getPlaybackUrl, getRecording, listRecordings } from '../../api/endpoints'
 import { apiOrigin, errorMessage } from '../../api/http'
-import { toRecording, toRecordingDetail } from '../../api/mappers'
+import { toCallTimelineEvent, toRecording, toRecordingDetail } from '../../api/mappers'
 import { DataNotice, SegmentedControl } from '../../components/molecules'
-import { RecordingListCard, RecordingPlayerCard, VoipDiagnosticsCard } from '../../components/organisms/qa'
+import { RecordingListCard, RecordingPlayerCard, RecordingTimelineCard, VoipDiagnosticsCard, type RecordingPlayerHandle } from '../../components/organisms/qa'
 import { PageTemplate, SplitTemplate } from '../../components/templates'
 import { useResource } from '../../hooks/useResource'
 
 // Built from Dashboard - Copy.figcraft › "Supervisor – QA, Rekaman & Diagnostik VoIP".
 // Data: GET /api/recordings, GET /api/calls/:uuid/recording (markers, consent proof),
-// GET /api/calls/:uuid (ICE path) and GET /api/calls/:uuid/recording-url (audited playback).
+// GET /api/calls/:uuid (ICE path), GET /api/calls/:uuid/events (event timeline), and
+// GET /api/calls/:uuid/recording-url (audited playback).
 // The low-rating inbox of the design is left out: the backend has no rating endpoint.
 
 const RANGES = [
@@ -18,15 +19,19 @@ const RANGES = [
   { value: '30', label: '30 hari' },
 ] as const
 type Range = (typeof RANGES)[number]['value']
+const PAGE_SIZE = 10
 
 export function QaRecordingPage({ notify }: { notify: (message: string) => void }) {
   const [range, setRange] = useState<Range>('7')
+  const [page, setPage] = useState(1)
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [playback, setPlayback] = useState<{ recordingId: string; position: number } | null>(null)
+  const player = useRef<RecordingPlayerHandle>(null)
 
-  const recordings = useResource(`recordings:${range}`, async (signal) => {
+  const recordings = useResource(`recordings:${range}:${page}`, async (signal) => {
     const from = new Date(new Date().setHours(0, 0, 0, 0) - (Number(range) - 1) * 86_400_000).toISOString()
-    const page = await listRecordings({ from, pageSize: 50 }, signal)
-    return { items: page.items.map(toRecording), total: page.total }
+    const result = await listRecordings({ from, page, pageSize: PAGE_SIZE }, signal)
+    return { ...result, items: result.items.map(toRecording) }
   })
   const items = recordings.data?.items ?? []
   const recording = items.find((r) => r.id === selectedId) ?? items[0] ?? null
@@ -39,15 +44,41 @@ export function QaRecordingPage({ notify }: { notify: (message: string) => void 
     const [d, call] = await Promise.all([getRecording(uuid, signal), getCall(uuid, signal).catch(() => null)])
     return toRecordingDetail(d, call)
   })
+  const events = useResource(recordingId ? `recording-events:${recordingId}` : null, async (signal) => {
+    const result = await getCallEvents(recordingId ?? '', signal)
+    return result.map(toCallTimelineEvent).sort((a, b) => a.at - b.at)
+  })
 
-  const shown = items.length
   const total = recordings.data?.total ?? 0
+  const currentPage = recordings.data?.page ?? page
+  const pageSize = recordings.data?.pageSize ?? PAGE_SIZE
+  const totalPages = Math.max(1, Math.ceil(total / pageSize))
+  const first = (currentPage - 1) * pageSize + 1
+  const last = first + items.length - 1
+  const caption = items.length ? `Menampilkan ${first}–${last} dari ${total} rekaman` : `${total} rekaman`
+
+  function changePage(next: number) {
+    setSelectedId(null)
+    setPlayback(null)
+    setPage(next)
+  }
+
+  function changeRange(next: Range) {
+    if (next === range) return
+    setRange(next)
+    changePage(1)
+  }
+
+  function selectRecording(next: string) {
+    if (next !== recordingId) setPlayback(null)
+    setSelectedId(next)
+  }
 
   return (
     <PageTemplate
       title="QA, rekaman & diagnostik VoIP"
       description="Pemutaran rekaman yang disetujui nasabah · setiap akses diaudit"
-      actions={<SegmentedControl options={RANGES} value={range} onChange={setRange} label="Rentang rekaman" size="lg" />}
+      actions={<SegmentedControl options={RANGES} value={range} onChange={changeRange} label="Rentang rekaman" size="lg" />}
     >
       <DataNotice
         loading={recordings.loading}
@@ -62,9 +93,11 @@ export function QaRecordingPage({ notify }: { notify: (message: string) => void 
               <>
                 <RecordingPlayerCard
                   key={recording.id}
+                  ref={player}
                   recording={recording}
                   detail={detail.data}
                   onError={notify}
+                  onPlaybackPositionChange={(position) => setPlayback({ recordingId: recording.id, position })}
                   requestLink={async () => {
                     try {
                       const link = await getPlaybackUrl(recording.id)
@@ -75,8 +108,16 @@ export function QaRecordingPage({ notify }: { notify: (message: string) => void 
                     }
                   }}
                 />
-                {detail.error ? (
-                  <DataNotice loading={false} error={errorMessage(detail.error)} onRetry={detail.reload} what="detail rekaman" />
+                <RecordingTimelineCard
+                  events={events}
+                  startedAt={recording.at}
+                  durationSeconds={recording.durationSeconds}
+                  verified={recording.verification === 'VERIFIED'}
+                  playbackPosition={playback?.recordingId === recording.id ? playback.position : null}
+                  onSeek={(second) => player.current?.seek(second)}
+                />
+                {detail.loading || detail.error ? (
+                  <DataNotice loading={detail.loading} error={detail.error ? errorMessage(detail.error) : null} onRetry={detail.reload} what="detail rekaman" />
                 ) : (
                   <VoipDiagnosticsCard network={detail.data?.network} />
                 )}
@@ -91,8 +132,12 @@ export function QaRecordingPage({ notify }: { notify: (message: string) => void 
             <RecordingListCard
               recordings={items}
               selectedId={recording?.id ?? null}
-              onSelect={setSelectedId}
-              caption={total > shown ? `${shown} terbaru dari ${total} rekaman` : `${total} rekaman · terbaru di atas`}
+              onSelect={selectRecording}
+              caption={caption}
+              page={currentPage}
+              totalPages={totalPages}
+              loading={recordings.loading}
+              onPageChange={changePage}
             />
           }
         />

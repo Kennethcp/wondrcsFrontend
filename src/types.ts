@@ -111,6 +111,8 @@ export type CallSession = {
   ticketIds: string[]
 }
 
+export type CallHistoryAgent = { id: string; name: string }
+
 export type CallRecord = {
   id: string
   at: number
@@ -118,10 +120,11 @@ export type CallRecord = {
   detail: string
   mode: CallerMode
   category: CallCategory
-  outcome: 'COMPLETED' | 'MISSED' | 'FAILED'
+  outcome: 'COMPLETED' | 'MISSED' | 'FAILED' | 'CANCELLED'
   verification: 'AUTHENTICATED' | 'VERIFIED' | 'FAILED' | 'UNVERIFIED'
   durationSeconds: number
   blockRef?: string
+  agent?: CallHistoryAgent | null
 }
 
 export type TicketNote = { at: number; text: string; visibility: 'public' | 'internal' }
@@ -278,6 +281,13 @@ export type QaRecording = {
   durationSeconds: number
   consentVersion: string
   retainUntil: number
+}
+
+export type RecordingTimelineEvent = {
+  at: number
+  code: string
+  actorType: string
+  detail: string | null
 }
 
 /** GET /api/calls/:uuid/recording plus the call: markers, consent proof and connection quality. */

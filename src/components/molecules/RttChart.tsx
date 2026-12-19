@@ -1,5 +1,5 @@
-import { formatNumber } from '../../lib/format'
-import { formatClock } from '../../lib/time'
+import { formatNumber } from '../../utilities/format'
+import { formatClock } from '../../utilities/time'
 import type { RttSample } from '../../types'
 import { LegendItem } from './LegendItem'
 

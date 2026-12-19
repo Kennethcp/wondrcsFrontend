@@ -13,16 +13,18 @@ export function BlockCardModal({
   ownerName,
   onCancel,
   onConfirm,
+  pending = false,
 }: {
   card: DebitCard | null
   ownerName: string
   onCancel: () => void
   onConfirm: (reason: BlockReason) => void
+  pending?: boolean
 }) {
   return (
-    <Modal open={card !== null} onClose={onCancel} labelledBy="block-title" className="max-w-140">
+    <Modal open={card !== null} onClose={() => { if (!pending) onCancel() }} labelledBy="block-title" className="max-w-140">
       {/* Remount the form for each card so it starts empty. */}
-      {card && <BlockCardForm key={card.id} card={card} ownerName={ownerName} onCancel={onCancel} onConfirm={onConfirm} />}
+      {card && <BlockCardForm key={card.id} card={card} ownerName={ownerName} onCancel={onCancel} onConfirm={onConfirm} pending={pending} />}
     </Modal>
   )
 }
@@ -32,11 +34,13 @@ function BlockCardForm({
   ownerName,
   onCancel,
   onConfirm,
+  pending,
 }: {
   card: DebitCard
   ownerName: string
   onCancel: () => void
   onConfirm: (reason: BlockReason) => void
+  pending: boolean
 }) {
   const id = useId()
   const [reason, setReason] = useState<BlockReason>('LOST')
@@ -46,7 +50,7 @@ function BlockCardForm({
       className="flex flex-col p-8"
       onSubmit={(e) => {
         e.preventDefault()
-        onConfirm(reason)
+        if (!pending) onConfirm(reason)
       }}
     >
       <h2 id="block-title" className="text-2xl leading-8 font-bold">
@@ -64,7 +68,7 @@ function BlockCardForm({
         </div>
       </div>
 
-      <fieldset className="mt-6">
+      <fieldset className="mt-6" disabled={pending}>
         <legend className="text-sm leading-5 font-bold">Alasan pemblokiran</legend>
         <div className="mt-3 grid grid-cols-2 gap-3">
           {REASONS.map((r) => {
@@ -104,11 +108,11 @@ function BlockCardForm({
       </p>
 
       <div className="mt-6 grid grid-cols-2 gap-6">
-        <Button variant="outline" size="lg" onClick={onCancel}>
+        <Button variant="outline" size="lg" onClick={onCancel} disabled={pending}>
           Batal
         </Button>
-        <Button type="submit" variant="danger" size="lg">
-          Blokir sekarang
+        <Button type="submit" variant="danger" size="lg" disabled={pending}>
+          {pending ? 'Memblokir kartu…' : 'Blokir sekarang'}
         </Button>
       </div>
     </form>

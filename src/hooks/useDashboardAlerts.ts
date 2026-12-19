@@ -11,8 +11,10 @@ export function useDashboardAlerts(token: string) {
   useEffect(() => {
     const controller = new AbortController()
     let retry: number | undefined
+    let retryDelay = 5_000
 
     async function connect() {
+      let connectedAt: number | undefined
       try {
         const response = await fetch(`${apiOrigin()}/api/dashboard/stream`, {
           // The newest access token: each reconnect after a refresh uses the renewed one.
@@ -22,6 +24,7 @@ export function useDashboardAlerts(token: string) {
         // Expired token: renew it, then the retry below reconnects with the new one.
         if (response.status === 401) await refreshAuthToken().catch(() => null)
         if (!response.ok || !response.body || !response.headers.get('content-type')?.includes('text/event-stream')) return
+        connectedAt = Date.now()
         setConnected(true)
         const reader = response.body.pipeThrough(new TextDecoderStream()).getReader()
         let buffer = ''
@@ -47,7 +50,9 @@ export function useDashboardAlerts(token: string) {
       } finally {
         if (!controller.signal.aborted) {
           setConnected(false)
-          retry = window.setTimeout(connect, 5000)
+          if (connectedAt !== undefined && Date.now() - connectedAt >= 30_000) retryDelay = 5_000
+          retry = window.setTimeout(connect, retryDelay)
+          retryDelay = Math.min(retryDelay * 2, 60_000)
         }
       }
     }

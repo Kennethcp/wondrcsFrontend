@@ -1,7 +1,7 @@
 import { Card, Heading } from '../../atoms'
 import { KpiTile } from '../../molecules'
 
-export type TodaySummary = { completed: number; aht: string; ticketsCreated: number }
+export type TodaySummary = { total: number; completed: number; aht: string; ticketsCreated: number | null; ticketsPartial?: boolean }
 
 export function TodaySummaryCard({ summary, shift }: { summary: TodaySummary; shift: string }) {
   return (
@@ -11,11 +11,10 @@ export function TodaySummaryCard({ summary, shift }: { summary: TodaySummary; sh
         <span className="text-xs leading-4 text-ink-soft">{shift}</span>
       </div>
       <dl className="grid flex-1 grid-cols-2 gap-3">
+        <KpiTile label="Total panggilan" value={String(summary.total)} />
         <KpiTile label="Panggilan selesai" value={String(summary.completed)} />
         <KpiTile label="AHT" value={summary.aht} />
-        <div className="col-span-2 grid">
-          <KpiTile label="Tiket dibuat" value={String(summary.ticketsCreated)} />
-        </div>
+        <KpiTile label="Tiket dibuat" value={summary.ticketsCreated === null ? '…' : `${summary.ticketsPartial ? '≥' : ''}${summary.ticketsCreated}`} />
       </dl>
     </Card>
   )

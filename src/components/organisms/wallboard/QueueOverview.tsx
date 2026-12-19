@@ -1,5 +1,5 @@
 import { QUEUE_SLA_LABEL, queueSummary } from '../../../lib/supervisor'
-import { formatClock } from '../../../lib/time'
+import { formatClock } from '../../../utilities/time'
 import type { QueuedCall } from '../../../types'
 import { QueueTile } from '../../molecules'
 

@@ -108,7 +108,7 @@ src/
 
 ## Catatan pengembangan
 
-- **Kode backend vs. teks tampilan:** kode enum dari backend (`BLOCK_CARD`, `WRAP_UP`, `CALL_ANSWERED`, …) hanya dipakai untuk logika dan request. Teks yang dilihat pengguna diambil dari `src/lib/labels.ts`. Kalau backend menambah kode baru, tambahkan labelnya di file itu.
+- **Kode backend vs. teks tampilan:** kode enum dari backend (`BLOCK_CARD`, `WRAP_UP`, `CALL_ANSWERED`, …) hanya dipakai untuk logika dan request. Teks yang dilihat pengguna diambil dari `src/utilities/labels.ts`. Kalau backend menambah kode baru, tambahkan labelnya di file itu.
 - **Tipe data:** komponen hanya memakai tipe frontend (`src/types.ts`). Tipe respons backend diubah dulu di `src/api/mappers.ts`.
 - **Desain:** sumber desain ada di `Dashboard - Copy.figcraft`. Modal dan kartu baru sebaiknya mengikuti komponen yang sudah ada, misalnya `BlockCardModal` dan `AssignTicketModal`.
 - **Fitur tanpa endpoint:** fitur yang belum punya endpoint backend disembunyikan atau memakai data contoh dari `src/data/`.

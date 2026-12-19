@@ -1,8 +1,12 @@
 import { useState } from 'react'
+import { useLocation } from 'react-router'
 import { agentRoutes, useWorkspacePage } from '../lib/workspaceRoutes'
-import { listMyCallsSince, listTicketedCalls } from '../api/endpoints'
-import { usePrefetchedResource } from '../hooks/useResource'
-import { reportSince } from '../lib/agentPerformance'
+import { listCalls } from '../api/endpoints'
+import { useResource } from '../hooks/useResource'
+import { useHistorySearch } from '../hooks/useHistorySearch'
+import { usePerformanceData } from '../hooks/usePerformanceData'
+import type { PeriodKey } from '../types'
+import { DEFAULT_HISTORY_QUERY, summarizeTodayCalls, type HistoryQuery } from '../utilities/agentHistory'
 import { MyPerformancePage } from './MyPerformancePage'
 import { ResourceNotice, Toast } from '../components/molecules'
 import { IncomingCallModal } from '../components/organisms/call'
@@ -11,7 +15,10 @@ import { ConsoleTemplate } from '../components/templates'
 import type { Session } from '../lib/staffApi'
 import { RING_SECONDS, WRAP_UP_SECONDS, useAgentConsole } from '../hooks/useAgentConsole'
 import { useNow } from '../hooks/useNow'
-import { formatClock, isSameDay, timeOfDay } from '../lib/time'
+import { formatClock, secondsSince, timeOfDay } from '../utilities/time'
+import { initialsOf } from '../utilities/people'
+import { isOpenTicket, type TicketFilter } from '../utilities/tickets'
+import { isSameDay } from '../utilities/date'
 import { ActiveCallPage } from './ActiveCallPage'
 import { HistoryPage } from './HistoryPage'
 import { HomePage } from './HomePage'
@@ -26,38 +33,38 @@ function greetingFor(date: Date) {
   return 'Selamat malam'
 }
 
-/** Safety cap for "Performa Saya": 100 pages = the 10,000 most recent calls of all agents. */
-const PERFORMANCE_MAX_PAGES = 100
-
-const secondsSince =(from: number, now: number) => Math.max(0, Math.floor((now - from) / 1000))
-
 /** Signed-in Agent Console: owns the console state and picks the page to show. */
 export function AgentConsolePage({ session, onLogout }: { session: Session; onLogout: () => void }) {
-  const { state, actions, error, clearError, audioReady } = useAgentConsole(session)
+  const [page, setPage] = useWorkspacePage<NavItem>(agentRoutes, 'Halaman Utama')
+  const now = useNow()
+  const { key: locationKey } = useLocation()
+  const [historySelection, setHistorySelection] = useState<{ locationKey: string; filters: HistoryQuery } | null>(null)
+  const historyFilters = historySelection?.locationKey === locationKey ? historySelection.filters : null
+  const setHistoryFilters = (filters: HistoryQuery) => setHistorySelection({ locationKey, filters })
+  const [monthExplore, setMonthExplore] = useState(false)
+  const [ticketFilter, setTicketFilter] = useState<TicketFilter>('open')
+  const [ticketPage, setTicketPage] = useState(1)
+  const { state, historyResource, historyPartial, historyTotal, ticketsLoading, ticketPageItems, ticketList, pendingActions, actions, error, clearError, audioReady } = useAgentConsole(session, page === 'Halaman Utama' || page === 'Ticket', now, page === 'Ticket' ? ticketFilter : 'all', page === 'Ticket' ? ticketPage : 1)
+  const search = useHistorySearch({
+    filters: page === 'Riwayat' && historyResource.data ? historyFilters ?? DEFAULT_HISTORY_QUERY : null,
+    base: state.history, baseComplete: !historyPartial, agentId: session.staff.id,
+  })
+  const oldest = useResource(page === 'Riwayat' && monthExplore && historyPartial && historyTotal ? `agent-history-oldest-${historyTotal}` : null, async (signal) => {
+    const result = await listCalls({ page: historyTotal ?? 1, pageSize: 1 }, signal)
+    return result.items[0] ? Date.parse(result.items[0].queuedAt) : undefined
+  })
+  // Preserve today's console statistics and realtime records while displaying the matched history.
+  const historyForPage = search.records
+    ? [...new Map([...search.records, ...state.history].map((record) => [record.id, record])).values()]
+    : state.history
   const agent = {
     name: session.staff.fullName, id: session.staff.agent?.employeeCode ?? '',
-    initials: session.staff.fullName.split(/\s+/).slice(0, 2).map((name) => name[0]).join('').toUpperCase(),
+    initials: initialsOf(session.staff.fullName, 'first-two'),
   }
-  const [page, setPage] = useWorkspacePage<NavItem>(agentRoutes, 'Halaman Utama')
   const [notice, setNotice] = useState<string | null>(null)
-  const now = useNow()
-  // Loaded in the background soon after sign-in: it reads up to 4 months of calls.
-  const performance = usePrefetchedResource(`agent-performance-${session.staff.id}`, page === 'Performa', async (signal) => {
-    const loadedAt = Date.now()
-    const [history, tickets] = await Promise.all([
-      // GET /api/calls lists every agent's calls, so this agent's 4 months can sit far down the
-      // list (a burst of ~2,000 calls filled 20 pages in 1.5 days). Read until reportSince instead.
-      listMyCallsSince(session.staff.id, reportSince(loadedAt), signal, PERFORMANCE_MAX_PAGES),
-      listTicketedCalls(signal),
-    ])
-    const calls = history.calls.filter((call) => call.status === 'ENDED' && call.answeredAt !== null).map((call) => ({
-      at: Date.parse(call.answeredAt ?? call.queuedAt),
-      category: call.callReason,
-      durationSeconds: call.durationSec ?? 0,
-      needsTicket: tickets.uuids.has(call.uuid),
-    }))
-    return { calls, loadedAt, partial: !history.complete || !tickets.complete }
-  })
+  const [testingAudio, setTestingAudio] = useState(false)
+  const [performancePeriod, setPerformancePeriod] = useState<PeriodKey>('week')
+  const performance = usePerformanceData(page === 'Performa', performancePeriod, now, session.staff.id)
 
   const { call, status } = state
   const phase = call?.phase
@@ -74,11 +81,13 @@ export function AgentConsolePage({ session, onLogout }: { session: Session; onLo
   const callSeconds = call?.answeredAt ? secondsSince(call.answeredAt, call.endedAt ?? now) : 0
   const wrapLeft = call?.endedAt ? Math.max(0, WRAP_UP_SECONDS - secondsSince(call.endedAt, now)) : WRAP_UP_SECONDS
 
-  const todayCalls = state.history.filter((item) => item.outcome === 'COMPLETED' && isSameDay(item.at, now))
+  const today = summarizeTodayCalls(state.history, now)
   const summary = {
-    completed: todayCalls.length,
-    aht: todayCalls.length ? formatClock(Math.round(todayCalls.reduce((sum, item) => sum + item.durationSeconds, 0) / todayCalls.length)) : '—',
-    ticketsCreated: state.tickets.filter((ticket) => isSameDay(ticket.createdAt, now)).length,
+    total: today.total,
+    completed: today.completed,
+    aht: today.aht,
+    ticketsCreated: ticketsLoading ? null : ticketPageItems.filter((ticket) => isSameDay(ticket.createdAt, now)).length,
+    ticketsPartial: Boolean(ticketList && ticketList.total > ticketPageItems.length),
   }
 
   const stats = [
@@ -87,22 +96,42 @@ export function AgentConsolePage({ session, onLogout }: { session: Session; onLo
       label: status === 'available' ? 'Idle' : status === 'away' ? 'Away' : 'Offline',
       value: call ? '00:00' : formatClock(statusSeconds),
     },
-    { label: 'Panggilan hari ini', value: String(summary.completed) },
+    { label: 'Panggilan hari ini', value: String(today.total) },
     { label: 'AHT', value: summary.aht },
   ]
 
   let content
   if (page === 'Riwayat') {
-    content = <HistoryPage history={state.history} now={now} />
+    content = <HistoryPage
+      history={historyForPage}
+      now={now}
+      partial={!search.complete}
+      onFiltersChange={setHistoryFilters}
+      onMonthExplore={() => setMonthExplore(true)}
+      oldestMonth={oldest.data}
+      onLoadMore={search.canLoadMore ? search.loadMore : !historyFilters && historyPartial && state.history.length < 15 ? () => setHistoryFilters(DEFAULT_HISTORY_QUERY) : undefined}
+      notice={<><ResourceNotice resource={search.resource} what="hasil filter riwayat" /><ResourceNotice resource={oldest} what="pilihan bulan" /></>}
+    />
   } else if (page === 'Ticket') {
-    content = <TicketsPage staffId={session.staff.id} tickets={state.tickets} actions={actions} notify={notify} />
+    content = <TicketsPage
+      staffId={session.staff.id}
+      tickets={ticketPageItems}
+      filter={ticketFilter}
+      onFilterChange={(filter) => { setTicketFilter(filter); setTicketPage(1) }}
+      pageInfo={ticketList}
+      onPageChange={setTicketPage}
+      loading={ticketsLoading}
+      pendingActions={pendingActions}
+      actions={actions}
+      notify={notify}
+    />
   } else if (page === 'Performa') {
-    content = <MyPerformancePage agent={agent} calls={performance.data?.calls} loadedAt={performance.data?.loadedAt ?? now}
+    content = <MyPerformancePage agent={agent} period={performancePeriod} onPeriodChange={setPerformancePeriod} calls={performance.data?.calls} loadedAt={performance.data?.loadedAt ?? now}
       partial={performance.data?.partial} notice={<ResourceNotice resource={performance} what="data performa" />} notify={notify} />
   } else if (call && phase === 'active') {
-    content = <ActiveCallPage key={call.uuid} audioReady={audioReady} call={call} durationSeconds={callSeconds} tickets={state.tickets} actions={actions} notify={notify} />
+    content = <ActiveCallPage key={call.uuid} audioReady={audioReady} call={call} durationSeconds={callSeconds} tickets={state.tickets} pendingActions={pendingActions} actions={actions} notify={notify} />
   } else if (call && phase === 'wrapUp') {
-    content = <WrapUpPage key={call.uuid} call={call} secondsLeft={wrapLeft} actions={actions} notify={notify} />
+    content = <WrapUpPage key={call.uuid} call={call} secondsLeft={wrapLeft} pendingActions={pendingActions} actions={actions} notify={notify} />
   } else {
     content = (
       <HomePage
@@ -111,9 +140,24 @@ export function AgentConsolePage({ session, onLogout }: { session: Session; onLo
         statusSeconds={statusSeconds}
         statusSince={timeOfDay(state.statusSince)}
         summary={summary}
-        recentCalls={state.history.filter((h) => isSameDay(h.at, now)).slice(0, 6)}
-        tickets={state.tickets.filter((t) => t.status !== 'COMPLETED' && t.status !== 'CANCELLED')}
-        onTestAudio={() => void navigator.mediaDevices.getUserMedia({ audio: true }).then((stream) => { stream.getTracks().forEach((track) => track.stop()); notify('Mikrofon dapat diakses.') }, () => notify('Mikrofon tidak dapat diakses.'))}
+        ticketsLoading={ticketsLoading}
+        statusPending={pendingActions.has('availability')}
+        testingAudio={testingAudio}
+        recentCalls={today.calls.slice(0, 6)}
+        tickets={ticketPageItems.filter(isOpenTicket)}
+        onTestAudio={async () => {
+          if (testingAudio) return
+          setTestingAudio(true)
+          try {
+            const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+            stream.getTracks().forEach((track) => track.stop())
+            notify('Mikrofon dapat diakses.')
+          } catch {
+            notify('Mikrofon tidak dapat diakses.')
+          } finally {
+            setTestingAudio(false)
+          }
+        }}
         onToggleBreak={() => actions.setStatus(status === 'available' ? 'away' : 'available')}
         onOpenHistory={() => setPage('Riwayat')}
         onOpenTickets={() => setPage('Ticket')}
@@ -125,7 +169,7 @@ export function AgentConsolePage({ session, onLogout }: { session: Session; onLo
     <ConsoleTemplate
       header={<Header active={page} onNavigate={setPage} agent={agent} onSignOut={onLogout} />}
       statusBar={
-        <AvailabilityBar status={status} onChange={actions.setStatus} phase={phase} wrapUpSecondsLeft={wrapLeft} stats={stats} />
+        <AvailabilityBar status={status} onChange={actions.setStatus} pending={pendingActions.has('availability')} phase={phase} wrapUpSecondsLeft={wrapLeft} stats={stats} />
       }
       banner={
         inCall &&
@@ -147,6 +191,7 @@ export function AgentConsolePage({ session, onLogout }: { session: Session; onLo
             caller={phase === 'ringing' && call ? call.caller : null}
             secondsLeft={ringLeft}
             waitSeconds={(call?.caller.queueWaitSeconds ?? 0) + ringElapsed}
+            pendingAction={pendingActions.get('call-action')}
             onAnswer={() => {
               actions.answer()
               setPage('Halaman Utama')
@@ -158,6 +203,9 @@ export function AgentConsolePage({ session, onLogout }: { session: Session; onLo
         </>
       }
     >
+      {(page === 'Riwayat' || (page === 'Halaman Utama' && !inCall)) && (historyResource.loading || Boolean(historyResource.error)) && (
+        <div className="mb-4"><ResourceNotice resource={historyResource} what="riwayat panggilan" /></div>
+      )}
       {content}
     </ConsoleTemplate>
   )

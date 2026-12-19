@@ -1,5 +1,5 @@
 import { useId, useState } from 'react'
-import { CALLER_MODE_LABEL, categoryLabel } from '../../../lib/labels'
+import { CALLER_MODE_LABEL, categoryLabel } from '../../../utilities/labels'
 import type { Caller } from '../../../types'
 import { Avatar, Button, TextArea } from '../../atoms'
 import { Field, Modal } from '../../molecules'
@@ -13,15 +13,17 @@ export function ReportFraudModal({
   caller,
   onCancel,
   onSubmit,
+  pending = false,
 }: {
   open: boolean
   caller: Caller
   onCancel: () => void
   /** Resolves true when the report was saved; the modal then closes. */
   onSubmit: (summary: string) => Promise<boolean>
+  pending?: boolean
 }) {
   return (
-    <Modal open={open} onClose={onCancel} labelledBy="fraud-title" className="max-w-140">
+    <Modal open={open} onClose={() => { if (!pending) onCancel() }} labelledBy="fraud-title" className="max-w-140">
       {/* Remount the form each time it opens so it starts empty. */}
       {open && <ReportFraudForm caller={caller} onCancel={onCancel} onSubmit={onSubmit} />}
     </Modal>

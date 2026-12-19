@@ -1,25 +1,27 @@
-import { formatNumber, formatPercent } from '../../../lib/format'
+import { formatNumber, formatPercent } from '../../../utilities/format'
 import { ranking, type PerformanceReport } from '../../../lib/performance'
-import { formatClock } from '../../../lib/time'
+import { formatClock } from '../../../utilities/time'
 import { Avatar, ProgressBar, Sparkline } from '../../atoms'
 import { ChartCard } from '../../molecules'
 
-const COLUMNS = ['#', 'Agent', 'Panggilan', 'Selesai langsung', 'Butuh tiket', 'AHT', 'Tren 4 minggu']
+const COLUMNS = ['#', 'Agent', 'Panggilan', 'Selesai langsung', 'Butuh tiket', 'AHT']
+const TREND_UNIT = { today: 'hari', week: 'minggu', month: 'bulan' } as const
 
 /** Agents ranked by % resolved on the call; doubles as the table view of the charts above. */
 export function AgentRankingCard({ report }: { report: PerformanceReport }) {
   const rows = ranking(report)
+  const trend = `Tren 4 ${TREND_UNIT[report.period]}`
   return (
     <ChartCard title="Peringkat agent" description={`Diurutkan berdasarkan % selesai langsung · ${report.periodLabel.toLowerCase()}`}>
       <div className="-mx-1 overflow-x-auto px-1">
         <table className="w-full min-w-215 text-left">
           <thead>
             <tr className="bg-surface text-xs leading-4 text-ink-soft">
-              {COLUMNS.map((c, i) => (
+              {[...COLUMNS, trend].map((c, i, columns) => (
                 <th
                   key={c}
                   scope="col"
-                  className={`px-4 py-3 font-normal ${i === 0 ? 'w-10 rounded-l-lg' : ''} ${i === COLUMNS.length - 1 ? 'w-36 rounded-r-lg' : ''}`}
+                  className={`px-4 py-3 font-normal ${i === 0 ? 'w-10 rounded-l-lg' : ''} ${i === columns.length - 1 ? 'w-36 rounded-r-lg' : ''}`}
                 >
                   {c}
                 </th>
@@ -54,7 +56,7 @@ export function AgentRankingCard({ report }: { report: PerformanceReport }) {
                 <td className="px-4 py-3 tabular-nums">{formatClock(a.ahtSeconds)}</td>
                 <td className="px-4 py-3">
                   {a.fcrTrend.length > 1 ? (
-                    <Sparkline values={a.fcrTrend} label={`Tren selesai langsung 4 minggu: ${a.fcrTrend.map((v) => `${v}%`).join(', ')}`} />
+                    <Sparkline values={a.fcrTrend} label={`${trend} selesai langsung: ${a.fcrTrend.map((v) => `${v}%`).join(', ')}`} />
                   ) : (
                     <span className="text-xs text-ink-soft">Data belum cukup</span>
                   )}

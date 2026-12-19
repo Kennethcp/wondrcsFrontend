@@ -1,4 +1,4 @@
-import { FLOOR_STATUS_LABEL } from '../../lib/labels'
+import { FLOOR_STATUS_LABEL } from '../../utilities/labels'
 import type { FloorStatus } from '../../types'
 import { Avatar, Button, Pill, type AvatarTone, type PillTone } from '../atoms'
 

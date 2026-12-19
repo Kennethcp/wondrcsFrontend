@@ -56,6 +56,13 @@ export type ApiStaffCall = {
   candidateType: 'DIRECT' | 'RELAY' | null
 }
 
+export type ApiCallEvent = {
+  type: string
+  actorType: string
+  detail: string | null
+  occurredAt: string
+}
+
 export type ApiStaffTicket = {
   ticketNumber: string
   subject: string

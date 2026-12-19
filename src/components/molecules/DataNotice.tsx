@@ -16,6 +16,14 @@ export function DataNotice({
   /** e.g. "riwayat panggilan" */
   what: string
 }) {
+  if (loading) {
+    return (
+      <p role="status" className="flex items-center gap-2.5 rounded-2xl bg-white px-5 py-3.5 text-sm leading-5 text-ink-soft shadow-card">
+        <span aria-hidden="true" className="size-4 shrink-0 animate-spin rounded-full border-2 border-hairline border-t-orange" />
+        Memuat {what}…
+      </p>
+    )
+  }
   if (error) {
     return (
       <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#fde8e8] px-5 py-3.5">
@@ -26,13 +34,6 @@ export function DataNotice({
           Coba lagi
         </Button>
       </div>
-    )
-  }
-  if (loading) {
-    return (
-      <p role="status" className="rounded-2xl bg-white px-5 py-3.5 text-sm leading-5 text-ink-soft shadow-card">
-        Memuat {what}…
-      </p>
     )
   }
   return null

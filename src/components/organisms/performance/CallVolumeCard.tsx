@@ -1,4 +1,4 @@
-import { formatNumber, niceStep } from '../../../lib/format'
+import { formatNumber, niceStep } from '../../../utilities/format'
 import type { VolumeBucket } from '../../../lib/myPerformance'
 import { ChartCard, LegendItem } from '../../molecules'
 
