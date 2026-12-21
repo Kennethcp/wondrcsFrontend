@@ -119,7 +119,7 @@ it('loads recordings, shows and seeks only recorded events, highlights playback,
   })
 
   const user = userEvent.setup()
-  view = render(<QaRecordingPage notify={vi.fn()} />, { container: testContainer })
+  view = render(<QaRecordingPage />, { container: testContainer })
   const { container } = view
   await screen.findByText('Menampilkan 1–10 dari 23 rekaman')
   const list = screen.getByRole('region', { name: 'Daftar rekaman' })

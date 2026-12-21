@@ -4,7 +4,7 @@ import { MemoryRouter, useLocation } from 'react-router'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import App from '../App'
 import type { Session } from '../lib/staffApi'
-import { saveWorkspaceSession } from '../lib/workspaceSession'
+import { setSession } from '../stores/authStore'
 
 vi.mock('../pages/AgentConsolePage', () => ({
   AgentConsolePage: () => <h1>Konsol Agent</h1>,
@@ -21,9 +21,10 @@ function CurrentPath() {
 }
 
 function openWorkspace(path: string, session: Session | null) {
+  setSession(session)
   view = render(
     <MemoryRouter initialEntries={[path]}>
-      <App initialSession={session} />
+      <App />
       <CurrentPath />
     </MemoryRouter>,
     { container: testContainer },
@@ -51,7 +52,7 @@ let view: Pick<ReturnType<typeof render>, 'unmount'> | undefined
 beforeEach(() => {
   testContainer = document.body.appendChild(document.createElement('div'))
   view = undefined
-  saveWorkspaceSession(null)
+  setSession(null)
   localStorage.clear()
   sessionStorage.clear()
 })
@@ -59,7 +60,7 @@ beforeEach(() => {
 afterEach(() => {
   view?.unmount()
   testContainer.remove()
-  saveWorkspaceSession(null)
+  setSession(null)
   localStorage.clear()
   sessionStorage.clear()
   vi.unstubAllGlobals()

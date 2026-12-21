@@ -40,7 +40,7 @@ export function notifyUnauthorized() {
   onUnauthorized?.()
 }
 
-/** Renews the access token (lib/workspaceSession.ts); resolves null when the session has ended. */
+/** Renews the access token (stores/authStore.ts); resolves null when the session has ended. */
 export function setTokenRefresher(fn: (() => Promise<string | null>) | null) {
   refresher = fn
 }

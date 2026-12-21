@@ -3,15 +3,16 @@ import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router'
 import './index.css'
 import App from './App.tsx'
-import { restoreWorkspaceSession } from './lib/workspaceSession'
+import { startAuthSession } from './stores/authStore'
 
-// Also sets the access token for API calls and starts renewing it.
-const initialSession = restoreWorkspaceSession()
+// The session is restored from localStorage when the store loads; this starts renewing it
+// and follows sign-ins and sign-outs in other tabs.
+startAuthSession()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
-      <App initialSession={initialSession} />
+      <App />
     </BrowserRouter>
   </StrictMode>,
 )

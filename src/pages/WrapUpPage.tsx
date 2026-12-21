@@ -4,6 +4,7 @@ import { WrapUpTemplate } from '../components/templates'
 import { WRAP_UP_SECONDS, type ConsoleActions } from '../hooks/useAgentConsole'
 import { TICKET_CATEGORY_FOR } from '../utilities/tickets'
 import type { CallSession } from '../types'
+import { notify } from '../stores/toastStore'
 
 // Design: "Agent – Wrap-Up & Mini-Ticket".
 
@@ -11,11 +12,10 @@ type WrapUpPageProps = {
   call: CallSession
   secondsLeft: number
   actions: ConsoleActions
-  notify: (message: string) => void
   pendingActions?: ReadonlyMap<string, string>
 }
 
-export function WrapUpPage({ call, secondsLeft, actions, notify, pendingActions = new Map() }: WrapUpPageProps) {
+export function WrapUpPage({ call, secondsLeft, actions, pendingActions = new Map() }: WrapUpPageProps) {
   const pendingCallAction = pendingActions.get('call-action')
   const finishing = pendingActions.get('availability') === 'finishWrapUp'
   const defaults: MiniTicketDefaults = call.lastBlock

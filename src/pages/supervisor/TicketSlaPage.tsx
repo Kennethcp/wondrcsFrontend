@@ -10,6 +10,7 @@ import type { SupervisorLive } from '../../hooks/useSupervisorLive'
 import { FLOOR_STATUS_LABEL, TICKET_CATEGORY_LABEL } from '../../utilities/labels'
 import { FLOOR_STATUS, floorView } from '../../lib/supervisor'
 import type { EscalationTicket, TicketCategory } from '../../types'
+import { notify } from '../../stores/toastStore'
 
 // Built from Dashboard - Copy.figcraft › "Supervisor – Tiket & SLA Board".
 // Data: GET /api/tickets (open and completed statuses); assign = PATCH /api/tickets/:no { assignedTo }.
@@ -25,7 +26,7 @@ const FILTERS = [
   { value: 'GENERAL', label: TICKET_CATEGORY_LABEL.GENERAL },
 ] as const
 
-export function TicketSlaPage({ live, now, notify }: { live: SupervisorLive; now: number; notify: (message: string) => void }) {
+export function TicketSlaPage({ live, now }: { live: SupervisorLive; now: number }) {
   const [filter, setFilter] = useState<CategoryFilter>('all')
   const [query, setQuery] = useState('')
   const [assigningId, setAssigningId] = useState<string | null>(null)

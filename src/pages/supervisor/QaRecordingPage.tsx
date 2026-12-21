@@ -6,6 +6,7 @@ import { DataNotice, SegmentedControl } from '../../components/molecules'
 import { RecordingListCard, RecordingPlayerCard, RecordingTimelineCard, VoipDiagnosticsCard, type RecordingPlayerHandle } from '../../components/organisms/qa'
 import { PageTemplate, SplitTemplate } from '../../components/templates'
 import { useResource } from '../../hooks/useResource'
+import { notify } from '../../stores/toastStore'
 
 // Built from Dashboard - Copy.figcraft › "Supervisor – QA, Rekaman & Diagnostik VoIP".
 // Data: GET /api/recordings, GET /api/calls/:uuid/recording (markers, consent proof),
@@ -21,7 +22,7 @@ const RANGES = [
 type Range = (typeof RANGES)[number]['value']
 const PAGE_SIZE = 10
 
-export function QaRecordingPage({ notify }: { notify: (message: string) => void }) {
+export function QaRecordingPage() {
   const [range, setRange] = useState<Range>('7')
   const [page, setPage] = useState(1)
   const [selectedId, setSelectedId] = useState<string | null>(null)

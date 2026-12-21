@@ -8,13 +8,16 @@ import { usePerformanceData } from '../hooks/usePerformanceData'
 import type { PeriodKey } from '../types'
 import { DEFAULT_HISTORY_QUERY, summarizeTodayCalls, type HistoryQuery } from '../utilities/agentHistory'
 import { MyPerformancePage } from './MyPerformancePage'
-import { ResourceNotice, Toast } from '../components/molecules'
+import { Ticker } from '../components/atoms'
+import { ResourceNotice, ToastOutlet } from '../components/molecules'
 import { IncomingCallModal } from '../components/organisms/call'
 import { AvailabilityBar, CallBanner, Header, type NavItem } from '../components/organisms/console'
 import { ConsoleTemplate } from '../components/templates'
 import type { Session } from '../lib/staffApi'
 import { RING_SECONDS, WRAP_UP_SECONDS, useAgentConsole } from '../hooks/useAgentConsole'
-import { useNow } from '../hooks/useNow'
+import { useNow } from '../stores/clockStore'
+import { useAuthStore } from '../stores/authStore'
+import { notify } from '../stores/toastStore'
 import { formatClock, secondsSince, timeOfDay } from '../utilities/time'
 import { initialsOf } from '../utilities/people'
 import { isOpenTicket, type TicketFilter } from '../utilities/tickets'
@@ -33,10 +36,19 @@ function greetingFor(date: Date) {
   return 'Selamat malam'
 }
 
-/** Signed-in Agent Console: owns the console state and picks the page to show. */
-export function AgentConsolePage({ session, onLogout }: { session: Session; onLogout: () => void }) {
+/** Signed-in Agent Console; the session comes from the auth store. */
+export function AgentConsolePage() {
+  const session = useAuthStore((state) => state.session)
+  return session ? <AgentConsole session={session} /> : null
+}
+
+/** Owns the console state and picks the page to show. */
+function AgentConsole({ session }: { session: Session }) {
+  const signOut = useAuthStore((state) => state.signOut)
   const [page, setPage] = useWorkspacePage<NavItem>(agentRoutes, 'Halaman Utama')
-  const now = useNow()
+  // Day-level values (today's statistics, greeting, history, performance) need the time once a
+  // minute; the per-second timers below are wrapped in <Ticker> so only they re-render each second.
+  const now = useNow(60_000)
   const { key: locationKey } = useLocation()
   const [historySelection, setHistorySelection] = useState<{ locationKey: string; filters: HistoryQuery } | null>(null)
   const historyFilters = historySelection?.locationKey === locationKey ? historySelection.filters : null
@@ -61,7 +73,6 @@ export function AgentConsolePage({ session, onLogout }: { session: Session; onLo
     name: session.staff.fullName, id: session.staff.agent?.employeeCode ?? '',
     initials: initialsOf(session.staff.fullName, 'first-two'),
   }
-  const [notice, setNotice] = useState<string | null>(null)
   const [testingAudio, setTestingAudio] = useState(false)
   const [performancePeriod, setPerformancePeriod] = useState<PeriodKey>('week')
   const performance = usePerformanceData(page === 'Performa', performancePeriod, now, session.staff.id)
@@ -70,16 +81,11 @@ export function AgentConsolePage({ session, onLogout }: { session: Session; onLo
   const phase = call?.phase
   const inCall = phase === 'active' || phase === 'wrapUp'
 
-  const notify = (message: string) => {
-    setNotice(message)
-    setTimeout(() => setNotice((current) => (current === message ? null : current)), 2800)
-  }
-
-  const statusSeconds = secondsSince(state.statusSince, now)
-  const ringElapsed = call ? secondsSince(call.ringAt, now) : 0
-  const ringLeft = Math.max(0, RING_SECONDS - ringElapsed)
-  const callSeconds = call?.answeredAt ? secondsSince(call.answeredAt, call.endedAt ?? now) : 0
-  const wrapLeft = call?.endedAt ? Math.max(0, WRAP_UP_SECONDS - secondsSince(call.endedAt, now)) : WRAP_UP_SECONDS
+  // Timers, computed at the time each <Ticker> passes in.
+  const statusSecondsAt = (tick: number) => secondsSince(state.statusSince, tick)
+  const ringElapsedAt = (tick: number) => (call ? secondsSince(call.ringAt, tick) : 0)
+  const callSecondsAt = (tick: number) => (call?.answeredAt ? secondsSince(call.answeredAt, call.endedAt ?? tick) : 0)
+  const wrapLeftAt = (tick: number) => (call?.endedAt ? Math.max(0, WRAP_UP_SECONDS - secondsSince(call.endedAt, tick)) : WRAP_UP_SECONDS)
 
   const today = summarizeTodayCalls(state.history, now)
   const summary = {
@@ -90,11 +96,11 @@ export function AgentConsolePage({ session, onLogout }: { session: Session; onLo
     ticketsPartial: Boolean(ticketList && ticketList.total > ticketPageItems.length),
   }
 
-  const stats = [
+  const statsAt = (tick: number) => [
     { label: 'Routing', value: 'Longest-idle' },
     {
       label: status === 'available' ? 'Idle' : status === 'away' ? 'Away' : 'Offline',
-      value: call ? '00:00' : formatClock(statusSeconds),
+      value: call ? '00:00' : formatClock(statusSecondsAt(tick)),
     },
     { label: 'Panggilan hari ini', value: String(today.total) },
     { label: 'AHT', value: summary.aht },
@@ -123,21 +129,20 @@ export function AgentConsolePage({ session, onLogout }: { session: Session; onLo
       loading={ticketsLoading}
       pendingActions={pendingActions}
       actions={actions}
-      notify={notify}
     />
   } else if (page === 'Performa') {
     content = <MyPerformancePage agent={agent} period={performancePeriod} onPeriodChange={setPerformancePeriod} calls={performance.data?.calls} loadedAt={performance.data?.loadedAt ?? now}
-      partial={performance.data?.partial} notice={<ResourceNotice resource={performance} what="data performa" />} notify={notify} />
+      partial={performance.data?.partial} notice={<ResourceNotice resource={performance} what="data performa" />} />
   } else if (call && phase === 'active') {
-    content = <ActiveCallPage key={call.uuid} audioReady={audioReady} call={call} durationSeconds={callSeconds} tickets={state.tickets} pendingActions={pendingActions} actions={actions} notify={notify} />
+    content = <Ticker key={call.uuid}>{(tick) => <ActiveCallPage audioReady={audioReady} call={call} durationSeconds={callSecondsAt(tick)} tickets={state.tickets} pendingActions={pendingActions} actions={actions} />}</Ticker>
   } else if (call && phase === 'wrapUp') {
-    content = <WrapUpPage key={call.uuid} call={call} secondsLeft={wrapLeft} pendingActions={pendingActions} actions={actions} notify={notify} />
+    content = <Ticker key={call.uuid}>{(tick) => <WrapUpPage call={call} secondsLeft={wrapLeftAt(tick)} pendingActions={pendingActions} actions={actions} />}</Ticker>
   } else {
     content = (
-      <HomePage
+      <Ticker>{(tick) => <HomePage
         greeting={`${greetingFor(new Date(now))}, ${agent.name.split(' ')[0]}`}
         status={status}
-        statusSeconds={statusSeconds}
+        statusSeconds={statusSecondsAt(tick)}
         statusSince={timeOfDay(state.statusSince)}
         summary={summary}
         ticketsLoading={ticketsLoading}
@@ -161,44 +166,50 @@ export function AgentConsolePage({ session, onLogout }: { session: Session; onLo
         onToggleBreak={() => actions.setStatus(status === 'available' ? 'away' : 'available')}
         onOpenHistory={() => setPage('Riwayat')}
         onOpenTickets={() => setPage('Ticket')}
-      />
+      />}</Ticker>
     )
   }
 
   return (
     <ConsoleTemplate
-      header={<Header active={page} onNavigate={setPage} agent={agent} onSignOut={onLogout} />}
+      header={<Header active={page} onNavigate={setPage} agent={agent} onSignOut={signOut} />}
       statusBar={
-        <AvailabilityBar status={status} onChange={actions.setStatus} pending={pendingActions.has('availability')} phase={phase} wrapUpSecondsLeft={wrapLeft} stats={stats} />
+        <Ticker>{(tick) => (
+          <AvailabilityBar status={status} onChange={actions.setStatus} pending={pendingActions.has('availability')} phase={phase} wrapUpSecondsLeft={wrapLeftAt(tick)} stats={statsAt(tick)} />
+        )}</Ticker>
       }
       banner={
         inCall &&
         page !== 'Halaman Utama' &&
         call && (
-          <CallBanner
-            message={
-              phase === 'active'
-                ? `Panggilan aktif dengan ${call.caller.name} · ${formatClock(callSeconds)}`
-                : `Wrap-up ${call.caller.name} · sisa ${formatClock(wrapLeft)}`
-            }
-            onReturn={() => setPage('Halaman Utama')}
-          />
+          <Ticker>{(tick) => (
+            <CallBanner
+              message={
+                phase === 'active'
+                  ? `Panggilan aktif dengan ${call.caller.name} · ${formatClock(callSecondsAt(tick))}`
+                  : `Wrap-up ${call.caller.name} · sisa ${formatClock(wrapLeftAt(tick))}`
+              }
+              onReturn={() => setPage('Halaman Utama')}
+            />
+          )}</Ticker>
         )
       }
       overlays={
         <>
-          <IncomingCallModal
-            caller={phase === 'ringing' && call ? call.caller : null}
-            secondsLeft={ringLeft}
-            waitSeconds={(call?.caller.queueWaitSeconds ?? 0) + ringElapsed}
-            pendingAction={pendingActions.get('call-action')}
-            onAnswer={() => {
-              actions.answer()
-              setPage('Halaman Utama')
-            }}
-            onReject={actions.reject}
-          />
-          <Toast message={notice} />
+          <Ticker>{(tick) => (
+            <IncomingCallModal
+              caller={phase === 'ringing' && call ? call.caller : null}
+              secondsLeft={Math.max(0, RING_SECONDS - ringElapsedAt(tick))}
+              waitSeconds={(call?.caller.queueWaitSeconds ?? 0) + ringElapsedAt(tick)}
+              pendingAction={pendingActions.get('call-action')}
+              onAnswer={() => {
+                actions.answer()
+                setPage('Halaman Utama')
+              }}
+              onReject={actions.reject}
+            />
+          )}</Ticker>
+          <ToastOutlet />
           {error && <div role="alert" className="fixed bottom-6 right-6 z-100 rounded-xl bg-white p-4 shadow-xl">{error} <button type="button" onClick={clearError} aria-label="Tutup pesan">×</button></div>}
         </>
       }

@@ -1,3 +1,5 @@
+import { useToastStore } from '../../stores/toastStore'
+
 export function Toast({ message }: { message: string | null }) {
   if (!message) return null
   return (
@@ -8,4 +10,9 @@ export function Toast({ message }: { message: string | null }) {
       {message}
     </div>
   )
+}
+
+/** Shows the message passed to notify() (stores/toastStore.ts). One per workspace. */
+export function ToastOutlet() {
+  return <Toast message={useToastStore((state) => state.message)} />
 }

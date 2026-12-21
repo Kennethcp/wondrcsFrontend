@@ -111,9 +111,23 @@ State dan pemuatan data.
 | useTeamCallHistory | Menghitung riwayat panggilan tim per hari atau minggu |
 | useAudioDevices | Membaca mic dan speaker, izin mikrofon, jaringan, tes mic, dan tes speaker |
 | useAudioLevels | Level suara panggilan (0–100) di luar state React agar hanya meter yang ter-render ulang |
-| useNow | Waktu sekarang yang diperbarui tiap detik |
 | usePlayback | Jam pemutaran rekaman tiruan. **Tidak dipakai saat ini** |
 | useSupervisorDashboard | Reducer lama untuk supervisor dari data contoh. **Tidak dipakai saat ini** |
+
+### `stores/` (Zustand)
+
+State global yang dipakai bersama banyak bagian aplikasi. Semua store memakai middleware `immer`, jadi update ditulis seperti mutasi biasa (`state.message = …`) tetapi hasilnya tetap immutable.
+
+| File | Fungsi |
+|---|---|
+| authStore | Sesi login (`session`, `staff`, `login`, `signOut`). Disimpan ke `localStorage` lewat middleware `persist`, diperbarui dengan refresh token, dan diselaraskan antar tab. Lihat [bagian 8](#8-penyimpanan-sesi) |
+| toastStore | Pesan Toast. Halaman memanggil `notify("…")` langsung, tanpa prop `notify`; `<ToastOutlet />` di tiap workspace yang menampilkannya |
+| clockStore | Satu jam untuk seluruh aplikasi. `useNow(resolusi)` hanya membuat komponen render ulang saat waktu pada resolusi itu berubah: `useNow(60_000)` sekali per menit, `<Ticker>` tiap detik |
+
+Pola yang dipakai:
+- **Pilih bagian kecil dari store.** Komponen memilih `staff`, bukan `session`, karena `staff` tetap objek yang sama saat token diperbarui. Halaman dan panggilan aktif tidak render ulang setiap 15 menit.
+- **Timer per detik dibungkus `<Ticker>`.** Halaman Agent dan Supervisor memakai `useNow(60_000)` untuk statistik hari ini, salam, riwayat dan performa. Hanya bagian yang menampilkan detik (status bar, durasi panggilan, hitung mundur dering, wrap-up, wallboard, SLA) yang render ulang tiap detik.
+- **Logika di luar React tetap bisa membaca store** lewat `useAuthStore.getState()`, misalnya penanganan 401 di `api/http.ts`.
 
 ## 4. `lib/`
 
@@ -124,7 +138,6 @@ Logika tanpa UI.
 | apiFetch | Klien REST ringan untuk halaman login, supaya tidak menarik mediasoup |
 | backend | `VoiceEngine`: koneksi Socket.IO, mediasoup (WebRTC), meter level, dan statistik jaringan |
 | staffApi | Tipe respons backend untuk staf dan fungsi `request`, serta pengubah event dan tiket ke tipe UI |
-| workspaceSession | Menyimpan sesi di `localStorage`, memperbaruinya dengan refresh token, dan menyelaraskannya antar tab |
 | workspaceRoutes | Daftar path per peran, `workspacePaths`, dan hook `useWorkspacePage` |
 | labels | Nama tampilan bahasa Indonesia untuk semua kode enum backend |
 | tones | Pemetaan kategori, mode, dan status tiket ke warna Pill |
@@ -160,6 +173,8 @@ Data contoh.
 | react-router | Navigasi tanpa reload: `BrowserRouter`, `Routes`, `Route`, `Navigate`, `useLocation`, `useNavigate` |
 | socket.io-client | WebSocket dua arah untuk panggilan masuk, perubahan status, persetujuan rekaman, dan signaling WebRTC |
 | mediasoup-client | Sisi klien WebRTC ke SFU untuk audio dua arah. Dimuat dengan `import()` dinamis, baru diunduh saat panggilan pertama |
+| zustand | State global di `src/stores/`: sesi login (dengan middleware `persist`), Toast, dan jam bersama |
+| immer | Middleware `zustand/middleware/immer`: update store ditulis seperti mutasi, hasilnya tetap immutable |
 | @fontsource-variable/inter | Font Inter disertakan sendiri, tanpa Google Fonts |
 | tailwindcss | Gaya lewat kelas utilitas, dengan token desain di blok `@theme` |
 
@@ -209,7 +224,7 @@ Semua perilaku ini diuji di [workspace.test.tsx](src/test/workspace.test.tsx).
 
 ## 8. Penyimpanan sesi
 
-Sesi login disimpan di `localStorage` dan diperbarui otomatis dengan **refresh token** dari backend. Logikanya ada di [workspaceSession.ts](src/lib/workspaceSession.ts).
+Sesi login disimpan di `localStorage` lewat middleware `persist` dari Zustand dan diperbarui otomatis dengan **refresh token** dari backend. Logikanya ada di [authStore.ts](src/stores/authStore.ts). Sesi dari versi sebelum Zustand (tanpa pembungkus `{ state, version }`) tetap dibaca, jadi pengguna tidak perlu login ulang setelah update.
 
 | Token | Umur | Kegunaan |
 |---|---|---|

@@ -5,6 +5,7 @@ import { afterEach, beforeEach, expect, it, vi, type MockInstance } from 'vitest
 import type { ApiStaffCall } from '../api/types'
 import type { Session } from '../lib/staffApi'
 import { AgentConsolePage } from '../pages/AgentConsolePage'
+import { setSession } from '../stores/authStore'
 import { HistoryPage } from '../pages/HistoryPage'
 import type { CallRecord } from '../types'
 
@@ -37,6 +38,7 @@ afterEach(() => {
   releasePageTwo()
   fetchMock.mockRestore()
   handlers.clear()
+  setSession(null)
 })
 
 it('menyamakan riwayat agent di beranda dan riwayat dari semua halaman serta pembaruan realtime', async () => {
@@ -73,7 +75,8 @@ it('menyamakan riwayat agent di beranda dan riwayat dari semua halaman serta pem
   })
 
   const user = userEvent.setup()
-  view = render(<MemoryRouter initialEntries={['/agent']}><AgentConsolePage session={session} onLogout={vi.fn()} /></MemoryRouter>, { container: testContainer })
+  setSession(session)
+  view = render(<MemoryRouter initialEntries={['/agent']}><AgentConsolePage /></MemoryRouter>, { container: testContainer })
   await waitFor(() => expect(fetchedPages).toContain(2))
 
   // A terminal event can arrive before the last page finishes loading.

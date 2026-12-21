@@ -8,6 +8,7 @@ import { buildMyReport, myReportCsv, MY_PERIODS, type HandledCall } from '../lib
 import { hourMinute } from '../utilities/time'
 import { compactDate } from '../utilities/date'
 import type { PeriodKey } from '../types'
+import { notify } from '../stores/toastStore'
 
 // Built from Dashboard - Copy.figcraft › "Agent – Performa Saya".
 // Figures are computed from the agent's calls and their follow-up tickets (lib/myPerformance.ts).
@@ -23,7 +24,6 @@ export function MyPerformancePage({
   loadedAt,
   partial = false,
   notice,
-  notify,
 }: {
   agent: { name: string; id: string }
   /** Calls the agent handled for the selected reporting window; undefined while loading. */
@@ -36,7 +36,6 @@ export function MyPerformancePage({
   partial?: boolean
   /** Loading / error line. */
   notice?: ReactNode
-  notify: (message: string) => void
 }) {
   const report = calls ? buildMyReport(period, loadedAt, calls) : null
 

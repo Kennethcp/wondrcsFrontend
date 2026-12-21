@@ -6,6 +6,7 @@ import { ListDetailTemplate, PageTemplate } from '../components/templates'
 import type { ConsoleActions } from '../hooks/useAgentConsole'
 import type { Ticket, TicketStatus } from '../types'
 import { isOpenTicket, type TicketFilter } from '../utilities/tickets'
+import { notify } from '../stores/toastStore'
 
 // "Ticket" page: the agent's Mini-Tickets (Features.md › Mini-Ticket System).
 
@@ -36,7 +37,6 @@ export function TicketsPage({
   staffId,
   tickets,
   actions,
-  notify,
   loading = false,
   pendingActions = new Map(),
   filter: activeFilter,
@@ -47,7 +47,6 @@ export function TicketsPage({
   staffId: number
   tickets: Ticket[]
   actions: ConsoleActions
-  notify: (message: string) => void
   loading?: boolean
   pendingActions?: ReadonlyMap<string, string>
   filter?: TicketFilter

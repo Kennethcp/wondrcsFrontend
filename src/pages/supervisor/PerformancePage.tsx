@@ -17,6 +17,7 @@ import { reportCsv } from '../../lib/performance'
 import { hourMinute } from '../../utilities/time'
 import { compactDate } from '../../utilities/date'
 import type { PeriodKey, TeamAgent } from '../../types'
+import { notify } from '../../stores/toastStore'
 
 // Built from Dashboard - Copy.figcraft › "Supervisor – Performa Agent".
 // Computed from every handled call (GET /api/calls) and the follow-up tickets
@@ -32,7 +33,6 @@ export function PerformancePage({
   loadedAt,
   partial = false,
   notice,
-  notify,
 }: {
   /** Handled calls for the selected reporting window; undefined while loading. */
   calls: readonly TeamCall[] | undefined
@@ -44,7 +44,6 @@ export function PerformancePage({
   /** True when only the most recent part of the history could be read. */
   partial?: boolean
   notice?: ReactNode
-  notify: (message: string) => void
 }) {
   const report = calls ? buildTeamReport(period, loadedAt, calls, roster) : null
 

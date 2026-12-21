@@ -1,7 +1,7 @@
 import { act, within } from '@testing-library/react/pure'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as ReactDOMClient from 'react-dom/client'
-import { saveWorkspaceSession } from '../lib/workspaceSession'
+import { setSession } from '../stores/authStore'
 
 vi.mock('react-dom/client', { spy: true })
 
@@ -41,7 +41,7 @@ describe('startup aplikasi', () => {
     if (appRoot) await act(async () => appRoot?.unmount())
     root.remove()
     vi.mocked(ReactDOMClient.createRoot).mockReset()
-    saveWorkspaceSession(null)
+    setSession(null)
     localStorage.clear()
     sessionStorage.clear()
   })

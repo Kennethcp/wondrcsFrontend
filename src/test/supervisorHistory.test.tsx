@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, expect, it, vi, type MockInstance } from 'vitest'
 import type { ApiStaff, ApiStaffCall } from '../api/types'
 import App from '../App'
+import { setSession } from '../stores/authStore'
 import type { Session } from '../lib/staffApi'
 
 vi.mock('../hooks/useDashboardAlerts', () => ({
@@ -54,6 +55,7 @@ afterEach(() => {
   testContainer.remove()
   releaseSecondPage()
   fetchMock.mockRestore()
+  setSession(null)
 })
 
 it('menampilkan menu supervisor, riwayat semua halaman, filter Agent dan detail panggilan', async () => {
@@ -90,8 +92,9 @@ it('menampilkan menu supervisor, riwayat semua halaman, filter Agent dan detail 
   })
 
   const user = userEvent.setup()
+  setSession(session)
   view = render(
-    <MemoryRouter initialEntries={['/supervisor/riwayat']}><App initialSession={session} /></MemoryRouter>,
+    <MemoryRouter initialEntries={['/supervisor/riwayat']}><App /></MemoryRouter>,
     { container: testContainer },
   )
   expect(await screen.findByRole('heading', { name: 'Riwayat panggilan' })).toBeVisible()

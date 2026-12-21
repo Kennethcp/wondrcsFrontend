@@ -329,9 +329,11 @@ export function useAgentConsole(session: Session, ticketsNeeded = true, now = Da
       socket.disconnect()
       voice.current?.stopAll()
     }
-    // The socket and authenticated requests are scoped to this login.
+    // The socket is scoped to the signed-in agent, not to one access token: requests and socket
+    // reconnects read the newest token themselves, so a refresh (every 15 minutes) must not
+    // disconnect the socket or stop the audio of an active call.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token, session.staff.id])
+  }, [session.staff.id])
 
   function callAction(action: string, operation: (active: CallSession, route: string) => Promise<unknown>) {
     const active = current.current

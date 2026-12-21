@@ -8,7 +8,6 @@ import { TicketSlaPage } from '../pages/supervisor/TicketSlaPage'
 import type { EscalationTicket } from '../types'
 
 let onAssign: ReturnType<typeof vi.fn<(ticket: EscalationTicket) => void>>
-let notify: ReturnType<typeof vi.fn<(message: string) => void>>
 let reload: ReturnType<typeof vi.fn<() => void>>
 let user: ReturnType<typeof userEvent.setup>
 
@@ -19,7 +18,6 @@ beforeEach(() => {
   testContainer = document.body.appendChild(document.createElement('div'))
   view = undefined
   onAssign = vi.fn()
-  notify = vi.fn()
   reload = vi.fn()
   user = userEvent.setup()
 })
@@ -28,7 +26,6 @@ afterEach(() => {
   view?.unmount()
   testContainer.remove()
   onAssign.mockReset()
-  notify.mockReset()
   reload.mockReset()
 })
 
@@ -106,7 +103,7 @@ it('mencari tiket dari beberapa kolom dan menggabungkan pencarian dengan filter 
     callbacks: emptyResource,
     tickets: { ...emptyResource, data: { items } },
   }
-  view = render(<TicketSlaPage live={live} now={Date.parse('2026-12-19T08:00:00.000Z')} notify={notify} />, { container: testContainer })
+  view = render(<TicketSlaPage live={live} now={Date.parse('2026-12-19T08:00:00.000Z')} />, { container: testContainer })
 
   const search = screen.getByRole('searchbox', { name: 'Cari tiket' })
   await user.type(search, ' tkt-02 ')

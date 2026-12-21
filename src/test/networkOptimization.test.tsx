@@ -12,6 +12,7 @@ import { useDashboardAlerts } from '../hooks/useDashboardAlerts'
 import type { supervisorRoutes } from '../lib/workspaceRoutes'
 import type { Session } from '../lib/staffApi'
 import { AgentConsolePage } from '../pages/AgentConsolePage'
+import { setSession } from '../stores/authStore'
 import { SupervisorDashboardPage } from '../pages/SupervisorDashboardPage'
 import { StaffManagementPage } from '../pages/admin/StaffManagementPage'
 
@@ -52,6 +53,7 @@ beforeEach(() => {
 
 afterEach(() => {
   unmount?.()
+  setSession(null)
   testContainer.remove()
   fetchMock.mockRestore()
   vi.useRealTimers()
@@ -128,8 +130,9 @@ it('tidak memulai polling baru selama request belum selesai dan membatalkannya s
 })
 
 it('tidak memuat performa Agent atau tiket di background saat membuka riwayat', async () => {
+  setSession(session)
   const view = render(
-    <MemoryRouter initialEntries={['/agent/riwayat']}><AgentConsolePage session={session} onLogout={vi.fn()} /></MemoryRouter>,
+    <MemoryRouter initialEntries={['/agent/riwayat']}><AgentConsolePage /></MemoryRouter>,
     { container: testContainer },
   )
   unmount = view.unmount
@@ -155,7 +158,7 @@ it('tidak memuat performa Agent atau tiket di background saat membuka riwayat', 
 it('riwayat Supervisor tidak memicu request wallboard, tiket, recovery, atau performa sebelum halaman tersebut dibuka', async () => {
   const view = render(
     <MemoryRouter initialEntries={['/supervisor/riwayat']}>
-      <SupervisorDashboardPage name="Supervisor Uji" token="test" onSignOut={vi.fn()} />
+      <SupervisorDashboardPage />
     </MemoryRouter>,
     { container: testContainer },
   )
@@ -179,7 +182,7 @@ it('riwayat Supervisor tidak memicu request wallboard, tiket, recovery, atau per
 })
 
 it('mengurangi frekuensi reconnect layanan alert ketika layanan gagal', async () => {
-  const hook = renderHook(() => useDashboardAlerts('test'), { container: testContainer })
+  const hook = renderHook(() => useDashboardAlerts(), { container: testContainer })
   unmount = hook.unmount
   await tick()
   expect(count('/api/dashboard/stream')).toBe(1)
@@ -225,8 +228,9 @@ it('Agent membaca hanya batch panggilan terbaru sebelum filter riwayat digunakan
     }
     return Response.json({ success: true, data: { items: [], total: 0, page: 1, pageSize: 100 } })
   })
+  setSession(session)
   const view = render(
-    <MemoryRouter initialEntries={['/agent/riwayat']}><AgentConsolePage session={session} onLogout={vi.fn()} /></MemoryRouter>,
+    <MemoryRouter initialEntries={['/agent/riwayat']}><AgentConsolePage /></MemoryRouter>,
     { container: testContainer },
   )
   unmount = view.unmount
@@ -400,8 +404,9 @@ it('filter status tiket Agent meminta hanya satu halaman yang sesuai dan menggun
     const pageSize = Number(url.searchParams.get('pageSize')) || 15
     return Response.json({ success: true, data: { items: [], total: url.pathname === '/api/tickets' ? 30 : 0, page, pageSize } })
   })
+  setSession(session)
   const view = render(
-    <MemoryRouter initialEntries={['/agent/tiket']}><AgentConsolePage session={session} onLogout={vi.fn()} /></MemoryRouter>,
+    <MemoryRouter initialEntries={['/agent/tiket']}><AgentConsolePage /></MemoryRouter>,
     { container: testContainer },
   )
   unmount = view.unmount

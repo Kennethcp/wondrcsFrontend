@@ -19,6 +19,7 @@ import { CallTemplate } from '../components/templates'
 import type { ConsoleActions } from '../hooks/useAgentConsole'
 import { TICKET_CATEGORY_FOR } from '../utilities/tickets'
 import type { CallSession, DebitCard, Ticket } from '../types'
+import { notify } from '../stores/toastStore'
 
 // Designs: "Agent – Panggilan Aktif (Nasabah Login)", "Agent – Verifikasi Tamu (GUEST)",
 // "Agent – Blokir Kartu Instan".
@@ -30,10 +31,9 @@ type ActiveCallPageProps = {
   tickets: Ticket[]
   pendingActions?: ReadonlyMap<string, string>
   actions: ConsoleActions
-  notify: (message: string) => void
 }
 
-export function ActiveCallPage({ audioReady, call, durationSeconds, tickets, pendingActions = new Map(), actions, notify }: ActiveCallPageProps) {
+export function ActiveCallPage({ audioReady, call, durationSeconds, tickets, pendingActions = new Map(), actions }: ActiveCallPageProps) {
   const [blockTarget, setBlockTarget] = useState<DebitCard | null>(null)
   const [showBlockResult, setShowBlockResult] = useState(false)
   const [reportingFraud, setReportingFraud] = useState(false)

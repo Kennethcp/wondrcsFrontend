@@ -4,7 +4,8 @@ import type { WatchAlertType } from '../types'
 
 type Alert = { kind: WatchAlertType; callUuid: string; agentId: number | null; at: string }
 
-export function useDashboardAlerts(token: string) {
+/** Fraud alerts from the dashboard SSE stream, sent with the newest access token. */
+export function useDashboardAlerts() {
   const [alerts, setAlerts] = useState<Alert[]>([])
   const [connected, setConnected] = useState(false)
 
@@ -18,7 +19,7 @@ export function useDashboardAlerts(token: string) {
       try {
         const response = await fetch(`${apiOrigin()}/api/dashboard/stream`, {
           // The newest access token: each reconnect after a refresh uses the renewed one.
-          headers: { Authorization: `Bearer ${currentAuthToken() ?? token}`, Accept: 'text/event-stream' },
+          headers: { Authorization: `Bearer ${currentAuthToken() ?? ''}`, Accept: 'text/event-stream' },
           signal: controller.signal,
         })
         // Expired token: renew it, then the retry below reconnects with the new one.
@@ -62,7 +63,8 @@ export function useDashboardAlerts(token: string) {
       controller.abort()
       window.clearTimeout(retry)
     }
-  }, [token])
+    // One stream for the page: the token is read on each (re)connect, so a refresh does not restart it.
+  }, [])
 
   return { alerts, connected }
 }

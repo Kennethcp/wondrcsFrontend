@@ -14,6 +14,7 @@ import { floorView, slaBreaches } from '../../lib/supervisor'
 import { timeOfDay } from '../../utilities/time'
 import { longDate } from '../../utilities/date'
 import type { QueuedCall } from '../../types'
+import { notify } from '../../stores/toastStore'
 
 // Built from Dashboard - Copy.figcraft › "Supervisor – Live Floor Wallboard".
 // Data: GET /api/dashboard/snapshot, polled (the SSE stream comes in a later step).
@@ -23,13 +24,11 @@ export function WallboardPage({
   canCancel,
   queue,
   now,
-  notify,
 }: {
   live: SupervisorLive
   canCancel: boolean
   queue: QueuedCall[]
   now: number
-  notify: (message: string) => void
 }) {
   const [confirmId, setConfirmId] = useState<string | null>(null)
   const [cancelTarget, setCancelTarget] = useState<QueuedCall | null>(null)
