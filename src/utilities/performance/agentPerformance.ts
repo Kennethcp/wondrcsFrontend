@@ -1,11 +1,11 @@
-import type { PeriodKey, TeamAgent } from '../types'
-import { toCsv } from '../utilities/download'
-import { formatNumber, formatPercent } from '../utilities/format'
-import { categoryLabel } from '../utilities/labels'
-import { person } from '../utilities/people'
+import type { PeriodKey, TeamAgent } from '../../types'
+import { toCsv } from '../download'
+import { formatNumber, formatPercent } from '../format'
+import { categoryLabel } from '../labels'
+import { person } from '../people'
 import { deltasFor, rangeLabel, totalsOf, type AgentStats, type CategoryStats, type PerformanceSummary } from './performance'
-import { formatClock } from '../utilities/time'
-import { dayMonth, monthShort, startOfWeek } from '../utilities/date'
+import { formatClock } from '../time'
+import { dayMonth, monthShort, startOfWeek } from '../date'
 
 // "Performa Saya", computed in the browser from the agent's own calls
 // (GET /api/calls) and the follow-up tickets that point at them (GET /api/tickets).

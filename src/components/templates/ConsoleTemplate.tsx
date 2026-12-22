@@ -18,7 +18,7 @@ export function ConsoleTemplate({
     <div className="min-h-screen bg-surface">
       {header}
       {statusBar}
-      <main className="mx-auto max-w-360 px-8 pt-6 pb-8">
+      <main className="mx-auto w-full min-w-0 max-w-360 px-4 pt-4 pb-8 sm:px-6 sm:pt-6 lg:px-8">
         {banner}
         {children}
       </main>

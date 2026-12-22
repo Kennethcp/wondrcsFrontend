@@ -5,6 +5,7 @@ import type { SVGProps } from 'react'
 
 type IconProps = SVGProps<SVGSVGElement>
 
+/** @param props - SVG display and accessibility attributes for the mic mute icon. */
 export function MicMuteIcon(props: IconProps) {
   return (
     <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" {...props}>
@@ -16,6 +17,7 @@ export function MicMuteIcon(props: IconProps) {
   )
 }
 
+/** @param props - SVG display and accessibility attributes for the restart icon. */
 export function RestartIcon(props: IconProps) {
   return (
     <svg
@@ -37,6 +39,7 @@ export function RestartIcon(props: IconProps) {
   )
 }
 
+/** @param props - SVG display and accessibility attributes for the arrow dropdown icon. */
 export function ArrowDropdownIcon(props: IconProps) {
   return (
     <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" {...props}>
@@ -45,6 +48,7 @@ export function ArrowDropdownIcon(props: IconProps) {
   )
 }
 
+/** @param props - SVG display and accessibility attributes for the clock icon. */
 export function ClockIcon(props: IconProps) {
   return (
     <svg
@@ -63,6 +67,7 @@ export function ClockIcon(props: IconProps) {
   )
 }
 
+/** @param props - SVG display and accessibility attributes for the person circle icon. */
 export function PersonCircleIcon(props: IconProps) {
   return (
     <svg viewBox="0 0 68 68" fill="currentColor" aria-hidden="true" {...props}>
@@ -75,6 +80,7 @@ export function PersonCircleIcon(props: IconProps) {
   )
 }
 
+/** @param props - SVG display and accessibility attributes for the bell icon. */
 export function BellIcon(props: IconProps) {
   return (
     <svg
@@ -111,6 +117,7 @@ function StrokeIcon({ children, ...props }: IconProps) {
   )
 }
 
+/** @param props - SVG display and accessibility attributes for the phone icon. */
 export function PhoneIcon(props: IconProps) {
   return (
     <StrokeIcon {...props}>
@@ -119,6 +126,7 @@ export function PhoneIcon(props: IconProps) {
   )
 }
 
+/** @param props - SVG display and accessibility attributes for the check circle icon. */
 export function CheckCircleIcon(props: IconProps) {
   return (
     <StrokeIcon {...props}>
@@ -128,6 +136,7 @@ export function CheckCircleIcon(props: IconProps) {
   )
 }
 
+/** @param props - SVG display and accessibility attributes for the escalate icon. */
 export function EscalateIcon(props: IconProps) {
   return (
     <StrokeIcon {...props}>
@@ -137,6 +146,7 @@ export function EscalateIcon(props: IconProps) {
   )
 }
 
+/** @param props - SVG display and accessibility attributes for the download icon. */
 export function DownloadIcon(props: IconProps) {
   return (
     <StrokeIcon {...props}>
@@ -147,6 +157,7 @@ export function DownloadIcon(props: IconProps) {
   )
 }
 
+/** @param props - SVG display and accessibility attributes for the star icon. */
 export function StarIcon(props: IconProps) {
   return (
     <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" {...props}>
@@ -155,6 +166,7 @@ export function StarIcon(props: IconProps) {
   )
 }
 
+/** @param props - SVG display and accessibility attributes for the play icon. */
 export function PlayIcon(props: IconProps) {
   return (
     <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" {...props}>
@@ -163,6 +175,7 @@ export function PlayIcon(props: IconProps) {
   )
 }
 
+/** @param props - SVG display and accessibility attributes for the pause icon. */
 export function PauseIcon(props: IconProps) {
   return (
     <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" {...props}>
@@ -182,6 +195,7 @@ const strokeIcon = {
   'aria-hidden': true,
 } as const
 
+/** @param props - SVG display and accessibility attributes for the mic icon. */
 export function MicIcon(props: IconProps) {
   return (
     <svg {...strokeIcon} {...props}>
@@ -191,6 +205,7 @@ export function MicIcon(props: IconProps) {
   )
 }
 
+/** @param props - SVG display and accessibility attributes for the speaker icon. */
 export function SpeakerIcon(props: IconProps) {
   return (
     <svg {...strokeIcon} {...props}>
@@ -200,6 +215,7 @@ export function SpeakerIcon(props: IconProps) {
   )
 }
 
+/** @param props - SVG display and accessibility attributes for the wifi icon. */
 export function WifiIcon(props: IconProps) {
   return (
     <svg {...strokeIcon} {...props}>
@@ -209,6 +225,7 @@ export function WifiIcon(props: IconProps) {
   )
 }
 
+/** @param props - SVG display and accessibility attributes for the check icon. */
 export function CheckIcon(props: IconProps) {
   return (
     <svg
@@ -227,6 +244,7 @@ export function CheckIcon(props: IconProps) {
 }
 
 /** Small × drawn as paths so it sits exactly in the middle of a round badge (a text "×" follows the font baseline). */
+/** @param props - SVG display and accessibility attributes for the cross icon. */
 export function CrossIcon(props: IconProps) {
   return (
     <svg

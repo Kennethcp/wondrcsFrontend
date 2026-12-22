@@ -82,6 +82,7 @@ export function ActiveCallPage({ audioReady, call, durationSeconds, tickets, pen
                 call={call}
                 onBlock={setBlockTarget}
                 onReportFraud={() => setReportingFraud(true)}
+                onRetry={actions.reloadCards}
                 disabled={Boolean(pendingCallAction)}
               />
             </>

@@ -1,6 +1,6 @@
 /**
- * Tiny trend line (Performa agent › "Tren 4 minggu").
- * `minSpan` keeps small changes from being stretched across the full height.
+ * Renders a compact trend chart using the provided numeric values.
+ * @param props - Chart values, accessible label, minimum axis span and optional color classes.
  */
 export function Sparkline({
   values,

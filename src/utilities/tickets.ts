@@ -22,3 +22,26 @@ export function ticketFilterStatuses(filter: TicketFilter): TicketStatus[] | und
   if (filter === 'open') return ['CREATED', 'IN_PROGRESS', 'WAITING_CUSTOMER']
   return [filter]
 }
+
+/** Fields shared by the staff ticket list and the richer dashboard ticket response. */
+export function ticketFields(ticket: {
+  ticketNumber: string
+  category: Ticket['category']
+  status: Ticket['status']
+  subject: string
+  customer: { fullName: string } | null
+  callUuid: string | null
+  createdAt: string
+  resolutionNotes?: string | null
+}) {
+  return {
+    id: ticket.ticketNumber,
+    category: ticket.category,
+    status: ticket.status,
+    subject: ticket.subject,
+    customer: ticket.customer?.fullName ?? 'Tamu',
+    callUuid: ticket.callUuid ?? '',
+    createdAt: Date.parse(ticket.createdAt),
+    resolutionNotes: ticket.resolutionNotes ?? undefined,
+  }
+}

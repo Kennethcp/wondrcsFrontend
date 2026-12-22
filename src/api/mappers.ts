@@ -2,6 +2,7 @@ import type { QaRecording, RecordingDetail, RecordingTimelineEvent, TimelineEven
 import type { ApiRecording, ApiRecordingDetail } from './types'
 import { maskCif, maskPhone, person } from '../utilities/people'
 import { formatSpan } from '../utilities/time'
+import { ticketFields } from '../utilities/tickets'
 import type { CallRecord, EscalationTicket, FloorAgent, QueuedCall, RecoveryItem, Ticket, TicketNote } from '../types'
 import type {
   ApiCallEvent,
@@ -70,17 +71,12 @@ function toNote(e: ApiStaffTicketEvent): TicketNote | null {
 export function toTicket(t: ApiStaffTicket | ApiStaffTicketDetail, now = Date.now()): Ticket {
   const detail = 'events' in t ? t : null
   return {
-    id: t.ticketNumber,
-    category: t.category,
-    status: t.status,
-    subject: t.subject,
+    ...ticketFields(t),
     customer: t.customer?.fullName ?? maskPhone(t.contactPhone) ?? 'Tamu',
     callUuid: t.callUuid ?? '—',
-    createdAt: ms(t.createdAt),
     sla: slaLabel(t, now),
     notes: detail ? detail.events.map(toNote).filter((n): n is TicketNote => n !== null) : [],
     description: detail?.description,
-    resolutionNotes: t.resolutionNotes ?? undefined,
   }
 }
 

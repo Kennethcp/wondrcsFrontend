@@ -17,6 +17,10 @@ const SIZES = {
 
 export type AvatarTone = keyof typeof TONES
 
+/**
+ * Renders decorative staff or caller initials.
+ * @param props - Initials, display size and the palette tone.
+ */
 export function Avatar({
   initials,
   size = 'md',

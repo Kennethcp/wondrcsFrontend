@@ -7,8 +7,7 @@ export type WorkspaceUser = { name: string; subtitle: string; initials: string; 
 export function WorkspaceHeader<T extends string>({
   product,
   items,
-  active,
-  onNavigate,
+  routes,
   user,
   hasNotifications = false,
   onSignOut,
@@ -16,8 +15,7 @@ export function WorkspaceHeader<T extends string>({
   /** Shown under "CallCS", e.g. "Agent Console". */
   product: string
   items: readonly T[]
-  active: T
-  onNavigate: (item: T) => void
+  routes: Record<T, string>
   user: WorkspaceUser
   hasNotifications?: boolean
   onSignOut?: () => void
@@ -25,8 +23,8 @@ export function WorkspaceHeader<T extends string>({
   const wideNav = items.length > 6
   return (
     <header className="border-b border-hairline bg-white">
-      <div className={`mx-auto grid max-w-360 grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 px-4 py-3 sm:px-7 ${wideNav ? '2xl:h-20 2xl:grid-cols-[1fr_auto_1fr] 2xl:py-0' : 'lg:h-20 lg:grid-cols-[1fr_auto_1fr] lg:py-0'}`}>
-        <div className="flex items-center gap-4">
+      <div className={`mx-auto grid max-w-360 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 px-4 py-3 sm:px-7 ${wideNav ? '2xl:h-20 2xl:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] 2xl:py-0' : 'lg:h-20 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:py-0'}`}>
+        <div className="flex min-w-0 items-center gap-2 sm:gap-4">
           <Logo className="h-11 w-31 shrink-0 sm:h-14.25 sm:w-40.5" />
           <span aria-hidden="true" className="h-8 w-px bg-hairline" />
           <div className="hidden sm:block">
@@ -36,11 +34,11 @@ export function WorkspaceHeader<T extends string>({
         </div>
 
         {/* Longer menus keep a second, scrollable row until there is enough room. */}
-        <div className={`order-last col-span-2 -mx-1 overflow-x-auto px-1 ${wideNav ? '2xl:order-none 2xl:col-span-1 2xl:mx-0 2xl:overflow-visible 2xl:px-0' : 'lg:order-none lg:col-span-1 lg:mx-0 lg:overflow-visible lg:px-0'}`}>
-          <NavTabs items={items} active={active} onNavigate={onNavigate} dense={items.length > 4} />
+        <div className={`order-last col-span-2 min-w-0 -mx-1 overflow-x-auto px-1 ${wideNav ? '2xl:order-none 2xl:col-span-1 2xl:mx-0 2xl:overflow-visible 2xl:px-0' : 'lg:order-none lg:col-span-1 lg:mx-0 lg:overflow-visible lg:px-0'}`}>
+          <NavTabs items={items} routes={routes} dense={items.length > 4} />
         </div>
 
-        <div className="flex items-center justify-end gap-4">
+        <div className="flex min-w-0 items-center justify-end gap-2 sm:gap-4">
           <button
             type="button"
             aria-label={hasNotifications ? 'Notifikasi (ada yang baru)' : 'Notifikasi'}

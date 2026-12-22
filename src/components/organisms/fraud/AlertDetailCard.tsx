@@ -1,7 +1,7 @@
 import { useId } from 'react'
 import { teamAgent } from '../../../data/supervisorSample'
 import { ALERT_TYPE_LABEL, verificationLabel } from '../../../utilities/labels'
-import { ALERT_STATUS } from '../../../lib/supervisor'
+import { ALERT_STATUS } from '../../../utilities/supervisor'
 import type { WatchAlert } from '../../../types'
 import { Button, Pill } from '../../atoms'
 import { DataItem, Timeline } from '../../molecules'

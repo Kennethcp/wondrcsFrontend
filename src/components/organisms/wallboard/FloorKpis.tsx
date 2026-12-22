@@ -1,6 +1,6 @@
 import type { ApiDashboardSnapshot } from '../../../api/types'
 import { formatPercent } from '../../../utilities/format'
-import type { FloorView } from '../../../lib/supervisor'
+import type { FloorView } from '../../../utilities/supervisor'
 import { formatClock } from '../../../utilities/time'
 import { StatCard } from '../../molecules'
 

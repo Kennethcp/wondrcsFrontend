@@ -1,8 +1,13 @@
+import { MemoryRouter, useLocation } from 'react-router'
 import { fireEvent, render, screen, within } from '@testing-library/react/pure'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi, type MockInstance } from 'vitest'
 import type { ApiRecording } from '../api/types'
 import { QaRecordingPage } from '../pages/supervisor/QaRecordingPage'
+
+function LocationProbe() {
+  return <output data-testid="recording-search">{useLocation().search}</output>
+}
 
 const time = '2026-12-19T08:00:00.000Z'
 const recordings: ApiRecording[] = Array.from({ length: 23 }, (_, index) => ({
@@ -119,7 +124,7 @@ it('loads recordings, shows and seeks only recorded events, highlights playback,
   })
 
   const user = userEvent.setup()
-  view = render(<QaRecordingPage notify={vi.fn()} />, { container: testContainer })
+  view = render(<MemoryRouter><QaRecordingPage notify={vi.fn()} /><LocationProbe /></MemoryRouter>, { container: testContainer })
   const { container } = view
   await screen.findByText('Menampilkan 1–10 dari 23 rekaman')
   const list = screen.getByRole('region', { name: 'Daftar rekaman' })
@@ -202,9 +207,12 @@ it('loads recordings, shows and seeks only recorded events, highlights playback,
   await within(timeline).findByText('Rekaman dimulai')
   expect(within(timeline).queryByText('Verifikasi berhasil')).not.toBeInTheDocument()
   expect(within(timeline).queryByText('Terverifikasi', { exact: true })).not.toBeInTheDocument()
+  const pinnedAudio = container.querySelector('audio')
+  const detailRequests = fetchMock.mock.calls.filter(([input]) => String(input).includes('/api/calls/CALL-3')).length
 
   await user.click(screen.getByRole('button', { name: 'Berikutnya' }))
   expect(screen.getByText('Memuat daftar rekaman…')).toBeVisible()
+  expect(screen.getByTestId('recording-search')).toHaveTextContent('?page=2')
   // Paging does not blank the screen: the same list, player and timeline stay mounted while
   // the next page loads, and only the list shows that it is loading.
   expect(screen.getByRole('region', { name: 'Daftar rekaman' })).toBe(list)
@@ -218,6 +226,8 @@ it('loads recordings, shows and seeks only recorded events, highlights playback,
   // Only the list changed: the player and timeline still show the recording picked on page 1.
   expect(screen.getByRole('region', { name: 'Event timeline' })).toBe(timeline)
   expect(within(timeline).getByText('Rekaman dimulai')).toBeVisible()
+  expect(container.querySelector('audio')).toBe(pinnedAudio)
+  expect(fetchMock.mock.calls.filter(([input]) => String(input).includes('/api/calls/CALL-3'))).toHaveLength(detailRequests)
   expect(within(list).queryByRole('button', { pressed: true })).toBeNull()
   expect(screen.getByRole('button', { name: 'Sebelumnya' })).toBeEnabled()
   await user.click(screen.getByRole('button', { name: /Agent 11/ }))
@@ -238,10 +248,28 @@ it('loads recordings, shows and seeks only recorded events, highlights playback,
   await screen.findByText('Menampilkan 11–20 dari 23 rekaman')
   await user.click(screen.getByRole('radio', { name: 'Hari ini' }))
   await screen.findByText('0 rekaman')
+  expect(screen.getByTestId('recording-search')).toHaveTextContent('?range=1')
+  expect(await screen.findByText(/Gagal memuat event timeline/)).toBeVisible()
   expect(screen.getByRole('button', { name: 'Sebelumnya' })).toBeDisabled()
   expect(screen.getByRole('button', { name: 'Berikutnya' })).toBeDisabled()
   expect(requests.map((url) => url.searchParams.get('page'))).toEqual(['1', '2', '3', '2', '1'])
   expect(requests.every((url) => url.searchParams.get('pageSize') === '10')).toBe(true)
   expect(requests[0].searchParams.get('from')).not.toBe(today)
   expect(requests.at(-1)?.searchParams.get('from')).toBe(today)
+})
+
+
+it('does not fall back to another recording when a direct history link has expired', async () => {
+  const expired = { ...recordings[1], retainUntil: '2000-01-01T00:00:00.000Z' }
+  fetchMock.mockImplementation(async (input) => {
+    const url = new URL(String(input))
+    if (url.pathname === '/api/recordings') return Response.json({ success: true, data: { items: [recordings[0]], total: 1, page: 1, pageSize: 10 } })
+    if (url.pathname === '/api/calls/CALL-2/recording') return Response.json({ success: true, data: { recording: expired, consent: { textVersion: '1', textHash: 'test', decidedAt: time }, timeline: [] } })
+    return Response.json({ success: false, error: { code: 'NOT_FOUND' } }, { status: 404 })
+  })
+  view = render(<MemoryRouter initialEntries={['/supervisor/qa-rekaman?callUuid=CALL-2']}><QaRecordingPage notify={vi.fn()} /></MemoryRouter>, { container: testContainer })
+  expect(await screen.findByText('Rekaman panggilan ini sudah tidak tersedia.')).toBeVisible()
+  expect(screen.queryByRole('button', { name: 'Putar' })).not.toBeInTheDocument()
+  expect(fetchMock.mock.calls.every(([input]) => !String(input).includes('/CALL-1/recording'))).toBe(true)
+  expect(screen.getByRole('button', { name: 'Kembali ke daftar rekaman' })).toBeEnabled()
 })

@@ -1,7 +1,7 @@
+import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { formatNumber, formatPercent } from '../../../utilities/format'
 import { categoryLabel } from '../../../utilities/labels'
-import type { CategoryStats, PerformanceSummary } from '../../../lib/performance'
-import { SplitBar } from '../../atoms'
+import type { CategoryStats, PerformanceSummary } from '../../../utilities/performance/performance'
 import { ChartCard, LegendItem } from '../../molecules'
 
 const legend = (
@@ -50,13 +50,17 @@ export function CategoryBreakdownCard({ report, variant = 'compact' }: { report:
                 </>
               )}
             </div>
-            <SplitBar
-              size="sm"
-              first={c.resolved}
-              second={c.escalated}
-              max={c.calls}
-              label={`${categoryLabel(c.category)}:${c.resolved} selesai langsung, ${c.escalated} butuh tiket`}
-            />
+            <div role="img" aria-label={`${categoryLabel(c.category)}: ${c.resolved} selesai langsung, ${c.escalated} butuh tiket`} className="min-w-0">
+              <ResponsiveContainer width="100%" height={12} initialDimension={{ width: 240, height: 12 }}>
+                <BarChart data={[c]} layout="vertical" barSize={12} margin={{ top: 0, right: 0, bottom: 0, left: 0 }}>
+                  <XAxis type="number" domain={[0, Math.max(1, c.calls)]} hide />
+                  <YAxis type="category" dataKey="category" hide />
+                  <Tooltip labelFormatter={() => categoryLabel(c.category)} formatter={(value) => formatNumber(Number(value))} contentStyle={{ borderRadius: 10, fontSize: 12 }} />
+                  <Bar dataKey="resolved" name="Selesai langsung" stackId="category" fill="#ff8838" isAnimationActive={false} />
+                  <Bar dataKey="escalated" name="Butuh tiket" stackId="category" fill="#9b83dc" isAnimationActive={false} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
           </li>
         ))}
       </ul>

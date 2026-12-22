@@ -21,7 +21,7 @@ export function CallSummaryCard({ call }: { call: CallSession }) {
   ]
 
   return (
-    <section aria-labelledby="wrap-name" className="relative isolate overflow-hidden rounded-3xl bg-lime p-7 shadow-card">
+    <section aria-labelledby="wrap-name" className="relative isolate overflow-hidden rounded-3xl bg-lime p-4 shadow-card sm:p-7">
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
         <div className="absolute -top-30 -right-20 size-75 rounded-full bg-[#eaf38a]" />
         <div className="absolute top-30 -right-30 size-55 rounded-full bg-[#72dcd3]" />
@@ -36,7 +36,7 @@ export function CallSummaryCard({ call }: { call: CallSession }) {
         {categoryLabel(caller.category)} · {CALLER_MODE_LABEL[caller.mode]}
         {guestSuffix} · {consentLabel}
       </p>
-      <dl className="mt-6 grid grid-cols-2 gap-x-8 gap-y-4 sm:grid-cols-4 sm:pr-24">
+      <dl className="mt-6 grid grid-cols-2 gap-x-4 gap-y-4 sm:grid-cols-4 lg:gap-x-8 lg:pr-24">
         {figures.map(({ label, value, full }) => (
           <KpiTile key={label} variant="onLime" label={label} value={value} title={full ?? value} />
         ))}

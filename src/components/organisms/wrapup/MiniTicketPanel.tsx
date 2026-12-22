@@ -22,7 +22,7 @@ export function MiniTicketPanel({
   const [formOpen, setFormOpen] = useState(call.ticketIds.length === 0)
 
   return (
-    <section className={`rounded-[20px] bg-white px-8 py-7 shadow-card xl:sticky xl:top-6 ${formOpen ? 'xl:min-h-200' : ''}`}>
+    <section className={`rounded-[20px] min-w-0 bg-white px-4 py-5 shadow-card sm:px-8 sm:py-7 xl:sticky xl:top-6 ${formOpen ? 'xl:min-h-200' : ''}`}>
       {formOpen ? (
         <MiniTicketForm
           key={formKey}

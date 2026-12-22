@@ -12,10 +12,11 @@ export const supervisorRoutes = {
   Riwayat: '/supervisor/riwayat',
   Performa: '/supervisor/performa',
   'Fraud Watchlist': '/supervisor/fraud-watchlist',
-  Recovery: '/supervisor/recovery',
   'Tiket & SLA': '/supervisor/tiket-sla',
   'QA & Rekaman': '/supervisor/qa-rekaman',
 } as const
+
+export const legacyRecoveryRoute = '/supervisor/recovery'
 
 export const adminRoute = '/admin/staf'
 
@@ -23,7 +24,7 @@ type Role = 'AGENT' | 'SUPERVISOR' | 'ADMIN'
 
 export function workspacePaths(role: Role): readonly string[] {
   if (role === 'AGENT') return Object.values(agentRoutes)
-  if (role === 'SUPERVISOR') return Object.values(supervisorRoutes)
+  if (role === 'SUPERVISOR') return [...Object.values(supervisorRoutes), legacyRecoveryRoute]
   return [adminRoute]
 }
 
@@ -36,14 +37,21 @@ export function homePath(role: Role) {
 }
 
 /** The page to open after login: the one asked for, if this role may open it. */
+export function isWorkspacePath(role: Role, pathname: string) {
+  if (workspacePaths(role).includes(pathname)) return true
+  if (role === 'ADMIN') return false
+  const history = role === 'AGENT' ? agentRoutes.Riwayat : supervisorRoutes.Riwayat
+  return pathname.startsWith(`${history}/`) && /^[^/]+$/.test(pathname.slice(history.length + 1))
+}
+
 export function afterLoginPath(role: Role, from: string | undefined) {
-  return from && workspacePaths(role).includes(from) ? from : homePath(role)
+  return from && isWorkspacePath(role, from.split('?')[0]) ? from : homePath(role)
 }
 
 export function useWorkspacePage<Page extends string>(routes: Record<Page, string>, fallback: Page) {
   const { pathname } = useLocation()
   const navigate = useNavigate()
-  const page = (Object.keys(routes) as Page[]).find((item) => routes[item] === pathname) ?? fallback
+  const page = (Object.keys(routes) as Page[]).find((item) => routes[item] === pathname || (item === 'Riwayat' && pathname.startsWith(`${routes[item]}/`))) ?? fallback
   const setPage = (next: Page) => {
     if (routes[next] !== pathname) void navigate(routes[next])
   }

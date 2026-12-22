@@ -45,20 +45,20 @@ export function ReadyHeroCard({
 }) {
   const copy = STATUS_COPY[status]
   return (
-    <section aria-labelledby="home-greeting" className="relative isolate flex h-full flex-col overflow-hidden rounded-3xl bg-orange p-6 shadow-card">
+    <section aria-labelledby="home-greeting" className="relative isolate flex h-full flex-col overflow-hidden rounded-3xl bg-orange p-4 shadow-card sm:p-6">
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
         <div className="absolute -top-30 -right-21.5 size-70 rounded-full bg-[#fea86b]" />
         <div className="absolute -top-42.5 -right-44 size-70 rounded-full bg-orange" />
         <div className="absolute top-37.5 -right-19 size-50 rounded-full border-32 border-[#deed5c]" />
       </div>
 
-      <span className="inline-flex h-6 w-fit items-center gap-2 rounded-full bg-white px-3 text-xs leading-4 font-bold">
+      <span className="inline-flex min-h-6 max-w-full w-fit items-center gap-2 py-1 rounded-full bg-white px-3 text-xs leading-4 font-bold">
         <Dot color={copy.dot} />
         {copy.pill}
       </span>
 
       <div className="mt-4 flex flex-wrap items-start gap-x-8 gap-y-4">
-        <div className="max-w-100 flex-1 basis-72">
+        <div className="min-w-0 max-w-100 flex-1 basis-64">
           <h1 id="home-greeting" className="text-[30px] leading-9.5 font-bold">
             {greeting}
           </h1>
@@ -74,11 +74,11 @@ export function ReadyHeroCard({
       </div>
 
       <div className="mt-auto border-t border-[#ffb07a] pt-4">
-        <div className="flex flex-wrap gap-2">
-          <Button variant="white" onClick={onTestAudio} disabled={testingAudio}>
+        <div className="flex min-w-0 flex-wrap gap-2">
+          <Button variant="white" onClick={onTestAudio} disabled={testingAudio} className="min-w-0 max-w-full whitespace-normal">
             {testingAudio ? 'Menguji audio…' : 'Tes mikrofon dan speaker'}
           </Button>
-          <Button variant="dark" onClick={onToggleBreak} disabled={statusPending}>
+          <Button variant="dark" onClick={onToggleBreak} disabled={statusPending} className="min-w-0 max-w-full whitespace-normal">
             {statusPending ? 'Mengubah status…' : status === 'available' ? 'Istirahat' : 'Siap menerima panggilan'}
           </Button>
         </div>

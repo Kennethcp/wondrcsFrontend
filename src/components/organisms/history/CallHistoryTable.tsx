@@ -1,7 +1,7 @@
 import { CALLER_MODE_LABEL, categoryLabel } from '../../../utilities/labels'
 import { callDurationLabel } from '../../../utilities/agentHistory'
 import { hourMinute } from '../../../utilities/time'
-import { CALL_OUTCOME, CATEGORY_TONE, MODE_TONE } from '../../../lib/tones'
+import { CALL_OUTCOME, CATEGORY_TONE, MODE_TONE } from '../../../utilities/tones'
 import type { CallRecord } from '../../../types'
 import { Button, Pill, type PillTone } from '../../atoms'
 
@@ -22,7 +22,7 @@ export function CallHistoryTable({ groups, onOpen, showAgent = false, partial = 
     return <p className="rounded-2xl bg-surface px-4 py-8 text-center text-sm text-ink-soft">{partial ? 'Belum ada panggilan yang cocok pada data yang sudah dimuat.' : 'Tidak ada panggilan yang cocok.'}</p>
   }
   return (
-    <div className="overflow-x-auto">
+    <div role="region" aria-label="Tabel riwayat panggilan, dapat digeser ke samping" tabIndex={0} className="min-w-0 max-w-full overflow-x-auto rounded-lg focus-visible:ring-2 focus-visible:ring-orange focus-visible:outline-none">
       <table className={`w-full ${showAgent ? 'min-w-280' : 'min-w-240'} border-separate border-spacing-y-2 text-left`}>
         <thead>
           <tr className="text-xs leading-4 text-ink-soft">
@@ -57,9 +57,10 @@ export function CallHistoryTable({ groups, onOpen, showAgent = false, partial = 
 function CallHistoryRow({ call: c, onOpen, showAgent }: { call: CallRecord; onOpen: () => void; showAgent: boolean }) {
   const v = VERIFICATION[c.verification]
   const outcome = CALL_OUTCOME[c.outcome]
+  const issueBorder = showAgent && c.outcome === 'MISSED' ? 'border-l-4 border-[#b8541a]' : showAgent && c.outcome === 'FAILED' ? 'border-l-4 border-[#e5484d]' : ''
   return (
     <tr onClick={onOpen} className="cursor-pointer bg-surface text-sm transition hover:bg-[#fff1e6] focus-within:bg-[#fff1e6]">
-      <td className="rounded-l-2xl px-4 py-3 text-xs font-medium text-ink-soft tabular-nums">{hourMinute(c.at)}</td>
+      <td className={`rounded-l-2xl px-4 py-3 text-xs font-medium text-ink-soft tabular-nums ${issueBorder}`}>{hourMinute(c.at)}</td>
       <td className="max-w-64 px-4 py-3">
         <p className="truncate leading-5 font-bold">{c.name}</p>
         <p title="Call UUID" className="font-mono text-[11px] leading-4 break-all text-ink-soft">{c.id}</p>
@@ -79,7 +80,7 @@ function CallHistoryRow({ call: c, onOpen, showAgent }: { call: CallRecord; onOp
         <Pill tone={v.tone}>{v.label}</Pill>
       </td>
       <td className="px-4 py-3">
-        <Pill tone={outcome.tone} dot>{outcome.label}</Pill>
+        <Pill tone={outcome.tone} dot>{showAgent && c.outcome === 'FAILED' ? 'Gagal tersambung' : outcome.label}</Pill>
       </td>
       <td className="px-4 py-3 text-right font-bold tabular-nums">
         {callDurationLabel(c)}

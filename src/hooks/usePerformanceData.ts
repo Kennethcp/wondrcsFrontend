@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { listCallsSince, listTicketedCalls } from '../api/endpoints'
-import { reportSince, type TeamCall } from '../lib/agentPerformance'
+import { reportSince, type TeamCall } from '../utilities/performance/agentPerformance'
 import type { PeriodKey } from '../types'
 import { compactDate } from '../utilities/date'
 import { useResource } from './useResource'

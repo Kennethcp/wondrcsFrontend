@@ -10,7 +10,7 @@ import { AgentStatusGrid, FloorKpis, ForceOfflineModal, QueueOverview, SlaBreach
 import { PageTemplate, WallboardTemplate } from '../../components/templates'
 import { SNAPSHOT_POLL_MS, type SupervisorLive } from '../../hooks/useSupervisorLive'
 import { categoryLabel } from '../../utilities/labels'
-import { floorView, slaBreaches } from '../../lib/supervisor'
+import { floorView, slaBreaches } from '../../utilities/supervisor'
 import { timeOfDay } from '../../utilities/time'
 import { longDate } from '../../utilities/date'
 import type { QueuedCall } from '../../types'
@@ -76,7 +76,7 @@ export function WallboardPage({
       description={`Read-only · diperbarui tiap ${SNAPSHOT_POLL_MS / 1000} detik · ${longDate(now)} ${timeOfDay(now)}`}
       actions={<LivePill via={`${SNAPSHOT_POLL_MS / 1000} dtk`} />}
     >
-      <ResourceNotice resource={live.snapshot} what="data wallboard" />
+      <ResourceNotice resource={live.snapshot} what="data wallboard" layout="cards" />
       {snap && (
         <WallboardTemplate
           queues={<QueueOverview calls={queue} now={now} />}

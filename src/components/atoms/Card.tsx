@@ -1,6 +1,9 @@
 import type { ReactNode } from 'react'
 
-/** White rounded surface with the console card shadow. */
+/**
+ * Renders the shared rounded workspace surface.
+ * @param props - Content, optional styling and the ID of its accessible heading.
+ */
 export function Card({
   className = '',
   children,
@@ -11,7 +14,7 @@ export function Card({
   labelledBy?: string
 }) {
   return (
-    <section aria-labelledby={labelledBy} className={`flex flex-col rounded-[20px] bg-white p-6 shadow-card ${className}`}>
+    <section aria-labelledby={labelledBy} className={`flex min-w-0 flex-col rounded-[20px] bg-white p-4 shadow-card sm:p-6 ${className}`}>
       {children}
     </section>
   )

@@ -1,9 +1,9 @@
-import { AGENT_WEEK, CATEGORY_WEEK, PERIODS, teamAgent } from '../data/supervisorSample'
-import type { PeriodKey, TeamAgent } from '../types'
-import { toCsv } from '../utilities/download'
-import { distribute, formatNumber, formatPercent } from '../utilities/format'
-import { formatClock } from '../utilities/time'
-import { shortDate, startOfWeek } from '../utilities/date'
+import { AGENT_WEEK, CATEGORY_WEEK, PERIODS, teamAgent } from '../../data/supervisorSample'
+import type { PeriodKey, TeamAgent } from '../../types'
+import { toCsv } from '../download'
+import { distribute, formatNumber, formatPercent } from '../format'
+import { formatClock } from '../time'
+import { shortDate, startOfWeek } from '../date'
 
 export type AgentStats = {
   agent: TeamAgent

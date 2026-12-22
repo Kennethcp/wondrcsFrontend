@@ -30,7 +30,7 @@ export function Drawer({
         aria-modal="true"
         aria-labelledby={labelledBy}
         onKeyDown={(e) => e.key === 'Escape' && onClose()}
-        className="h-full w-full max-w-132 overflow-y-auto bg-white px-8 pt-7 pb-7 shadow-[-12px_0_40px_rgba(0,0,0,0.12)]"
+        className="h-dvh w-full max-w-132 overflow-y-auto bg-white px-4 pt-5 pb-5 sm:px-8 sm:pt-7 sm:pb-7 shadow-[-12px_0_40px_rgba(0,0,0,0.12)]"
       >
         {children}
       </div>

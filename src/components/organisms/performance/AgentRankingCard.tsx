@@ -1,5 +1,5 @@
 import { formatNumber, formatPercent } from '../../../utilities/format'
-import { ranking, type PerformanceReport } from '../../../lib/performance'
+import { ranking, type PerformanceReport } from '../../../utilities/performance/performance'
 import { formatClock } from '../../../utilities/time'
 import { Avatar, ProgressBar, Sparkline } from '../../atoms'
 import { ChartCard } from '../../molecules'
@@ -13,7 +13,7 @@ export function AgentRankingCard({ report }: { report: PerformanceReport }) {
   const trend = `Tren 4 ${TREND_UNIT[report.period]}`
   return (
     <ChartCard title="Peringkat agent" description={`Diurutkan berdasarkan % selesai langsung · ${report.periodLabel.toLowerCase()}`}>
-      <div className="-mx-1 overflow-x-auto px-1">
+      <div role="region" aria-label="Tabel peringkat agent, dapat digeser ke samping" tabIndex={0} className="-mx-1 min-w-0 overflow-x-auto px-1 focus-visible:ring-2 focus-visible:ring-orange focus-visible:outline-none">
         <table className="w-full min-w-215 text-left">
           <thead>
             <tr className="bg-surface text-xs leading-4 text-ink-soft">

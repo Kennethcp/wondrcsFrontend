@@ -1,10 +1,10 @@
-// Shared browser helpers for mock/client and mock/agent: Socket.IO ack wrapper (REST client: ./apiFetch),
+// Shared browser helpers for mock/client and mock/agent: Socket.IO ack wrapper (REST client: ../api/apiFetch),
 // and real WebRTC voice engine (mediasoup-client + socket.io-client + live VU meters + stats).
 import type { Device } from "mediasoup-client";
 import type { Consumer, Producer, RtpCapabilities, Transport, TransportOptions, RtpParameters, IceParameters } from "mediasoup-client/types";
 import { io, type Socket } from "socket.io-client";
 import { createHoldMusicBuffer } from "./holdMusic";
-import { UserFacingError } from "../api/http";
+import { UserFacingError } from "../../api/http";
 
 export type SignalingAck<T = unknown> = { ok: true; data: T } | { ok: false; error: { code: string; message: string } };
 

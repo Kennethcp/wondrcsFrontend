@@ -39,7 +39,12 @@ export function RecordingListCard({
           Belum ada rekaman. Panggilan hanya direkam bila nasabah menekan tombol 1.
         </p>
       ) : (
-        <ul aria-busy={loading} className={`flex flex-col gap-2 transition-opacity ${loading ? 'pointer-events-none opacity-50' : ''}`}>
+        <ul
+          aria-busy={loading}
+          aria-label="Daftar pilihan rekaman"
+          tabIndex={0}
+          className={`flex max-h-80 flex-col gap-2 overflow-y-auto overscroll-y-contain p-1 transition-opacity xl:max-h-none xl:overflow-visible ${loading ? 'pointer-events-none opacity-50' : ''}`}
+        >
           {recordings.map((r) => {
             const selected = r.id === selectedId
             return (
@@ -47,6 +52,7 @@ export function RecordingListCard({
                 <button
                   type="button"
                   aria-pressed={selected}
+                  disabled={loading}
                   onClick={() => onSelect(r.id)}
                   className={`flex w-full flex-col gap-1 rounded-2xl px-4 py-3 text-left transition focus-visible:ring-4 focus-visible:ring-ink/20 focus-visible:outline-none ${
                     selected ? 'bg-[#fff1e6] ring-2 ring-orange' : 'bg-surface hover:bg-[#efefef]'

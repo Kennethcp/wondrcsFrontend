@@ -44,14 +44,14 @@ export function ActiveCallCard({
   return (
     <section
       aria-labelledby="active-call-name"
-      className="relative isolate flex flex-col overflow-hidden rounded-3xl bg-orange p-6 shadow-card"
+      className="relative isolate flex flex-col overflow-hidden rounded-3xl bg-orange p-4 shadow-card sm:p-6"
     >
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
         <div className="absolute -top-27.5 -right-12.5 size-62.5 rounded-full bg-[#fea86b]" />
         <div className="absolute -top-37.5 -right-47.5 size-62.5 rounded-full bg-orange" />
       </div>
 
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <span className="inline-flex h-6 items-center gap-1.5 rounded-full bg-white px-2.5 text-[11px] leading-3.75 font-bold">
           <span aria-hidden="true" className={`size-2 rounded-full bg-[#e5484d] ${call.onHold ? '' : 'animate-pulse'}`} />
           {call.onHold ? 'DITAHAN' : 'LIVE'}
@@ -94,16 +94,16 @@ export function ActiveCallCard({
 
       <CallAudioLevels call={call} audioReady={audioReady} />
 
-      <div className="mt-4 grid grid-cols-[1fr_1fr_1.25fr] gap-2 border-t border-[#ffb07a] pt-4">
-        <Button variant="white" size="md" onClick={onToggleMute} disabled={!audioReady || call.onHold} aria-pressed={call.muted} className="gap-1.5 px-3 text-[13px]">
+      <div className="mt-4 grid grid-cols-2 gap-2 min-[420px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.25fr)] border-t border-[#ffb07a] pt-4">
+        <Button variant="white" size="md" onClick={onToggleMute} disabled={!audioReady || call.onHold} aria-pressed={call.muted} className="min-h-11 min-w-0 gap-1 px-2 text-[13px] whitespace-normal">
           <MicMuteIcon className="size-4" />
           {call.muted ? 'Bunyikan' : 'Bisukan'}
         </Button>
-        <Button variant="white" size="md" onClick={onToggleHold} disabled={!audioReady || holding || Boolean(pendingAction)} aria-pressed={call.onHold} className="gap-1.5 px-3 text-[13px]">
+        <Button variant="white" size="md" onClick={onToggleHold} disabled={!audioReady || holding || Boolean(pendingAction)} aria-pressed={call.onHold} className="min-h-11 min-w-0 gap-1 px-2 text-[13px] whitespace-normal">
           {call.onHold ? <PlayIcon className="size-4" /> : <PauseIcon className="size-4" />}
           {holding ? 'Memproses…' : call.onHold ? 'Lanjutkan' : 'Tahan'}
         </Button>
-        <Button variant="dark" size="md" onClick={onEnd} disabled={Boolean(pendingAction) || holding}>
+        <Button variant="dark" size="md" onClick={onEnd} disabled={Boolean(pendingAction) || holding} className="col-span-2 min-h-11 min-w-0 px-2 whitespace-normal min-[420px]:col-span-1">
           {pendingAction === 'end' ? 'Mengakhiri…' : 'Akhiri'}
         </Button>
       </div>
@@ -123,7 +123,7 @@ function CallAudioLevels({ call, audioReady }: { call: CallSession; audioReady: 
   const customerStatus = !audioReady ? 'Menyambungkan…' : call.onHold ? 'Ditahan' : voice(levels.customer)
 
   return (
-    <div role="group" aria-label="Level suara panggilan" className="mt-4 flex flex-col gap-2.5 rounded-2xl bg-white/30 px-3.5 py-3">
+    <div role="group" aria-label="Level suara panggilan" className="mt-4 flex flex-col gap-2.5 rounded-2xl bg-white/30 px-2 sm:px-3.5 py-3">
       <AudioLevelMeter label="Anda" level={levels.agent} status={agentStatus} dimmed={!audioReady || call.onHold || call.muted} />
       <AudioLevelMeter label="Nasabah" level={levels.customer} status={customerStatus} dimmed={!audioReady || call.onHold} />
       {audioReady && call.muted && levels.agent >= SPEAKING && (

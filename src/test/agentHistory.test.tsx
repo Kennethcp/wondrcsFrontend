@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, expect, it, vi, type MockInstance } from 'vitest'
 import type { ApiStaffCall } from '../api/types'
-import type { Session } from '../lib/staffApi'
+import type { Session } from '../utilities/api/staffApi'
 import { AgentConsolePage } from '../pages/AgentConsolePage'
 import { HistoryPage } from '../pages/HistoryPage'
 import type { CallRecord } from '../types'
@@ -42,7 +42,7 @@ afterEach(() => {
 it('menyamakan riwayat agent di beranda dan riwayat dari semua halaman serta pembaruan realtime', async () => {
   const date = new Date().toISOString()
   const session: Session = {
-    token: 'agent-test', expiresAt: '2030-01-01T00:00:00Z',
+    token: 'agent-test', expiresAt: new Date(Date.now() + 900_000).toISOString(),
     staff: { id: 1, fullName: 'Agent Uji', role: 'AGENT', agent: { employeeCode: 'AGT-01', availability: 'AVAILABLE', statusChangedAt: date } },
   }
 
@@ -94,7 +94,7 @@ it('menyamakan riwayat agent di beranda dan riwayat dari semua halaman serta pem
   expect(within(today).getByText('Panggilan selesai').parentElement).toHaveTextContent('3')
   expect(within(today).getByText('AHT').parentElement).toHaveTextContent('01:01')
 
-  await user.click(screen.getByRole('button', { name: 'Riwayat' }))
+  await user.click(screen.getByRole('link', { name: 'Riwayat' }))
   const table = screen.getByRole('table')
   expect(screen.queryByRole('combobox', { name: 'Filter Agent' })).not.toBeInTheDocument()
   expect(within(table).getAllByText('CALL-PAGE-1')).toHaveLength(1)
@@ -178,6 +178,8 @@ it('memfilter bulan serta membuka detail panggilan dengan catatan dan timeline',
   releasePageTwo()
   expect(await within(dialog).findByText('Nasabah meminta informasi.')).toBeVisible()
   expect(within(dialog).getByText('Panggilan berakhir')).toBeVisible()
+  expect(within(dialog).queryByRole('link', { name: 'Lihat rekaman' })).not.toBeInTheDocument()
+  expect(fetchMock.mock.calls.every(([input]) => !new URL(String(input)).pathname.endsWith('/recording'))).toBe(true)
   await user.click(within(dialog).getByRole('button', { name: 'Tutup' }))
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   expect(month).toHaveValue('2026-12')

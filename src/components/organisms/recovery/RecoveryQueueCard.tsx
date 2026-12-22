@@ -1,6 +1,6 @@
 import { MAX_CALLBACK_ATTEMPTS } from '../../../data/supervisorSample'
 import { RECOVERY_KIND_LABEL, categoryLabel } from '../../../utilities/labels'
-import { RECOVERY_CATEGORY_TONE } from '../../../lib/supervisor'
+import { RECOVERY_CATEGORY_TONE } from '../../../utilities/supervisor'
 import { hourMinute } from '../../../utilities/time'
 import type { RecoveryItem, RecoveryKind } from '../../../types'
 import { Avatar, Button, Card, Pill, TextInput } from '../../atoms'
@@ -63,7 +63,7 @@ export function RecoveryQueueCard({
           {query ? 'Tidak ada panggilan yang cocok.' : `Tidak ada panggilan ${RECOVERY_KIND_LABEL[kind].toLowerCase()} yang perlu ditelepon balik.`}
         </p>
       ) : (
-        <div className="overflow-x-auto">
+        <div role="region" aria-label="Tabel recovery, dapat digeser ke samping" tabIndex={0} className="min-w-0 overflow-x-auto focus-visible:ring-2 focus-visible:ring-orange focus-visible:outline-none">
           <table className={`w-full text-left ${actionable ? 'min-w-250' : 'min-w-160'}`}>
             <thead>
               <tr className="bg-field text-xs leading-4.5 text-ink-soft">

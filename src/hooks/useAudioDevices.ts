@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { createHoldMusicBuffer } from '../lib/holdMusic'
+import { createHoldMusicBuffer } from '../utilities/audio/holdMusic'
 
 // Audio readiness for the Beranda: which mic/speaker the browser will use, whether
 // the mic is allowed, the network, plus a short mic test and a speaker test tone.

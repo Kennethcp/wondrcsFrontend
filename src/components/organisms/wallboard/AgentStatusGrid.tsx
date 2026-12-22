@@ -1,6 +1,7 @@
-import { useId, useState } from 'react'
+import { useWorkspaceSearch } from '../../../hooks/useWorkspaceSearch'
+import { useId } from 'react'
 import { FLOOR_STATUS_LABEL } from '../../../utilities/labels'
-import { FLOOR_STATUS, FLOOR_STATUSES, type FloorView } from '../../../lib/supervisor'
+import { FLOOR_STATUS, FLOOR_STATUSES, type FloorView } from '../../../utilities/supervisor'
 import { formatClock } from '../../../utilities/time'
 import type { FloorStatus } from '../../../types'
 import { Card, Dot } from '../../atoms'
@@ -11,7 +12,9 @@ type StatusFilter = FloorStatus | 'all'
 /** Live status of every agent on the shift, filterable by status, with a force-offline control. */
 export function AgentStatusGrid({ views, onForceOffline }: { views: FloorView[]; onForceOffline: (agentId: string) => void }) {
   const id = useId()
-  const [filter, setFilter] = useState<StatusFilter>('all')
+  const url = useWorkspaceSearch()
+  const filter = url.option<StatusFilter>('status', ['all', ...FLOOR_STATUSES], 'all')
+  const setFilter = (status: StatusFilter) => url.update({ status })
   const visible = filter === 'all' ? views : views.filter((v) => v.status === filter)
 
   const options: ChipOption<StatusFilter>[] = [
@@ -44,7 +47,7 @@ export function AgentStatusGrid({ views, onForceOffline }: { views: FloorView[];
           {filter === 'all' ? 'Belum ada agent di shift ini.' : `Tidak ada agent dengan status ${FLOOR_STATUS_LABEL[filter].toLowerCase()}.`}
         </p>
       ) : (
-        <ul className="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-4">
+        <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(200px,100%),1fr))] gap-4">
           {visible.map((v) => (
             <AgentStatusCard
               key={v.agent.id}

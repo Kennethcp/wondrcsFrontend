@@ -3,8 +3,8 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter, useLocation } from 'react-router'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import App from '../App'
-import type { Session } from '../lib/staffApi'
-import { saveWorkspaceSession } from '../lib/workspaceSession'
+import type { Session } from '../utilities/api/staffApi'
+import { saveWorkspaceSession } from '../utilities/auth/workspaceSession'
 
 vi.mock('../pages/AgentConsolePage', () => ({
   AgentConsolePage: () => <h1>Konsol Agent</h1>,
@@ -21,9 +21,10 @@ function CurrentPath() {
 }
 
 function openWorkspace(path: string, session: Session | null) {
+  saveWorkspaceSession(session)
   view = render(
     <MemoryRouter initialEntries={[path]}>
-      <App initialSession={session} />
+      <App />
       <CurrentPath />
     </MemoryRouter>,
     { container: testContainer },
@@ -102,6 +103,8 @@ it('kembali ke halaman yang diminta setelah login', async () => {
   openWorkspace('/agent/tiket', null)
   await userEvent.type(await screen.findByLabelText(/email/i), 'agent1@dev.local')
   await userEvent.type(screen.getByLabelText(/password/i), 'rahasia')
+  expect(screen.getByRole('button', { name: 'Masuk' })).toBeDisabled()
+  await userEvent.click(screen.getByRole('checkbox', { name: /menyetujui pemrosesan data/i }))
   await userEvent.click(screen.getByRole('button', { name: 'Masuk' }))
   expect(await screen.findByRole('heading', { name: 'Konsol Agent' })).toBeVisible()
   expect(screen.getByLabelText('URL aktif')).toHaveTextContent('/agent/tiket')

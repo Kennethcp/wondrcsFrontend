@@ -23,7 +23,7 @@ export function Field({
         {extra}
       </div>
       {children}
-      {error && <p className="text-xs leading-4 text-[#b42318]">{error}</p>}
+      {error && <p id={`${htmlFor}-error`} aria-live="polite" className="text-xs leading-4 text-[#b42318]">{error}</p>}
     </div>
   )
 }

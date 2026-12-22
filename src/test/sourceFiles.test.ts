@@ -1,7 +1,7 @@
 import { act, within } from '@testing-library/react/pure'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as ReactDOMClient from 'react-dom/client'
-import { saveWorkspaceSession } from '../lib/workspaceSession'
+import { saveWorkspaceSession } from '../utilities/auth/workspaceSession'
 
 vi.mock('react-dom/client', { spy: true })
 

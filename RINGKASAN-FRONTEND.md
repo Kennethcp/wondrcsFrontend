@@ -183,8 +183,8 @@ React 19 dengan React Compiler, TypeScript, Vite 8, Tailwind CSS v4, React Route
 | `hooks/useAudioDevices.ts` | Deteksi perangkat audio, tes mikrofon, dan tes speaker |
 | `hooks/useAudioLevels.ts` | Level suara live tanpa me-render ulang seluruh console |
 | `hooks/useResource.ts` | Memuat data dengan pembatalan request, polling, dan prefetch |
-| `lib/backend.ts` | Voice engine WebRTC (mediasoup), meter level, dan statistik koneksi |
-| `lib/agentPerformance.ts`, `lib/performance.ts` | Perhitungan performa agent dan tim |
+| `utilities/audio/backend.ts` | Voice engine WebRTC (mediasoup), meter level, dan statistik koneksi |
+| `utilities/performance/agentPerformance.ts`, `utilities/performance/performance.ts` | Perhitungan performa agent dan tim |
 | `utilities/labels.ts` | Label bahasa Indonesia untuk kode enum backend |
 
 ## 7. Performa aplikasi

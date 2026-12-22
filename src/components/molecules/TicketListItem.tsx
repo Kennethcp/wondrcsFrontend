@@ -1,6 +1,6 @@
 import { categoryLabel } from '../../utilities/labels'
 import { isOpenTicket } from '../../utilities/tickets'
-import { TICKET_STATUS } from '../../lib/tones'
+import { TICKET_STATUS } from '../../utilities/tones'
 import type { Ticket } from '../../types'
 import { Pill } from '../atoms'
 

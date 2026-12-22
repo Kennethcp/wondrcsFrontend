@@ -3,12 +3,12 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { listMyCallsSince, listRecentCalls } from '../api/endpoints'
 import { useAgentConsole } from '../hooks/useAgentConsole'
 import { TicketsPage } from '../pages/TicketsPage'
-import { request, toTicket, type Session, type TicketDto } from '../lib/staffApi'
+import { request, toAgentTicket, type Session, type TicketDto } from '../utilities/api/staffApi'
 
 vi.mock('socket.io-client', () => ({
   io: () => ({ on: vi.fn(), disconnect: vi.fn() }),
 }))
-vi.mock('../lib/staffApi', { spy: true })
+vi.mock('../utilities/api/staffApi', { spy: true })
 vi.mock('../api/endpoints', { spy: true })
 
 const session: Session = {
@@ -129,7 +129,7 @@ it('membatalkan perubahan status jika tiket sudah ditugaskan ke Agent lain', asy
 
 it('menonaktifkan tombol Selesaikan hanya untuk Agent yang tidak ditugaskan', async () => {
   const result = await renderConsole()
-  const ticket = toTicket({ ...updated, assignedTo: { id: 2, fullName: 'Agent Dua' } })
+  const ticket = toAgentTicket({ ...updated, assignedTo: { id: 2, fullName: 'Agent Dua' } })
   const props = { tickets: [ticket], actions: result.current.actions, notify: vi.fn() }
   view = render(<TicketsPage {...props} staffId={1} />, { container: testContainer })
   const { rerender } = view

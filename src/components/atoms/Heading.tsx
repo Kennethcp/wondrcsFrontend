@@ -9,6 +9,10 @@ const SIZES = {
   display: 'text-[30px] leading-9.5',
 } as const
 
+/**
+ * Renders a heading with the shared type scale.
+ * @param props - Semantic heading level, display size, optional ID, styling and content.
+ */
 export function Heading({
   as: Tag = 'h2',
   size = 'md',

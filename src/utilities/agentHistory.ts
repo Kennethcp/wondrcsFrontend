@@ -2,7 +2,7 @@ import type { CallRecord } from '../types'
 import { formatClock } from './time'
 import { compactDate, isSameDay } from './date'
 import { categoryLabel } from './labels'
-import { CALL_OUTCOME } from '../lib/tones'
+import { CALL_OUTCOME } from './tones'
 
 /** The same daily call counts and average duration for the agent dashboard and history. */
 export function summarizeTodayCalls(history: readonly CallRecord[], now: number) {
@@ -29,7 +29,7 @@ export function callDurationLabel(call: CallRecord) {
 
 export type HistoryQuery = {
   query: string
-  outcome: 'all' | CallRecord['outcome']
+  outcome: 'all' | 'ISSUES' | CallRecord['outcome']
   category: 'all' | CallRecord['category']
   month: string
   agent: string
@@ -44,7 +44,9 @@ export const DEFAULT_HISTORY_QUERY: HistoryQuery = {
 /** Match the same fields for local results and paged API results. */
 export function matchesHistoryQuery(call: CallRecord, filters: HistoryQuery) {
   if (filters.agent && (filters.agent === 'unassigned' ? call.agent !== null : call.agent?.id !== filters.agent)) return false
-  if (filters.outcome !== 'all' && call.outcome !== filters.outcome) return false
+  if (filters.outcome === 'ISSUES') {
+    if (call.outcome !== 'MISSED' && call.outcome !== 'FAILED') return false
+  } else if (filters.outcome !== 'all' && call.outcome !== filters.outcome) return false
   if (filters.category !== 'all' && call.category !== filters.category) return false
   if (filters.month && !compactDate(call.at).startsWith(filters.month.replaceAll('-', ''))) return false
   const q = filters.query.trim().toLowerCase()

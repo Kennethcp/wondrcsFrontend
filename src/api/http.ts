@@ -1,6 +1,8 @@
 // HTTP client for the wondr Care backend: the `{ success, data }` envelope,
 // the Staff JWT, and every error turned into a plain-language message for staff (errorMessage).
 
+import { fetchJsonResponse } from '../utilities/api/jsonTransport'
+
 /** Empty in development: Vite proxies /api to the backend (vite.config.ts). */
 const BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').trim().replace(/\/+$/, '')
 
@@ -40,7 +42,7 @@ export function notifyUnauthorized() {
   onUnauthorized?.()
 }
 
-/** Renews the access token (lib/workspaceSession.ts); resolves null when the session has ended. */
+/** Renews the access token (utilities/auth/workspaceSession.ts); resolves null when the session has ended. */
 export function setTokenRefresher(fn: (() => Promise<string | null>) | null) {
   refresher = fn
 }
@@ -83,27 +85,14 @@ function urlFor(path: string, params?: PathParams, query?: Query) {
 export async function api<T>(path: string, req: RequestOptions = {}): Promise<T> {
   const { method = 'GET', query, body, signal } = req
   const url = urlFor(path, req.params, query)
-  const send = async () => {
-    const headers: Record<string, string> = { Accept: 'application/json' }
-    if (body !== undefined) headers['Content-Type'] = 'application/json'
-    if (authToken) headers.Authorization = `Bearer ${authToken}`
-    try {
-      return await fetch(url, {
-        method,
-        headers,
-        body: body === undefined ? undefined : JSON.stringify(body),
-        signal,
-      })
-    } catch (error) {
+  const signedIn = Boolean(authToken)
+  const response = await fetchJsonResponse(url, {
+    method, body, signal, token: authToken, headers: { Accept: 'application/json' },
+    onFetchError(error) {
       if (signal?.aborted) throw error
       throw new ApiError(0, 'NETWORK_ERROR', 'Server tidak bisa dihubungi')
-    }
-  }
-
-  const signedIn = Boolean(authToken)
-  let response = await send()
-  // An expired access token is renewed once with the refresh token, then the request is retried.
-  if (response.status === 401 && signedIn && (await refreshAuthToken())) response = await send()
+    },
+  }, refreshAuthToken)
 
   const json = await response.json().catch(() => null)
   if (response.ok && json?.success) return json.data as T

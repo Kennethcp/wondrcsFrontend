@@ -1,5 +1,6 @@
 import { useId, useState, type FormEvent } from 'react'
 import { errorMessage } from '../../../api/http'
+import { validateStaffEmail, validateStaffPassword } from '../../../utilities/validation'
 import { Button } from '../../atoms'
 
 // Login card of "Login Page - Final".
@@ -16,7 +17,7 @@ const DEMO_ACCOUNTS = [
   { label: 'Admin', email: 'admin@dev.local' },
 ]
 
-type FieldErrors = Partial<Record<'identifier' | 'password', string>>
+type LoginField = 'identifier' | 'password'
 
 // Compact by default so the page fits a 768 px-high laptop screen; roomier on tall screens.
 const inputClass =
@@ -27,20 +28,22 @@ export function LoginForm({ onLogin }: { onLogin: (credentials: LoginCredentials
   const [identifier, setIdentifier] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
-  const [errors, setErrors] = useState<FieldErrors>({})
+  const [privacyConsent, setPrivacyConsent] = useState(false)
+  const [touched, setTouched] = useState<Partial<Record<LoginField, boolean>>>({})
+  const identifierError = validateStaffEmail(identifier)
+  const passwordError = validateStaffPassword(password, true, 1)
+  const errors = { identifier: touched.identifier ? identifierError : undefined, password: touched.password ? passwordError : undefined }
+  const valid = !identifierError && !passwordError
 
   const [busy, setBusy] = useState(false)
   const [loginError, setLoginError] = useState('')
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (busy) return
+    if (busy || !privacyConsent) return
     setLoginError('')
-    const next: FieldErrors = {}
-    if (!identifier.trim()) next.identifier = 'Email staf wajib diisi.'
-    if (!password) next.password = 'Password wajib diisi.'
-    setErrors(next)
-    if (Object.keys(next).length === 0) {
+    setTouched({ identifier: true, password: true })
+    if (valid) {
       setBusy(true)
       try {
         await onLogin({ identifier: identifier.trim(), password })
@@ -59,7 +62,7 @@ export function LoginForm({ onLogin }: { onLogin: (credentials: LoginCredentials
     }
   }
 
-  const borderFor = (field: keyof FieldErrors) =>
+  const borderFor = (field: LoginField) =>
     errors[field] ? 'border-danger-soft' : 'border-[#e3e3e3]'
 
   return (
@@ -94,7 +97,7 @@ export function LoginForm({ onLogin }: { onLogin: (credentials: LoginCredentials
                 onClick={() => {
                   setIdentifier(email)
                   setPassword(import.meta.env.VITE_DEMO_PASSWORD ?? 'DevPassword123!')
-                  setErrors({})
+                  setTouched({})
                   setLoginError('')
                 }}
               >
@@ -113,11 +116,13 @@ export function LoginForm({ onLogin }: { onLogin: (credentials: LoginCredentials
           <input
             id={`${id}-identifier`}
             name="identifier"
-            type="text"
+            type="email"
             autoComplete="username"
             placeholder="nama@bni.co.id"
             value={identifier}
-            onChange={(e) => setIdentifier(e.target.value)}
+            disabled={busy}
+            onChange={(e) => { setIdentifier(e.target.value); setTouched((previous) => ({ ...previous, identifier: true })) }}
+            onBlur={() => setTouched((previous) => ({ ...previous, identifier: true }))}
             aria-invalid={Boolean(errors.identifier)}
             aria-describedby={errors.identifier ? `${id}-identifier-error` : undefined}
             className={`${inputClass} ${borderFor('identifier')}`}
@@ -141,7 +146,9 @@ export function LoginForm({ onLogin }: { onLogin: (credentials: LoginCredentials
               autoComplete="current-password"
               placeholder="Masukkan password"
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              disabled={busy}
+              onChange={(e) => { setPassword(e.target.value); setTouched((previous) => ({ ...previous, password: true })) }}
+              onBlur={() => setTouched((previous) => ({ ...previous, password: true }))}
               aria-invalid={Boolean(errors.password)}
               aria-describedby={errors.password ? `${id}-password-error` : undefined}
               className={`${inputClass} pr-32 ${borderFor('password')}`}
@@ -164,9 +171,14 @@ export function LoginForm({ onLogin }: { onLogin: (credentials: LoginCredentials
         </div>
       </div>
 
+      <label className="flex items-start gap-2 text-sm leading-5 text-ink-soft">
+        <input type="checkbox" checked={privacyConsent} onChange={(event) => setPrivacyConsent(event.target.checked)} disabled={busy} className="mt-0.5 size-4 shrink-0 accent-teal" />
+        <span>Saya menyetujui pemrosesan data untuk autentikasi dan penggunaan workspace staf sesuai ketentuan pelindungan data pribadi.</span>
+      </label>
+
       {loginError && <p role="alert" className="text-danger-soft">{loginError}</p>}
 
-      <Button type="submit" disabled={busy} variant="lime" size="lg" className="w-full tall:h-14 tall:text-[17px]">
+      <Button type="submit" disabled={busy || !privacyConsent || !valid} variant="lime" size="lg" className="w-full tall:h-14 tall:text-[17px]">
         {busy ? 'Memproses...' : 'Masuk'}
       </Button>
 

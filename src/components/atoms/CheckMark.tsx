@@ -1,6 +1,9 @@
 import { CheckIcon, CrossIcon } from './icons'
 
-/** ✓ / × / empty circle used in checklists. `soft` is the lighter teal of the Beranda design. */
+/**
+ * Renders a checklist state indicator.
+ * @param props - Checklist status, optional size and softer success palette.
+ */
 export function CheckMark({
   state,
   size = 'md',

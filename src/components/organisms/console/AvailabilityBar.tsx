@@ -46,7 +46,7 @@ export function AvailabilityBar({
 
   return (
     <section aria-label="Status ketersediaan" className="border-b border-hairline bg-white">
-      <div className="mx-auto flex min-h-16 max-w-360 flex-wrap items-center gap-x-4 gap-y-2 px-8 py-3">
+      <div className="mx-auto flex min-h-16 max-w-360 flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:px-6 lg:px-8">
         <span id="availability-title" className="text-[13px] leading-5 font-medium text-ink-soft">
           Status
         </span>
@@ -70,7 +70,7 @@ export function AvailabilityBar({
           {wrapUp ? `Wrap-up · sisa ${formatClock(wrapUpSecondsLeft)}` : 'Wrap-up 30 dtk'}
         </SystemPill>
 
-        <dl className="ml-auto flex flex-wrap items-center gap-x-6 gap-y-1">
+        <dl className="ml-auto flex w-full flex-wrap items-center gap-x-5 gap-y-1 lg:w-auto">
           {stats.map((stat) => (
             <StatItem key={stat.label} label={stat.label} value={stat.value} />
           ))}

@@ -1,11 +1,12 @@
 import { useId, useState } from 'react'
+import { MAX_TICKET_TEXT, validateText } from '../../../utilities/validation'
 import type { Ticket } from '../../../types'
 import { Button, TextArea } from '../../atoms'
 import { Field, Modal } from '../../molecules'
 
 export type TicketStatusAction = 'COMPLETED' | 'WAITING_CUSTOMER'
 
-const MAX_LENGTH = 1000
+const MAX_LENGTH = MAX_TICKET_TEXT
 
 const COPY: Record<TicketStatusAction, {
   title: string
@@ -52,12 +53,16 @@ export function TicketStatusModal({
   const id = useId()
   const [text, setText] = useState('')
   const [sending, setSending] = useState(false)
+  const [touched, setTouched] = useState(false)
   const copy = action ? COPY[action] : null
   const trimmed = text.trim()
+  const error = validateText(text, copy?.label ?? 'Catatan', MAX_LENGTH)
+  const displayError = touched ? error : undefined
 
   const close = () => {
     if (sending) return
     setText('')
+    setTouched(false)
     onClose()
   }
 
@@ -68,10 +73,10 @@ export function TicketStatusModal({
           className="flex max-h-[85vh] flex-col"
           onSubmit={async (event) => {
             event.preventDefault()
-            if (sending || !trimmed) return
+            if (sending || error) return
             setSending(true)
             try {
-              if (await onSubmit(action, trimmed)) setText('')
+              if (await onSubmit(action, trimmed)) { setText(''); setTouched(false) }
             } finally {
               setSending(false)
             }
@@ -91,15 +96,18 @@ export function TicketStatusModal({
             <Field
               label={copy.label}
               htmlFor={`${id}-text`}
+              error={displayError}
               extra={<span className="text-xs leading-4 text-ink-soft">(wajib)</span>}
             >
               <TextArea
                 id={`${id}-text`}
                 data-autofocus
                 value={text}
-                onChange={(event) => setText(event.target.value)}
+                onChange={(event) => { setText(event.target.value); setTouched(true) }}
+                onBlur={() => setTouched(true)}
+                aria-invalid={Boolean(displayError)}
                 placeholder={copy.placeholder}
-                aria-describedby={`${id}-hint`}
+                aria-describedby={`${id}-hint${displayError ? ` ${id}-text-error` : ''}`}
                 maxLength={MAX_LENGTH}
                 required
                 disabled={sending}
@@ -116,7 +124,7 @@ export function TicketStatusModal({
             <Button disabled={sending} onClick={close}>
               Batal
             </Button>
-            <Button type="submit" variant="primary" disabled={sending || !trimmed}>
+            <Button type="submit" variant="primary" disabled={sending || Boolean(error)}>
               {sending ? copy.sending : copy.submit}
             </Button>
           </div>

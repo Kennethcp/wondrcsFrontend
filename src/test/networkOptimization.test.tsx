@@ -3,14 +3,14 @@ import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, expect, it, vi, type MockInstance } from 'vitest'
 import { useResource } from '../hooks/useResource'
 import { usePerformanceData } from '../hooks/usePerformanceData'
-import { reportSince } from '../lib/agentPerformance'
+import { reportSince } from '../utilities/performance/agentPerformance'
 import type { PeriodKey } from '../types'
 import { useHistorySearch } from '../hooks/useHistorySearch'
 import { DEFAULT_HISTORY_QUERY, type HistoryQuery } from '../utilities/agentHistory'
 import { useSupervisorLive } from '../hooks/useSupervisorLive'
 import { useDashboardAlerts } from '../hooks/useDashboardAlerts'
-import type { supervisorRoutes } from '../lib/workspaceRoutes'
-import type { Session } from '../lib/staffApi'
+import type { supervisorRoutes } from '../utilities/routing/workspaceRoutes'
+import type { Session } from '../utilities/api/staffApi'
 import { AgentConsolePage } from '../pages/AgentConsolePage'
 import { SupervisorDashboardPage } from '../pages/SupervisorDashboardPage'
 import { StaffManagementPage } from '../pages/admin/StaffManagementPage'
@@ -21,7 +21,7 @@ vi.mock('socket.io-client', () => ({
 
 const session: Session = {
   token: 'agent-test',
-  expiresAt: '2030-01-01T00:00:00Z',
+  expiresAt: new Date(Date.now() + 900_000).toISOString(),
   staff: {
     id: 1, fullName: 'Agent Uji', role: 'AGENT',
     agent: { employeeCode: 'AGT-01', availability: 'AVAILABLE', statusChangedAt: '2026-12-19T00:00:00Z' },
@@ -63,14 +63,14 @@ const tick = async (ms = 0) => { await act(async () => { await vi.advanceTimersB
 
 it('menjalankan polling supervisor hanya untuk resource sesuai halaman aktif', async () => {
   type Page = keyof typeof supervisorRoutes
-  const hook = renderHook(({ page }: { page: Page }) => useSupervisorLive(page), {
-    initialProps: { page: 'Riwayat' as Page }, container: testContainer,
+  const hook = renderHook(({ page, review }: { page: Page; review: boolean }) => useSupervisorLive(page, review), {
+    initialProps: { page: 'Riwayat' as Page, review: false }, container: testContainer,
   })
   unmount = hook.unmount
   await tick(35_000)
   expect(fetchMock).not.toHaveBeenCalled()
 
-  hook.rerender({ page: 'Wallboard' })
+  hook.rerender({ page: 'Wallboard', review: false })
   await tick()
   expect(count('/api/dashboard/snapshot')).toBe(1)
   await tick(5_000)
@@ -78,28 +78,30 @@ it('menjalankan polling supervisor hanya untuk resource sesuai halaman aktif', a
   expect(count('/api/tickets')).toBe(0)
   expect(count('/api/dashboard/callbacks')).toBe(0)
 
-  hook.rerender({ page: 'Recovery' })
+  hook.rerender({ page: 'Riwayat', review: true })
   await tick()
   expect(count('/api/dashboard/callbacks')).toBe(2)
   await tick(5_000)
   expect(count('/api/dashboard/snapshot')).toBe(2)
   await tick(25_000)
-  expect(count('/api/dashboard/snapshot')).toBe(3)
-  expect(count('/api/dashboard/callbacks')).toBe(4)
+  expect(count('/api/dashboard/snapshot')).toBe(2)
+  expect(count('/api/dashboard/callbacks')).toBe(2)
+  const callbackUrls = fetchMock.mock.calls.map(([input]) => new URL(String(input))).filter((url) => url.pathname === '/api/dashboard/callbacks')
+  expect(callbackUrls.every((url) => url.searchParams.get('pageSize') === '1')).toBe(true)
 
-  hook.rerender({ page: 'Tiket & SLA' })
+  hook.rerender({ page: 'Tiket & SLA', review: false })
   await tick()
   expect(count('/api/tickets')).toBe(2)
   await tick(30_000)
   expect(count('/api/tickets')).toBe(4)
-  expect(count('/api/dashboard/callbacks')).toBe(4)
+  expect(count('/api/dashboard/callbacks')).toBe(2)
 
-  hook.rerender({ page: 'Performa' })
+  hook.rerender({ page: 'Performa', review: false })
   const before = paths().length
   await tick(60_000)
   expect(paths()).toHaveLength(before)
 
-  hook.rerender({ page: 'QA & Rekaman' })
+  hook.rerender({ page: 'QA & Rekaman', review: false })
   await tick(60_000)
   expect(paths()).toHaveLength(before)
 })
@@ -137,7 +139,7 @@ it('tidak memuat performa Agent atau tiket di background saat membuka riwayat', 
   expect(count('/api/calls')).toBe(1)
   expect(count('/api/tickets')).toBe(0)
 
-  fireEvent.click(screen.getByRole('button', { name: 'Performa' }))
+  fireEvent.click(screen.getByRole('link', { name: 'Performa' }))
   await tick()
   expect(count('/api/calls')).toBe(2)
   expect(count('/api/tickets')).toBe(0)
@@ -145,7 +147,7 @@ it('tidak memuat performa Agent atau tiket di background saat membuka riwayat', 
   expect(count('/api/calls')).toBe(2)
   expect(count('/api/tickets')).toBe(0)
 
-  fireEvent.click(screen.getByRole('button', { name: 'Ticket' }))
+  fireEvent.click(screen.getByRole('link', { name: 'Ticket' }))
   await tick()
   expect(count('/api/tickets')).toBe(1)
   await tick(35_000)
@@ -166,8 +168,16 @@ it('riwayat Supervisor tidak memicu request wallboard, tiket, recovery, atau per
   expect(count('/api/dashboard/snapshot')).toBe(0)
   expect(count('/api/tickets')).toBe(0)
   expect(count('/api/dashboard/callbacks')).toBe(0)
+  expect(screen.queryByRole('link', { name: 'Recovery' })).not.toBeInTheDocument()
+  fireEvent.click(screen.getByRole('radio', { name: 'Terlewat / gagal' }))
+  await tick()
+  expect(count('/api/dashboard/callbacks')).toBe(2)
+  expect(screen.getByRole('heading', { name: 'Tindak lanjut hari ini' })).toBeVisible()
+  expect(screen.getByText('belum memiliki tiket tindak lanjut', { exact: false })).toBeVisible()
+  await tick(60_000)
+  expect(count('/api/dashboard/callbacks')).toBe(2)
 
-  fireEvent.click(screen.getByRole('button', { name: 'Performa' }))
+  fireEvent.click(screen.getByRole('link', { name: 'Performa' }))
   await tick()
   expect(count('/api/calls')).toBe(2)
   expect(count('/api/tickets')).toBe(0)
@@ -198,7 +208,7 @@ it('mengurangi frekuensi reconnect layanan alert ketika layanan gagal', async ()
 })
 
 it('Admin mengambil daftar staf tanpa polling saat halaman sedang idle', async () => {
-  const view = render(<StaffManagementPage currentStaffId={1} />, { container: testContainer })
+  const view = render(<MemoryRouter><StaffManagementPage currentStaffId={1} /></MemoryRouter>, { container: testContainer })
   unmount = view.unmount
   await tick()
   expect(count('/api/staff')).toBe(1)

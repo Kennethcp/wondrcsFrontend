@@ -1,94 +1,39 @@
+import { Bar, BarChart, CartesianGrid, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { formatNumber, niceStep } from '../../../utilities/format'
-import type { VolumeBucket } from '../../../lib/myPerformance'
+import type { VolumeBucket } from '../../../utilities/performance/agentPerformance'
 import { ChartCard, LegendItem } from '../../molecules'
 
 const TICKS = 3
 
-/**
- * Calls per hour / day / week as stacked columns: resolved on the call at the
- * baseline, the calls that needed a ticket on top, the total above the column.
- */
-export function CallVolumeCard({
-  title,
-  buckets,
-  labels = { resolved: 'Selesai langsung', other: 'Butuh tiket' },
-}: {
+/** Calls per reporting bucket, split into directly resolved calls and calls requiring tickets. */
+export function CallVolumeCard({ title, buckets, labels = { resolved: 'Selesai langsung', other: 'Butuh tiket' } }: {
   title: string
   buckets: VolumeBucket[]
   labels?: { resolved: string; other: string }
 }) {
-  const step = niceStep(Math.max(1, ...buckets.map((b) => b.calls)) / TICKS)
+  const step = niceStep(Math.max(1, ...buckets.map((bucket) => bucket.calls)) / TICKS)
   const max = step * TICKS
-  const ticks = Array.from({ length: TICKS + 1 }, (_, i) => max - i * step)
-
+  const ticks = Array.from({ length: TICKS + 1 }, (_, index) => index * step)
+  // Place totals on the top-most nonzero segment, including fully resolved buckets.
+  const data = buckets.map((bucket) => ({ ...bucket, resolvedTotal: bucket.escalated === 0 && bucket.calls ? formatNumber(bucket.calls) : '', escalatedTotal: bucket.escalated ? formatNumber(bucket.calls) : '' }))
   return (
-    <ChartCard
-      title={title}
-      description={`${labels.resolved} dan ${labels.other} · ${buckets[0]?.label}–${buckets.at(-1)?.label}`}
-      legend={
-        <>
-          <LegendItem color="bg-orange" label={labels.resolved} />
-          <LegendItem color="bg-purple" label={labels.other} />
-        </>
-      }
-    >
-      <div className="grid grid-cols-[28px_1fr] gap-x-3">
-        <div aria-hidden="true" className="relative mt-6 h-51">
-          {ticks.map((t, i) => (
-            <span key={t} className="absolute right-0 -translate-y-1/2 text-xs text-ink-soft tabular-nums" style={{ top: `${(i / TICKS) * 100}%` }}>
-              {formatNumber(t)}
-            </span>
-          ))}
-        </div>
-        <div className="relative mt-6 h-51">
-          {ticks.map((t, i) => (
-            <span
-              key={t}
-              aria-hidden="true"
-              className={`absolute inset-x-0 h-px ${i === TICKS ? 'bg-[#d4d4d4]' : 'bg-[#efefef]'}`}
-              style={{ top: `${(i / TICKS) * 100}%` }}
-            />
-          ))}
-          <ul className="relative flex h-full items-end">
-            {buckets.map((b) => (
-              <li key={b.label} className="group relative flex h-full flex-1 items-end justify-center">
-                <span className="relative flex w-[60%] max-w-10 flex-col gap-0.5" style={{ height: `${(b.calls / max) * 100}%` }}>
-                  {b.calls > 0 && (
-                    <span aria-hidden="true" className="absolute inset-x-0 -top-6 text-center text-xs leading-4 tabular-nums">
-                      {formatNumber(b.calls)}
-                    </span>
-                  )}
-                  {b.escalated > 0 && (
-                    <span className="rounded-t-md bg-purple transition group-hover:brightness-95" style={{ flex: `${b.escalated} 1 0` }} />
-                  )}
-                  {b.resolved > 0 && (
-                    <span
-                      className={`bg-orange transition group-hover:brightness-95 ${b.escalated ? '' : 'rounded-t-md'}`}
-                      style={{ flex: `${b.resolved} 1 0` }}
-                    />
-                  )}
-                </span>
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute bottom-full z-10 mb-1 hidden rounded-lg bg-ink px-2.5 py-1 text-xs whitespace-nowrap text-white group-hover:block"
-                >
-                  {b.label} · {labels.resolved} {formatNumber(b.resolved)} · {labels.other} {formatNumber(b.escalated)}
-                </span>
-                <span className="sr-only">
-                  {b.label}: {b.calls} panggilan, {b.resolved} {labels.resolved}, {b.escalated} {labels.other}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
-        <span />
-        <ul aria-hidden="true" className="mt-2 flex">
-          {buckets.map((b) => (
-            <li key={b.label} className="flex-1 text-center text-xs text-ink-soft">
-              {b.label}
-            </li>
-          ))}
-        </ul>
+    <ChartCard title={title} description={`${labels.resolved} dan ${labels.other} · ${buckets[0]?.label}–${buckets.at(-1)?.label}`} legend={<><LegendItem color="bg-orange" label={labels.resolved} /><LegendItem color="bg-purple" label={labels.other} /></>}>
+      <div className="min-w-0" aria-label={title}>
+        <ResponsiveContainer width="100%" height={260} initialDimension={{ width: 480, height: 260 }}>
+          <BarChart data={data} margin={{ top: 22, right: 8, bottom: 0, left: 0 }} barCategoryGap="38%" maxBarSize={40}>
+            <CartesianGrid vertical={false} stroke="#efefef" />
+            <XAxis dataKey="label" tick={{ fontSize: 12, fill: '#5a5a5a' }} tickLine={false} axisLine={{ stroke: '#d4d4d4' }} interval="preserveStartEnd" />
+            <YAxis domain={[0, max]} ticks={ticks} tickFormatter={formatNumber} tick={{ fontSize: 12, fill: '#5a5a5a' }} tickLine={false} axisLine={false} width={40} />
+            <Tooltip formatter={(value) => formatNumber(Number(value))} contentStyle={{ borderRadius: 10, fontSize: 12 }} />
+            <Bar dataKey="resolved" name={labels.resolved} stackId="calls" fill="#ff8838" isAnimationActive={false}>
+              <LabelList dataKey="resolvedTotal" position="top" fill="#1c1c1c" fontSize={12} />
+            </Bar>
+            <Bar dataKey="escalated" name={labels.other} stackId="calls" fill="#9b83dc" radius={[5, 5, 0, 0]} isAnimationActive={false}>
+              <LabelList dataKey="escalatedTotal" position="top" fill="#1c1c1c" fontSize={12} />
+            </Bar>
+          </BarChart>
+        </ResponsiveContainer>
+        <ul className="sr-only">{buckets.map((bucket) => <li key={bucket.label}>{bucket.label}: {bucket.calls} panggilan, {bucket.resolved} {labels.resolved}, {bucket.escalated} {labels.other}</li>)}</ul>
       </div>
     </ChartCard>
   )

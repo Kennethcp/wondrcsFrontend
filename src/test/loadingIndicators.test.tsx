@@ -53,6 +53,7 @@ it('menampilkan loading saat memuat ulang data tanpa membuang hasil sebelumnya',
 it('menampilkan loading ketika pengguna mencoba kembali setelah request gagal', () => {
   view = render(<DataNotice loading error="Gagal sebelumnya" onRetry={vi.fn()} what="tiket" />, { container: testContainer })
   expect(screen.getByRole('status')).toHaveTextContent('Memuat tiket…')
+  expect(screen.getByRole('status')).toHaveAttribute('aria-busy', 'true')
   expect(screen.queryByRole('button', { name: 'Coba lagi' })).not.toBeInTheDocument()
 })
 
@@ -70,12 +71,16 @@ it('mengunci tombol jawaban panggilan saat request sedang berjalan', async () =>
   expect(screen.getByRole('button', { name: 'Jawab' })).toBeEnabled()
 })
 
-it('mengunci form verifikasi selama pencocokan identitas', () => {
+it('mengunci form verifikasi selama pencocokan identitas', async () => {
   view = render(<GuestVerificationCard call={call} onVerify={vi.fn()} pending />, { container: testContainer })
   const { rerender } = view
   expect(screen.getByRole('button', { name: 'Memverifikasi…' })).toBeDisabled()
   expect(screen.getByRole('textbox', { name: 'Nomor HP terdaftar' })).toBeDisabled()
   rerender(<GuestVerificationCard call={call} onVerify={vi.fn()} />)
+  expect(screen.getByRole('button', { name: 'Verifikasi' })).toBeDisabled()
+  await user.type(screen.getByRole('textbox', { name: 'Nomor HP terdaftar' }), '081200000001')
+  await user.type(screen.getByRole('textbox', { name: 'Tanggal lahir' }), '28021990')
+  await user.type(screen.getByRole('textbox', { name: 'Nama ibu kandung' }), 'Ibu Uji')
   expect(screen.getByRole('button', { name: 'Verifikasi' })).toBeEnabled()
 })
 

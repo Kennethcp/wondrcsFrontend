@@ -1,5 +1,6 @@
 import { useId, useState, type FormEvent } from 'react'
 import type { NewTicket } from '../../../hooks/useAgentConsole'
+import { MAX_TICKET_SUBJECT, MAX_TICKET_TEXT, validateText } from '../../../utilities/validation'
 import { TICKET_CATEGORY_LABEL } from '../../../utilities/labels'
 import type { TicketCategory } from '../../../types'
 import { Button, Heading, Pill, TextArea, TextInput } from '../../atoms'
@@ -30,15 +31,16 @@ export function MiniTicketForm({ callUuid, defaults, onSubmit, onCancel, titleId
   const [subject, setSubject] = useState(defaults.subject)
   const [publicNote, setPublicNote] = useState('')
   const [internalNote, setInternalNote] = useState('')
-  const [error, setError] = useState<string | null>(null)
+  const [subjectTouched, setSubjectTouched] = useState(false)
+  const subjectError = validateText(subject, 'Subjek', MAX_TICKET_SUBJECT)
+  const publicError = validateText(publicNote, 'Catatan publik', MAX_TICKET_TEXT, false)
+  const internalError = validateText(internalNote, 'Catatan internal', MAX_TICKET_TEXT, false)
+  const invalid = Boolean(subjectError || publicError || internalError)
+  const error = subjectTouched || subject.length > MAX_TICKET_SUBJECT ? subjectError : undefined
 
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
-    if (pending || disabled) return
-    if (!subject.trim()) {
-      setError('Subjek wajib diisi.')
-      return
-    }
+    if (pending || disabled || invalid) return
     onSubmit({ category, subject, publicNote, internalNote })
   }
 
@@ -87,28 +89,37 @@ export function MiniTicketForm({ callUuid, defaults, onSubmit, onCancel, titleId
             value={subject}
             onChange={(e) => {
               setSubject(e.target.value)
-              if (error) setError(null)
+              setSubjectTouched(true)
             }}
+            onBlur={() => setSubjectTouched(true)}
+            maxLength={MAX_TICKET_SUBJECT}
+            aria-describedby={error ? `${id}-subject-error` : undefined}
             placeholder="Ringkas masalah yang ditindaklanjuti"
             aria-invalid={Boolean(error)}
           />
         </Field>
 
-        <Field label="Catatan publik" htmlFor={`${id}-public`} extra={<Pill tone="mint">Terlihat nasabah</Pill>}>
+        <Field label="Catatan publik" htmlFor={`${id}-public`} error={publicError} extra={<Pill tone="mint">Terlihat nasabah</Pill>}>
           <TextArea
             id={`${id}-public`}
             value={publicNote}
             onChange={(e) => setPublicNote(e.target.value)}
+            maxLength={MAX_TICKET_TEXT}
+            aria-invalid={Boolean(publicError)}
+            aria-describedby={publicError ? `${id}-public-error` : undefined}
             placeholder="Update progres yang tampil di aplikasi wondr"
             className="h-24"
           />
         </Field>
 
-        <Field label="Catatan internal" htmlFor={`${id}-internal`} extra={<Pill tone="purple">Hanya staf</Pill>}>
+        <Field label="Catatan internal" htmlFor={`${id}-internal`} error={internalError} extra={<Pill tone="purple">Hanya staf</Pill>}>
           <TextArea
             id={`${id}-internal`}
             value={internalNote}
             onChange={(e) => setInternalNote(e.target.value)}
+            maxLength={MAX_TICKET_TEXT}
+            aria-invalid={Boolean(internalError)}
+            aria-describedby={internalError ? `${id}-internal-error` : undefined}
             placeholder="Catatan investigasi untuk tim internal"
             className="h-24"
           />
@@ -119,11 +130,11 @@ export function MiniTicketForm({ callUuid, defaults, onSubmit, onCancel, titleId
         </p>
       </fieldset>
 
-      <div className="mt-auto grid grid-cols-[160px_1fr] gap-4 pt-8">
-        <Button variant="outline" size="lg" onClick={onCancel} disabled={pending}>
+      <div className="mt-auto grid grid-cols-2 gap-2 pt-6 sm:grid-cols-[minmax(0,160px)_minmax(0,1fr)] sm:gap-4 sm:pt-8">
+        <Button variant="outline" size="lg" onClick={onCancel} disabled={pending} className="min-w-0 px-3 whitespace-normal">
           Batal
         </Button>
-        <Button type="submit" variant="primary" size="lg" disabled={pending || disabled}>
+        <Button type="submit" variant="primary" size="lg" disabled={pending || disabled || invalid} className="min-w-0 px-3 whitespace-normal">
           {pending ? 'Membuat tiket…' : 'Buat tiket'}
         </Button>
       </div>

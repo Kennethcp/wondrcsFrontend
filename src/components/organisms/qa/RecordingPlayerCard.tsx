@@ -1,9 +1,11 @@
 import { useEffect, useId, useImperativeHandle, useRef, useState, type Ref } from 'react'
+import { Link, useLocation } from 'react-router'
 import { errorMessage, UserFacingError } from '../../../api/http'
 import { categoryLabel } from '../../../utilities/labels'
 import { formatClock, hourMinute, timeOfDay } from '../../../utilities/time'
 import { dayMonth } from '../../../utilities/date'
-import { decodeLoudness } from '../../../utilities/waveform'
+import { decodeLoudness } from '../../../utilities/audio/waveform'
+import { supervisorRoutes } from '../../../utilities/routing/workspaceRoutes'
 import type { QaRecording, RecordingDetail, TimelineTone } from '../../../types'
 import { Card, PauseIcon, Pill, PlayIcon } from '../../atoms'
 import { ChipGroup, Waveform } from '../../molecules'
@@ -50,6 +52,7 @@ export function RecordingPlayerCard({
   ref: Ref<RecordingPlayerHandle>
 }) {
   const id = useId()
+  const { search, state } = useLocation()
   const audio = useRef<HTMLAudioElement>(null)
   /** Object URL of the downloaded audio; revoked on unmount. */
   const audioUrl = useRef<string | null>(null)
@@ -144,18 +147,28 @@ export function RecordingPlayerCard({
   return (
     <Card labelledBy={id} className="gap-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
+        <div className="min-w-0">
           <h2 id={id} className="text-lg leading-6 font-bold">
             Rekaman panggilan
           </h2>
           <p className="mt-1 text-[13px] leading-4.5 text-ink-soft">
             {categoryLabel(recording.category)} · {recording.agent} · {dayMonth(recording.at)} {hourMinute(recording.at)} · {duration}
           </p>
+          <p title="Call UUID" className="mt-1 font-mono text-[11px] leading-4 break-all text-ink-soft">{recording.id}</p>
         </div>
-        <Pill tone="teal" dot size="md">
-          Consent {recording.consentVersion}
-          {detail ? ` · ${timeOfDay(detail.consentAt)}` : ''}
-        </Pill>
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <Pill tone="teal" dot size="md">
+            Consent {recording.consentVersion}
+            {detail ? ` · ${timeOfDay(detail.consentAt)}` : ''}
+          </Pill>
+          <Link
+            to={{ pathname: `${supervisorRoutes.Riwayat}/${encodeURIComponent(recording.id)}`, search: typeof state?.historySearch === 'string' ? state.historySearch : '' }}
+            state={{ recordingSearch: search }}
+            className="inline-flex h-9.5 items-center rounded-full border border-hairline px-4 text-[13px] font-bold text-[#c2540a] hover:bg-surface focus-visible:ring-2 focus-visible:ring-orange focus-visible:outline-none"
+          >
+            Lihat riwayat panggilan
+          </Link>
+        </div>
       </div>
 
       <audio
@@ -199,13 +212,13 @@ export function RecordingPlayerCard({
       />
 
       {detail && detail.markers.length > 0 && (
-        <ul aria-label="Penanda event" className="relative -mt-1 h-5">
+        <ul aria-label="Penanda event" className="relative -mt-1 flex flex-wrap gap-x-3 gap-y-1 lg:block lg:h-5">
           {detail.markers.map((m) => (
-            <li key={`${m.label}-${m.second}`} className="absolute" style={{ left: `calc(20px + (100% - 40px) * ${m.second / total})` }}>
+            <li key={`${m.label}-${m.second}`} className={`lg:absolute ${m.second / total > 0.8 ? 'lg:-translate-x-full' : m.second / total > 0.2 ? 'lg:-translate-x-1/2' : ''}`} style={{ left: `calc(20px + (100% - 40px) * ${m.second / total})` }}>
               <button
                 type="button"
                 onClick={() => void play(m.second)}
-                className="flex -translate-x-1.25 items-center gap-1 rounded-full pr-1 text-xs leading-4.5 font-semibold whitespace-nowrap text-ink-soft hover:text-ink"
+                className="flex items-center gap-1 rounded-full pr-1 text-xs leading-4.5 font-semibold whitespace-nowrap text-ink-soft hover:text-ink"
               >
                 <span aria-hidden="true" className={`size-2.5 rounded-full ${MARKER[m.tone]}`} />
                 {m.label}

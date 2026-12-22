@@ -1,4 +1,5 @@
 import { useId, useState } from 'react'
+import { MAX_FRAUD_SUMMARY, validateText } from '../../../utilities/validation'
 import { CALLER_MODE_LABEL, categoryLabel } from '../../../utilities/labels'
 import type { Caller } from '../../../types'
 import { Avatar, Button, TextArea } from '../../atoms'
@@ -6,7 +7,7 @@ import { Field, Modal } from '../../molecules'
 
 // Same layout as "Modal Blokir Kartu" of "Agent – Blokir Kartu Instan".
 
-const MAX_LENGTH = 1000
+const MAX_LENGTH = MAX_FRAUD_SUMMARY
 
 export function ReportFraudModal({
   open,
@@ -42,14 +43,17 @@ function ReportFraudForm({
   const id = useId()
   const [summary, setSummary] = useState('')
   const [sending, setSending] = useState(false)
+  const [touched, setTouched] = useState(false)
   const trimmed = summary.trim()
+  const error = validateText(summary, 'Ringkasan laporan', MAX_LENGTH)
+  const displayError = touched ? error : undefined
 
   return (
     <form
-      className="flex flex-col p-8"
+      className="flex flex-col p-4 sm:p-8"
       onSubmit={async (e) => {
         e.preventDefault()
-        if (!trimmed || sending) return
+        if (error || sending) return
         setSending(true)
         try {
           await onSubmit(trimmed)
@@ -83,14 +87,16 @@ function ReportFraudForm({
       </div>
 
       <div className="mt-6">
-        <Field label="Ringkasan laporan" htmlFor={`${id}-summary`} extra={<span className="text-xs leading-4 text-ink-soft">(wajib)</span>}>
+        <Field label="Ringkasan laporan" htmlFor={`${id}-summary`} error={displayError} extra={<span className="text-xs leading-4 text-ink-soft">(wajib)</span>}>
           <TextArea
             id={`${id}-summary`}
             data-autofocus
             value={summary}
-            onChange={(e) => setSummary(e.target.value)}
+            onChange={(e) => { setSummary(e.target.value); setTouched(true) }}
+            onBlur={() => setTouched(true)}
+            aria-invalid={Boolean(displayError)}
             placeholder="Contoh: Nasabah menerima telepon mengaku petugas bank dan sudah memberikan OTP. Ada transfer Rp2.500.000 yang tidak dikenali."
-            aria-describedby={`${id}-hint`}
+            aria-describedby={`${id}-hint${displayError ? ` ${id}-summary-error` : ''}`}
             maxLength={MAX_LENGTH}
             required
             disabled={sending}
@@ -109,11 +115,11 @@ function ReportFraudForm({
         Laporan tidak bisa ditarik kembali oleh Agent. Jika kartu nasabah masih aktif, blokir kartunya juga.
       </p>
 
-      <div className="mt-6 grid grid-cols-2 gap-6">
+      <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-6">
         <Button variant="outline" size="lg" onClick={onCancel} disabled={sending}>
           Batal
         </Button>
-        <Button type="submit" variant="danger" size="lg" disabled={!trimmed || sending}>
+        <Button type="submit" variant="danger" size="lg" disabled={Boolean(error) || sending}>
           {sending ? 'Mengirim…' : 'Kirim laporan'}
         </Button>
       </div>

@@ -24,7 +24,7 @@ export function AudioLevelMeter({
   const off = surface === 'white' ? 'bg-[#e6e6e6]' : 'bg-white/45'
   const lit = Math.round((Math.max(0, Math.min(100, level)) / 100) * SEGMENTS)
   return (
-    <div className="grid grid-cols-[3.75rem_1fr_5.5rem] items-center gap-3">
+    <div className="grid min-w-0 grid-cols-[3.25rem_minmax(0,1fr)_5.5rem] items-center gap-1.5 sm:grid-cols-[3.75rem_minmax(0,1fr)_5.5rem] sm:gap-2">
       <span className="text-xs leading-4 font-bold">{label}</span>
       <div
         role="meter"
@@ -33,13 +33,13 @@ export function AudioLevelMeter({
         aria-valuemax={100}
         aria-valuenow={Math.round(level)}
         aria-valuetext={status}
-        className={`flex h-3 gap-0.75 transition-opacity ${dimmed ? 'opacity-40' : ''}`}
+        className={`flex min-w-0 h-3 gap-[1px] sm:gap-0.5 transition-opacity ${dimmed ? 'opacity-40' : ''}`}
       >
         {Array.from({ length: SEGMENTS }, (_, i) => (
           <span
             key={i}
             aria-hidden="true"
-            className={`flex-1 rounded-[3px] transition-colors duration-75 ${
+            className={`min-w-0 flex-1 rounded-[3px] transition-colors duration-75 ${
               i < lit ? (i >= LOUD_FROM ? 'bg-[#e5484d]' : surface === 'white' ? 'bg-teal' : 'bg-ink') : off
             }`}
           />

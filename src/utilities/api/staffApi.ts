@@ -1,6 +1,7 @@
-import { apiOrigin } from '../api/http'
+import { apiOrigin } from '../../api/http'
 import { apiFetch } from './apiFetch'
-import type { CallCategory, CallerMode, Ticket, TimelineEvent, BlockReason } from '../types'
+import { ticketFields } from '../tickets'
+import type { CallCategory, CallerMode, Ticket, TimelineEvent, BlockReason } from '../../types'
 
 export type Availability = 'AVAILABLE' | 'AWAY' | 'OFFLINE' | 'BUSY' | 'WRAP_UP'
 export type Staff = {
@@ -64,13 +65,10 @@ export async function request<T>(path: string, token?: string, method = 'GET', b
 export function timeline(event: CallEvent): TimelineEvent {
   return { at: Date.parse(event.occurredAt), code: event.type, detail: event.detail ?? '', tone: 'gray' }
 }
-export function toTicket(ticket: TicketDto): Ticket {
+export function toAgentTicket(ticket: TicketDto): Ticket {
   return {
-    id: ticket.ticketNumber, category: ticket.category, status: ticket.status, subject: ticket.subject,
-    customer: ticket.customer?.fullName ?? 'Tamu', callUuid: ticket.callUuid ?? '',
-    createdAt: Date.parse(ticket.createdAt),
+    ...ticketFields(ticket),
     assignedTo: ticket.assignedTo,
-    resolutionNotes: ticket.resolutionNotes ?? undefined,
     notes: (ticket.events ?? []).flatMap((event) => event.message ? [{
       at: Date.parse(event.occurredAt), text: event.message, visibility: event.isPublic ? 'public' : 'internal',
     }] : []),
