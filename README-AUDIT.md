@@ -21,7 +21,7 @@ Dokumen ini merangkum hasil perbaikan enam poin audit mentor pada frontend web s
 
 - Daftar rekaman memuat 10 rekaman per halaman melalui API.
 - Filter tanggal menyediakan pilihan Hari ini, 7 hari, dan 30 hari. Pergantian filter mengembalikan pengguna ke halaman pertama.
-- Navigasi Sebelumnya dan Berikutnya memperhatikan jumlah halaman serta kondisi loading.
+- Navigasi Sebelumnya dan Berikutnya memperhatikan jumlah halaman serta kondisi loading. Pergantian halaman atau rentang memuat ulang daftar saja, dengan player, posisi audio, timeline dan diagnostik tetap pada rekaman yang dipilih. Filter dan pagination tersimpan di query URL.
 - Setiap rekaman menampilkan nama Agent CS, Call UUID, kategori, durasi, status verifikasi, dan waktu rekaman.
 
 Event timeline juga telah dilengkapi dengan label berbahasa Indonesia, warna sesuai jenis event, penanda awal rekaman, serta event aktif yang mengikuti posisi audio. Pengguna dapat mengklik event untuk menuju waktu rekaman tersebut. Timeline mengikuti rentang rekaman dan tetap menampilkan verifikasi berhasil yang terjadi sebelum awal rekaman apabila tersedia.

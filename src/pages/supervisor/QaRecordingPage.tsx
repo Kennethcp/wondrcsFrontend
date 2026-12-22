@@ -7,6 +7,7 @@ import { DataNotice, SegmentedControl } from '../../components/molecules'
 import { RecordingListCard, RecordingPlayerCard, RecordingTimelineCard, VoipDiagnosticsCard, type RecordingPlayerHandle } from '../../components/organisms/qa'
 import { PageTemplate, SplitTemplate } from '../../components/templates'
 import { useResource } from '../../hooks/useResource'
+import type { QaRecording } from '../../types'
 
 // Built from Dashboard - Copy.figcraft › "Supervisor – QA, Rekaman & Diagnostik VoIP".
 // Data: GET /api/recordings, GET /api/calls/:uuid/recording (markers, consent proof),
@@ -26,7 +27,8 @@ export function QaRecordingPage({ notify }: { notify: (message: string) => void 
   const url = useWorkspaceSearch()
   const range = url.option<Range>('range', RANGES.map((item) => item.value), '7')
   const page = url.page()
-  const [selectedId, setSelectedId] = useState<string | null>(null)
+  // Keep the recording in the player while the list changes page or range.
+  const [selected, setSelected] = useState<QaRecording | null>(null)
   const [playback, setPlayback] = useState<{ recordingId: string; position: number } | null>(null)
   const player = useRef<RecordingPlayerHandle>(null)
 
@@ -34,9 +36,11 @@ export function QaRecordingPage({ notify }: { notify: (message: string) => void 
     const from = new Date(new Date().setHours(0, 0, 0, 0) - (Number(range) - 1) * 86_400_000).toISOString()
     const result = await listRecordings({ from, page, pageSize: PAGE_SIZE }, signal)
     return { ...result, items: result.items.map(toRecording) }
-  })
+    // Keep the current page on screen while the next one loads: only the list shows it is loading.
+  }, { keepPrevious: true })
   const items = recordings.data?.items ?? []
-  const recording = items.find((r) => r.id === selectedId) ?? items[0] ?? null
+  // Before anything is picked, the newest recording of the first list is shown.
+  const recording = selected ?? items[0] ?? null
 
   // Read the id outside the loader: the React Compiler memoizes on what the closure reads,
   // and `recording!.id` there would be evaluated on every render, also while nothing is loaded.
@@ -52,29 +56,32 @@ export function QaRecordingPage({ notify }: { notify: (message: string) => void 
   })
 
   const total = recordings.data?.total ?? 0
-  const currentPage = recordings.data?.page ?? page
+  // The page asked for while it loads; the page the backend returned once it has.
+  const currentPage = recordings.loading ? page : (recordings.data?.page ?? page)
   const pageSize = recordings.data?.pageSize ?? PAGE_SIZE
   const totalPages = Math.max(1, Math.ceil(total / pageSize))
-  const first = (currentPage - 1) * pageSize + 1
+  const first = ((recordings.data?.page ?? page) - 1) * pageSize + 1
   const last = first + items.length - 1
-  const caption = items.length ? `Menampilkan ${first}–${last} dari ${total} rekaman` : `${total} rekaman`
+  const caption = recordings.loading
+    ? 'Memuat daftar rekaman…'
+    : items.length ? `Menampilkan ${first}–${last} dari ${total} rekaman` : `${total} rekaman`
 
   function changePage(next: number) {
-    setSelectedId(null)
-    setPlayback(null)
+    // Keep playback, details and timeline on the current recording.
+    if (!selected && recording) setSelected(recording)
     url.update({ page: next })
   }
 
   function changeRange(next: Range) {
     if (next === range) return
-    setSelectedId(null)
-    setPlayback(null)
+    if (!selected && recording) setSelected(recording)
     url.update({ range: next, page: null })
   }
 
   function selectRecording(next: string) {
-    if (next !== recordingId) setPlayback(null)
-    setSelectedId(next)
+    if (next === recordingId) return
+    setPlayback(null)
+    setSelected(items.find((r) => r.id === next) ?? null)
   }
 
   return (
@@ -84,7 +91,7 @@ export function QaRecordingPage({ notify }: { notify: (message: string) => void 
       actions={<SegmentedControl options={RANGES} value={range} onChange={changeRange} label="Rentang rekaman" size="lg" />}
     >
       <DataNotice
-        loading={recordings.loading}
+        loading={recordings.loading && !recordings.data}
         error={recordings.error ? errorMessage(recordings.error) : null}
         onRetry={recordings.reload}
         what="daftar rekaman"

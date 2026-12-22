@@ -11,12 +11,14 @@ export type Resource<T> = {
 
 /**
  * Loads data for `key` (null = don't load), cancelling the previous request
- * when the key changes. `pollMs` reloads on an interval.
+ * when the key changes. `pollMs` reloads on an interval. With `keepPrevious`, the data of
+ * the previous key stays available (with `loading` true) until the new key has loaded, so a
+ * paged list can keep its layout instead of being replaced by a loading state.
  */
 export function useResource<T>(
   key: string | null,
   load: (signal: AbortSignal) => Promise<T>,
-  { pollMs }: { pollMs?: number } = {},
+  { pollMs, keepPrevious = false }: { pollMs?: number; keepPrevious?: boolean } = {},
 ): Resource<T> {
   const [version, setVersion] = useState({ count: 0, manual: false })
   const [state, setState] = useState<{
@@ -48,7 +50,8 @@ export function useResource<T>(
           setState((s) => ({
             key,
             tag: current,
-            data: s.key === key ? s.data : undefined,
+            // keepPrevious: a failed page keeps showing the last one that loaded.
+            data: s.key === key || keepPrevious ? s.data : undefined,
             error,
           }))
       },
@@ -59,7 +62,7 @@ export function useResource<T>(
       controller.abort()
       if (inFlight.current === controller) inFlight.current = null
     }
-  }, [key, version])
+  }, [key, version, keepPrevious])
 
   const poll = useEffectEvent(() => {
     if (inFlight.current || state.tag !== tag) return
@@ -72,12 +75,12 @@ export function useResource<T>(
     return () => clearInterval(timer)
   }, [key, pollMs])
 
-  const data = state.key === key ? state.data : undefined
+  const data = state.key === key || (keepPrevious && key !== null) ? state.data : undefined
   return {
     data,
     // Kept until a load succeeds, so a polled resource doesn't flicker between retries.
     error: state.key === key ? state.error : null,
-    loading: key !== null && state.tag !== tag && (data === undefined || version.manual),
+    loading: key !== null && state.tag !== tag && (state.key !== key || data === undefined || version.manual),
     reload: () => setVersion((previous) => ({ count: previous.count + 1, manual: true })),
   }
 }
