@@ -298,7 +298,7 @@ Lokasi implementasi terdapat pada [TicketSlaPage.tsx](src/pages/supervisor/Ticke
 | Validasi diff | `git diff --check` | ✅ Berhasil |
 | Audit statis | `npm run audit` | ✅ 6/6 pemeriksaan lulus |
 | Smoke gate statis | `npm run audit2` | ✅ Lulus |
-| Coverage | `npm run test:coverage -- --maxWorkers=1 --pool=threads` | ✅ 72/72 test perilaku lulus, line coverage 63,98% |
+| Coverage | `npm run test:coverage -- --maxWorkers=1 --pool=threads` | ✅ 77/77 test perilaku lulus, line coverage 65,47% |
 | Responsivitas browser | Chromium dengan mock API dan WebSocket | ✅ 66/66 skenario lulus |
 
 Verifikasi terakhir dilakukan pada 22 Desember 2026. Hasil tersebut mencakup pengujian otomatis dengan mock API dan pemeriksaan build frontend. Pengujian end-to-end bersama backend aktif belum dilakukan.
@@ -360,7 +360,7 @@ Audit menggunakan materi PDF Chapter 9 yang diberikan (sesi 37–48) dan disesua
 ### 8.2 Hasil pengujian dan batas verifikasi
 
 - Suite lengkap Vitest — 304 test case, 20 berkas, seluruhnya lulus. Suite mencakup pengujian import source/aset dan skenario perilaku. Pengujian QA memeriksa pembatalan paksa offline Supervisor, pembatalan tambah staf, kegagalan simpan staf, pengalihan Recovery ke Riwayat, dan isolasi request login tanpa token pada transport bersama.
-- Suite coverage tanpa tes import `sourceFiles.test.ts` — 72 test perilaku, 18 berkas, seluruhnya lulus. Statements 59,64%, branches 52,56%, functions 55,08%, lines 63,98%. Cakupan ini masih menyisakan jalur kode yang belum diuji secara otomatis.
+- Suite coverage tanpa tes import `sourceFiles.test.ts` — 77 test perilaku, 19 berkas, seluruhnya lulus. Statements 61,23%, branches 54,25%, functions 56,31%, lines 65,47%. Cakupan ini masih menyisakan jalur kode yang belum diuji secara otomatis.
 - `beforeEach()` dan `afterEach()` terdapat pada 20 berkas pengujian. `src/test/setup.ts` mengembalikan seluruh spy, global stub, dan timer setelah tiap test. Unmount serta pelepasan resource spesifik tetap ditangani masing-masing test.
 - Pemeriksaan statis `npm run audit` dan `npm run audit2` telah dipindahkan ke `scripts/audit.mjs` yang menjadi bagian repo frontend. Pemeriksaan mencakup fallback SPA, struktur, dependency, manifest demo, dan indikasi penggunaan HTML mentah maupun log data sensitif. Hasil statis tidak membuktikan keamanan keseluruhan sistem atau isi data server.
 - Chromium lokal memakai data sintetis dan mock REST API/WebSocket. Sebanyak 66 dari 66 skenario pada 375, 768 dan 1280 piksel lulus; tidak ada overflow horizontal halaman, tab aktif berada dalam area navigasi, dan dialog yang diperiksa tidak mengalami overflow horizontal.
@@ -404,4 +404,4 @@ Tautan **Lihat riwayat panggilan** pada player membuka detail `Riwayat/:uuid`. D
 
 Fraud Watchlist memuat event `FRAUD_REPORTED` serta event terakhir `VERIFICATION_FAILED` ketika verifikasi terkunci. Data berasal dari `/api/calls` dan `/api/calls/:uuid/events` yang sudah tersedia. Riwayat dibaca per 15 panggilan, hanya memeriksa event kandidat yang memenuhi status verifikasi, dengan maksimal empat request event paralel. Alert tersimpan dan alert SSE disatukan serta dideduplikasi; event dari server menjadi sumber waktu utama. Filter tanggal, jenis alert dan jumlah tampilan berlaku pada data yang telah ditemukan; tombol Muat panggilan sebelumnya melanjutkan riwayat tanpa mengambil semua data secara otomatis. Batch terbaru direkonsiliasi setiap 30 detik hanya saat Fraud Watchlist aktif, dengan cache event panggilan final yang berhasil dimuat. Tombol Muat ulang memungkinkan pemeriksaan ulang secara manual. Setiap alert berisi tautan detail riwayat berdasarkan UUID, dengan akses rekaman melalui detail panggilan jika rekaman tersedia.
 
-Verifikasi lokal 304/304 test dari 20 berkas lulus, termasuk pengambilan ulang alert tersimpan setelah refresh, deduplikasi SSE, fallback rekonsiliasi tanpa polling saat halaman ditutup, dan navigasi UUID. Build produksi, ESLint dan audit statis lulus. Laporan fraud yang sebelumnya tidak muncul telah ditemukan kembali melalui pengujian langsung di aplikasi pengguna dan tetap terlihat setelah refresh.
+Verifikasi lokal 304/304 test dari 20 berkas dan 77/77 test perilaku dengan line coverage 65,47% lulus, termasuk pengambilan ulang alert tersimpan setelah refresh, deduplikasi SSE, fallback rekonsiliasi tanpa polling saat halaman ditutup, dan navigasi UUID. Build produksi, ESLint dan audit statis lulus. Laporan fraud yang sebelumnya tidak muncul telah ditemukan kembali melalui pengujian langsung di aplikasi pengguna dan tetap terlihat setelah refresh.

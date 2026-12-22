@@ -4,9 +4,7 @@ Frontend web untuk staf Customer Service **wondr Care**: tempat Agent menerima p
 
 Aplikasi ini bagian dari proyek capstone bootcamp BNI. Backend, SFU (mediasoup), dan aplikasi mobile nasabah ada di repositori terpisah. Daftar fitur lengkap seluruh sistem ada di [Features.md](Features.md).
 
-# CallCS — Web Workspace Staf wondr Care
-https://wondr-cs.azzban.my.id/
-
+**Deployment web:** [wondr-cs.azzban.my.id](https://wondr-cs.azzban.my.id/)
 
 ## Fitur
 
@@ -20,16 +18,17 @@ Satu aplikasi, tiga workspace. Workspace yang terbuka ditentukan oleh peran akun
 - **Verifikasi tamu:** 3 kesempatan, dicocokkan ke Core Banking.
 - **Aksi protektif:** blokir kartu debit instan dan laporkan fraud.
 - **Catatan dan timeline panggilan:** catatan agent, riwayat kejadian panggilan, dan Mini-Ticket yang bisa dibuat saat panggilan maupun saat wrap-up.
-- **Halaman lain:** Riwayat panggilan, Tiket follow-up (ubah status, catatan publik atau internal), dan Performa pribadi (bisa diekspor ke CSV).
+- **Riwayat panggilan:** 15 panggilan terbaru secara default, filter bulan, kategori dan hasil, pilihan jumlah tampilan, dan detail setiap panggilan. Beranda menampilkan enam riwayat panggilan hari ini dengan Call UUID dan status yang sejajar.
+- **Halaman lain:** Tiket follow-up (ubah status, catatan publik atau internal) dan Performa pribadi (bisa diekspor ke CSV).
 
 ### Supervisor Dashboard (`/supervisor`)
 
 - **Wallboard:** antrean darurat dan standar, pelanggaran SLA, KPI lantai, dan grid status agent. Grid bisa difilter per status dan punya tombol paksa offline.
 - **Performa tim:** tren, distribusi kategori, dan peringkat agent.
-- **Fraud Watchlist:** riwayat laporan fraud dan verifikasi gagal, alert realtime, filter tanggal dan jenis, serta tautan ke detail riwayat dan rekaman bila tersedia.
-- **Riwayat panggilan:** seluruh panggilan Agent, filter bulan dan Agent, detail, penanda terlewat dan gagal tersambung, serta ringkasan tiket tindak lanjut hari ini saat filter status terkait dipilih.
+- **Fraud Watchlist:** riwayat laporan fraud dan kegagalan verifikasi ketiga, alert realtime melalui SSE, filter tanggal, jenis dan jumlah tampilan, serta tautan ke detail riwayat dan rekaman bila tersedia. Alert yang tersimpan tetap dapat dimuat ulang setelah refresh.
+- **Riwayat panggilan:** seluruh panggilan Agent, 15 panggilan terbaru secara default, filter bulan dan Agent, jumlah tampilan, detail, penanda terlewat dan gagal tersambung, serta ringkasan tiket tindak lanjut hari ini dari fitur Recovery yang telah digabungkan.
 - **Tiket & SLA:** papan eskalasi untuk menugaskan atau memindahkan tiket ke staf.
-- **QA & Rekaman:** pemutar rekaman yang sudah mendapat persetujuan nasabah, diagnostik koneksi WebRTC, serta tautan dua arah dengan detail riwayat panggilan berdasarkan Call UUID.
+- **QA & Rekaman:** 10 rekaman per halaman, filter tanggal, pemutar audio yang telah disetujui nasabah, event timeline interaktif, diagnostik WebRTC, dan tautan dua arah dengan detail riwayat berdasarkan Call UUID. Pergantian halaman daftar mempertahankan rekaman yang sedang diputar.
 
 ### Admin (`/admin/staf`)
 
@@ -42,9 +41,11 @@ Satu aplikasi, tiga workspace. Workspace yang terbuka ditentukan oleh peran akun
 | UI | React 19 (dengan React Compiler), TypeScript |
 | Build & dev server | Vite 8 |
 | Styling | Tailwind CSS v4 (token desain di `src/index.css`, blok `@theme`), font Inter |
-| Routing | React Router |
-| Realtime & suara | Socket.IO (signaling), mediasoup-client (WebRTC ke SFU) |
-| Kualitas kode | ESLint, `tsc` |
+| Routing | React Router 8 |
+| State management | Zustand 5 dan Immer, termasuk persist preferensi laporan |
+| Visualisasi | Recharts |
+| Realtime & suara | Socket.IO (signaling), SSE (alert Supervisor), mediasoup-client (WebRTC ke SFU) |
+| Kualitas kode dan testing | ESLint, TypeScript, Vitest, React Testing Library dan coverage V8 |
 
 ## Menjalankan secara lokal
 
@@ -67,6 +68,11 @@ Saat `npm run dev` berjalan, form login menampilkan akun demo (Agent 1, Agent 2,
 | `npm run build` | Cek tipe (`tsc -b`), lalu build produksi ke `dist/` |
 | `npm run preview` | Menjalankan hasil build secara lokal (proxy tetap aktif) |
 | `npm run lint` | ESLint untuk seluruh proyek |
+| `npm test` | Menjalankan semua pengujian frontend |
+| `npm run test:coverage` | Mengukur coverage skenario perilaku |
+| `npm run audit` | Memeriksa struktur, dependensi dan fallback SPA |
+| `npm run audit2` | Pemeriksaan keamanan statis |
+| `npm run check:frontend` | Audit, pengujian, coverage, lint dan build |
 
 ## Konfigurasi
 
@@ -99,12 +105,39 @@ src/
 │   └── templates/    Kerangka halaman (ConsoleTemplate, CallTemplate, PageTemplate, …)
 ├── data/           Data contoh untuk bagian yang belum punya endpoint backend
 ├── hooks/          State konsol dan data live (useAgentConsole, useSupervisorLive, …)
-├── utilities/      Logika dan helper global: API, sesi, audio, performa, routing, format, aturan supervisor
+├── stores/         Zustand untuk autentikasi, workspace Agent, audio, dan preferensi laporan
+├── test/           Pengujian frontend dengan Vitest dan React Testing Library
+├── utilities/      23 modul logika dan helper global
+│   ├── api/          Transport JSON, autentikasi request, adapter staf
+│   ├── auth/         Pengelolaan sesi dan refresh token
+│   ├── audio/        WebRTC, musik tunggu, waveform, ketersediaan rekaman
+│   ├── performance/  Agregasi performa dan ekspor CSV
+│   └── routing/      Routing per workspace
 ├── pages/          Halaman per workspace (agent, supervisor/, admin/)
 ├── App.tsx         Login, pemilihan workspace per peran, dan routing
 ├── index.css       Tailwind dan token desain
 └── types.ts        Tipe domain frontend
 ```
+
+## Ringkasan hasil perbaikan
+
+- Enam poin audit mentor selesai, termasuk pagination rekaman, konsistensi Agent dan History, loading, hook pengujian, tujuh endpoint dengan `req.params`, serta konsolidasi helper ke folder `utilities`.
+- Delapan tahap perbaikan Chapter 9 untuk frontend web selesai, mencakup Zustand dan Immer, autentikasi, routing, state asinkron, Recharts, validasi, responsivitas dan pengujian.
+- Request REST disesuaikan dengan halaman dan filter aktif. Fraud Watchlist memeriksa riwayat per 15 panggilan, menggabungkan event tersimpan dengan SSE, dan merekonsiliasi batch terbaru setiap 30 detik selama halaman aktif. Metadata rekaman hanya diperiksa saat detail panggilan Supervisor dibuka.
+- Pemanggilan API, sesi lintas tab dan refresh token tetap terhubung dengan kontrak backend yang sudah tersedia.
+
+### Hasil verifikasi frontend terakhir
+
+| Pemeriksaan | Hasil |
+|---|---|
+| Unit dan integration testing serta import modul/aset | 304/304 lulus, 20 file testing |
+| Coverage skenario perilaku | 77/77 lulus, line coverage 65,47% |
+| Production build, ESLint dan audit statis | Lulus |
+| Pemeriksaan browser setelah konsolidasi utilities | 66/66 skenario pada tiga ukuran layar |
+| Navigasi dua arah riwayat dan rekaman | 9/9 skenario browser lulus |
+| Fraud Watchlist | Alert tersimpan tetap terlihat setelah refresh dalam pengujian langsung pada aplikasi pengguna |
+
+Pengujian otomatis dan responsivitas menggunakan mock API dan data sintetis. Pengujian langsung Fraud Watchlist memverifikasi pemulihan alert dan navigasi ke detail; integrasi produksi keseluruhan dan presentasi ALP masih memerlukan verifikasi tersendiri. Sesi login staf menggunakan `localStorage` sesuai kebutuhan login lintas tab dan restart browser yang disepakati. Audit lengkap tersedia di [README-AUDIT.md](README-AUDIT.md) dan skenario pengujian di [QA-CHECKLIST.md](QA-CHECKLIST.md).
 
 ## Catatan pengembangan
 
