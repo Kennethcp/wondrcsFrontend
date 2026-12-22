@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { Session } from '../lib/staffApi'
+import type { Session } from '../utilities/api/staffApi'
 
 type AuthState = {
   session: Session | null

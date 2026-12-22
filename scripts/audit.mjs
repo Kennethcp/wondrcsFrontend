@@ -34,7 +34,7 @@ const findings = securityFindings()
 const checks = securityOnly ? [] : [
   ['Fallback rute SPA (Vercel dan Nginx)', () => json('vercel.json').rewrites?.some((rewrite) => rewrite.destination === '/index.html') && /try_files\s+\$uri\s+\$uri\/\s+\/index\.html;/.test(read('nginx.conf'))],
   ['Struktur Atomic Design', () => ['atoms', 'molecules', 'organisms', 'templates'].every((folder) => existsSync(join(source, 'components', folder)))],
-  ['Global utilities dan service API', () => existsSync(join(source, 'utilities')) && existsSync(join(source, 'api', 'http.ts'))],
+  ['Global utilities dan service API', () => !existsSync(join(source, 'lib')) && ['api', 'audio', 'auth', 'performance', 'routing'].every((folder) => existsSync(join(source, 'utilities', folder))) && existsSync(join(source, 'api', 'http.ts'))],
   ['Dependency Chapter 9', () => ['react', 'react-router', 'zustand', 'immer', 'recharts'].every((name) => Boolean(json('package.json').dependencies[name])) && ['vitest', '@testing-library/react', 'tailwindcss'].every((name) => Boolean(json('package.json').devDependencies[name]))],
   ['Manifest demo sintetis dan target pengujian', () => { const manifest = json('mvp-manifest.json'); return Boolean(manifest.squadName) && manifest.syntheticDataOnly === true && manifest.minTestsPassing >= 3 }],
 ]

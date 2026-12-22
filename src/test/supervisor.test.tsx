@@ -6,7 +6,7 @@ import type { ApiDashboardSnapshot } from '../api/types'
 import type { SupervisorLive } from '../hooks/useSupervisorLive'
 import { WallboardPage } from '../pages/supervisor/WallboardPage'
 import { AgentStatusGrid } from '../components/organisms/wallboard/AgentStatusGrid'
-import { floorView } from '../lib/supervisor'
+import { floorView } from '../utilities/supervisor'
 import type { FloorAgent } from '../types'
 
 const available: FloorAgent = {

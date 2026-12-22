@@ -7,7 +7,7 @@ Dokumen ini menjelaskan isi folder `src/`, library yang dipakai, dan keputusan t
 1. [Alur data secara singkat](#1-alur-data-secara-singkat)
 2. [`components/`](#2-components)
 3. [`hooks/`](#3-hooks)
-4. [`lib/`](#4-lib)
+4. [`utilities/`](#4-utilities)
 5. [`data/`](#5-data)
 6. [Library yang dipakai](#6-library-yang-dipakai)
 7. [Protected route](#7-protected-route)
@@ -19,7 +19,7 @@ Dokumen ini menjelaskan isi folder `src/`, library yang dipakai, dan keputusan t
 ```
 Backend (REST, Socket.IO, SSE)
         │
-   api/ · lib/staffApi · lib/backend      ← mengambil data, mengubah ke tipe frontend
+   api/ · utilities/api/staffApi · utilities/audio/backend      ← mengambil data, mengubah ke tipe frontend
         │
    hooks/                                 ← menyimpan state dan memuat data
         │
@@ -115,28 +115,28 @@ State dan pemuatan data.
 | usePlayback | Jam pemutaran rekaman tiruan. **Tidak dipakai saat ini** |
 | useSupervisorDashboard | Reducer lama untuk supervisor dari data contoh. **Tidak dipakai saat ini** |
 
-## 4. `lib/`
+## 4. `utilities/`
 
-Logika tanpa UI.
+Logika dan helper global menurut tanggung jawab, termasuk subfolder `api`, `auth`, `audio`, `performance`, dan `routing`.
 
 | File | Fungsi |
 |---|---|
-| apiFetch | Klien REST ringan untuk halaman login, supaya tidak menarik mediasoup |
-| backend | `VoiceEngine`: koneksi Socket.IO, mediasoup (WebRTC), meter level, dan statistik jaringan |
-| staffApi | Tipe respons backend untuk staf dan fungsi `request`, serta pengubah event dan tiket ke tipe UI |
-| workspaceSession | Menyimpan sesi di `localStorage`, memperbaruinya dengan refresh token, dan menyelaraskannya antar tab |
-| workspaceRoutes | Daftar path per peran, `workspacePaths`, dan hook `useWorkspacePage` |
+| api/apiFetch dan api/jsonTransport | Transport JSON dan retry token bersama untuk klien REST, termasuk login tanpa mediasoup |
+| audio/backend | `VoiceEngine`: koneksi Socket.IO, mediasoup (WebRTC), meter level, dan statistik jaringan |
+| api/staffApi | Tipe respons backend untuk staf dan fungsi `request`, serta pengubah event dan tiket ke tipe UI |
+| auth/workspaceSession | Menyimpan sesi di `localStorage`, memperbaruinya dengan refresh token, dan menyelaraskannya antar tab |
+| routing/workspaceRoutes | Daftar path per peran, `workspacePaths`, dan hook `useWorkspacePage` |
 | labels | Nama tampilan bahasa Indonesia untuk semua kode enum backend |
 | tones | Pemetaan kategori, mode, dan status tiket ke warna Pill |
 | tickets | Kategori tiket default untuk tiap alasan telepon |
 | supervisor | Aturan wallboard: SLA antrean (60 detik darurat, 5 menit standar), status lantai, dan deteksi pelanggaran |
-| agentPerformance | Laporan performa dihitung di browser dari panggilan agent atau tim, plus ekspor CSV |
-| myPerformance, performance | Tipe dan helper laporan performa (delta, kategori, peringkat) dan ringkasan periode |
+| performance/agentPerformance | Laporan performa dihitung di browser dari panggilan agent atau tim, plus ekspor CSV |
+| performance/performance | Tipe dan helper laporan performa (delta, kategori, peringkat) dan ringkasan periode |
 | format, time | Format angka dan persen, serta format jam, tanggal, dan rentang waktu |
 | people | Inisial, warna avatar, dan penyamaran nomor HP dan CIF |
-| birthDate | Masker dan validasi tanggal lahir DD/MM/YYYY |
-| holdMusic | Melodi musik tunggu, dipakai saat tahan dan tes speaker |
-| waveform | Profil kerasnya rekaman untuk pemutar QA |
+| validation | Masker dan validasi tanggal lahir DD/MM/YYYY |
+| audio/holdMusic | Melodi musik tunggu, dipakai saat tahan dan tes speaker |
+| audio/waveform | Profil kerasnya rekaman untuk pemutar QA |
 | download | Menyimpan CSV dengan BOM agar terbaca di Excel |
 
 ## 5. `data/`
@@ -147,7 +147,7 @@ Data contoh.
 |---|---|---|
 | `sample.ts` | Agent, antrean, pengumuman, panggilan, dan tiket contoh dari desain awal | Tidak dipakai lagi |
 | `supervisorSample.ts` | Tim, lantai, alert, recovery, tiket SLA, dan rekaman contoh | Masih dipakai untuk konstanta (nama tim, SLA tiket, batas telepon balik). Datanya sudah diganti API |
-| `agentPerformanceSample.ts` | Definisi periode untuk halaman Performa | Dipakai untuk label dan pengaturan periode |
+| `agentPerformanceSample.ts` | Definisi periode contoh | Halaman aktif memakai periode dari `utilities/performance/agentPerformance.ts` |
 
 ## 6. Library yang dipakai
 
@@ -199,7 +199,7 @@ Aturan lain:
 - `/` membuka halaman pertama workspace sesuai peran.
 - Alamat yang tidak ada menampilkan [NotFoundPage](src/pages/NotFoundPage.tsx).
 - Sesi berakhir otomatis lewat timer dari `expiresAt`, dan respons 401 dari backend juga memicu logout. Keduanya membuat `RequireAuth` mengarahkan ke `/login`.
-- Fungsi bantu `homePath` dan `afterLoginPath` ada di [workspaceRoutes.ts](src/lib/workspaceRoutes.ts).
+- Fungsi bantu `homePath` dan `afterLoginPath` ada di [workspaceRoutes.ts](src/utilities/routing/workspaceRoutes.ts).
 
 Setiap peran tetap memakai **satu rute bersama** (`/agent/*`, `/supervisor/*`, `/admin/*`). Pindah tab hanya mengganti URL tanpa membuat ulang konsol, sehingga koneksi suara dan panggilan aktif tidak terputus.
 
@@ -209,7 +209,7 @@ Semua perilaku ini diuji di [workspace.test.tsx](src/test/workspace.test.tsx).
 
 ## 8. Penyimpanan sesi
 
-Sesi login disimpan di `localStorage` dan diperbarui otomatis dengan **refresh token** dari backend. Logikanya ada di [workspaceSession.ts](src/lib/workspaceSession.ts).
+Sesi login disimpan di `localStorage` dan diperbarui otomatis dengan **refresh token** dari backend. Logikanya ada di [workspaceSession.ts](src/utilities/auth/workspaceSession.ts).
 
 | Token | Umur | Kegunaan |
 |---|---|---|
@@ -242,4 +242,4 @@ File yang sepertinya tidak terpakai lagi, berdasarkan pencarian impor (belum dik
 - `data/sample.ts`
 - `hooks/usePlayback.ts`
 - `hooks/useSupervisorDashboard.ts`
-- sebagian `lib/myPerformance.ts`, yang tumpang tindih dengan `lib/agentPerformance.ts`
+Modul performa pribadi versi contoh telah dihapus karena hanya tipe datanya yang masih diimpor. Halaman Agent dan Supervisor memakai `utilities/performance/agentPerformance.ts`.

@@ -1,6 +1,6 @@
 import { MAX_CALLBACK_ATTEMPTS } from '../../../data/supervisorSample'
 import { RECOVERY_KIND_LABEL, categoryLabel } from '../../../utilities/labels'
-import { RECOVERY_CATEGORY_TONE } from '../../../lib/supervisor'
+import { RECOVERY_CATEGORY_TONE } from '../../../utilities/supervisor'
 import { hourMinute } from '../../../utilities/time'
 import type { RecoveryItem, RecoveryKind } from '../../../types'
 import { Avatar, Button, Card, Pill, TextInput } from '../../atoms'

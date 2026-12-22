@@ -1,6 +1,6 @@
 import { useId } from 'react'
 import { FLOOR_STATUS_LABEL } from '../../../utilities/labels'
-import type { FloorView } from '../../../lib/supervisor'
+import type { FloorView } from '../../../utilities/supervisor'
 import { Avatar, Button } from '../../atoms'
 import { Modal } from '../../molecules'
 

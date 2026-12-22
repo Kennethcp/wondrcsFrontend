@@ -1,4 +1,4 @@
-import { QUEUE_SLA_LABEL, queueSummary } from '../../../lib/supervisor'
+import { QUEUE_SLA_LABEL, queueSummary } from '../../../utilities/supervisor'
 import { formatClock } from '../../../utilities/time'
 import type { QueuedCall } from '../../../types'
 import { QueueTile } from '../../molecules'

@@ -1,10 +1,11 @@
 import { CALL_CATEGORY_LABEL } from '../../../utilities/labels'
-import { CALL_OUTCOME } from '../../../lib/tones'
-import type { CallCategory, CallRecord } from '../../../types'
+import { CALL_OUTCOME } from '../../../utilities/tones'
+import type { CallCategory } from '../../../types'
+import type { HistoryQuery } from '../../../utilities/agentHistory'
 import { Select, TextInput } from '../../atoms'
 import { SegmentedControl } from '../../molecules'
 
-export type OutcomeFilter = 'all' | CallRecord['outcome']
+export type OutcomeFilter = HistoryQuery['outcome']
 export type CategoryFilter = CallCategory | 'all'
 export type HistoryLimit = '15' | '30' | '50' | '100' | 'all'
 
@@ -61,6 +62,10 @@ export function CallHistoryFilters({
   visibleCount: number
   partial?: boolean
 }) {
+  const supervisorOptions = agentOptions ? [
+    ...OUTCOME_OPTIONS.map((option) => option.value === 'FAILED' ? { ...option, label: 'Gagal tersambung' } : option),
+    { value: 'ISSUES' as const, label: 'Terlewat / gagal' },
+  ] : OUTCOME_OPTIONS
   return (
     <div className="flex flex-wrap items-center gap-3">
       <TextInput
@@ -72,7 +77,7 @@ export function CallHistoryFilters({
         className="h-11 min-w-0 max-w-90 flex-1 basis-full sm:basis-64"
       />
       <div className="min-w-0 max-w-full overflow-x-auto">
-        <SegmentedControl options={OUTCOME_OPTIONS} value={outcome} onChange={onOutcomeChange} label="Filter hasil" size="lg" />
+        <SegmentedControl options={supervisorOptions} value={outcome} onChange={onOutcomeChange} label="Filter hasil" size="lg" />
       </div>
       <Select aria-label="Filter kategori" value={category} onChange={(e) => onCategoryChange(e.target.value as CategoryFilter)}>
         <option value="all">Semua kategori</option>

@@ -1,4 +1,4 @@
-import { adminRoute } from '../lib/workspaceRoutes'
+import { adminRoute } from '../utilities/routing/workspaceRoutes'
 import { WorkspaceHeader } from '../components/organisms/shell'
 import { ConsoleTemplate } from '../components/templates'
 import { initialsOf } from '../utilities/people'

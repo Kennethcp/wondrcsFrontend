@@ -257,3 +257,19 @@ it('loads recordings, shows and seeks only recorded events, highlights playback,
   expect(requests[0].searchParams.get('from')).not.toBe(today)
   expect(requests.at(-1)?.searchParams.get('from')).toBe(today)
 })
+
+
+it('does not fall back to another recording when a direct history link has expired', async () => {
+  const expired = { ...recordings[1], retainUntil: '2000-01-01T00:00:00.000Z' }
+  fetchMock.mockImplementation(async (input) => {
+    const url = new URL(String(input))
+    if (url.pathname === '/api/recordings') return Response.json({ success: true, data: { items: [recordings[0]], total: 1, page: 1, pageSize: 10 } })
+    if (url.pathname === '/api/calls/CALL-2/recording') return Response.json({ success: true, data: { recording: expired, consent: { textVersion: '1', textHash: 'test', decidedAt: time }, timeline: [] } })
+    return Response.json({ success: false, error: { code: 'NOT_FOUND' } }, { status: 404 })
+  })
+  view = render(<MemoryRouter initialEntries={['/supervisor/qa-rekaman?callUuid=CALL-2']}><QaRecordingPage notify={vi.fn()} /></MemoryRouter>, { container: testContainer })
+  expect(await screen.findByText('Rekaman panggilan ini sudah tidak tersedia.')).toBeVisible()
+  expect(screen.queryByRole('button', { name: 'Putar' })).not.toBeInTheDocument()
+  expect(fetchMock.mock.calls.every(([input]) => !String(input).includes('/CALL-1/recording'))).toBe(true)
+  expect(screen.getByRole('button', { name: 'Kembali ke daftar rekaman' })).toBeEnabled()
+})

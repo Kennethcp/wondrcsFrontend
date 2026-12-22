@@ -1,7 +1,7 @@
 import { useWorkspaceSearch } from '../../../hooks/useWorkspaceSearch'
 import { useId } from 'react'
 import { FLOOR_STATUS_LABEL } from '../../../utilities/labels'
-import { FLOOR_STATUS, FLOOR_STATUSES, type FloorView } from '../../../lib/supervisor'
+import { FLOOR_STATUS, FLOOR_STATUSES, type FloorView } from '../../../utilities/supervisor'
 import { formatClock } from '../../../utilities/time'
 import type { FloorStatus } from '../../../types'
 import { Card, Dot } from '../../atoms'

@@ -11,9 +11,9 @@ Dokumen ini merangkum hasil perbaikan enam poin audit mentor pada frontend web s
 | 1 | Pagination pada halaman rekaman | Pagination 10 rekaman per halaman dan filter berdasarkan rentang tanggal. | ✅ Selesai |
 | 2 | Kesesuaian panggilan di halaman Agent dan History | Beranda dan riwayat menggunakan sumber data dasar yang sama, termasuk pembaruan realtime serta pemuatan hasil filter sesuai kebutuhan. | ✅ Selesai |
 | 3 | Indikator loading untuk pengguna | Indikator pengambilan data, proses tindakan, dan penanganan kegagalan request. | ✅ Selesai |
-| 4 | Penggunaan `beforeEach()` dan `afterEach()` | Kedua hook diterapkan pada seluruh 19 file testing. | ✅ Selesai |
+| 4 | Penggunaan `beforeEach()` dan `afterEach()` | Kedua hook diterapkan pada seluruh 20 file testing. | ✅ Selesai |
 | 5 | Penggunaan `req.params` pada beberapa API | Tujuh endpoint memakai parameter URL melalui HTTP helper frontend dengan validasi. | ✅ Selesai |
-| 6 | Folder utilities global | Sepuluh modul utilities global tersedia dan tiga kelompok function duplikat telah disatukan. | ✅ Selesai |
+| 6 | Folder utilities global | Seluruh modul `lib` dan utilities dikonsolidasikan ke `src/utilities`; function duplikat dan transport REST disatukan. | ✅ Selesai |
 
 ## 2. Detail implementasi
 
@@ -59,7 +59,7 @@ Indikator loading memberi informasi kepada pengguna ketika aplikasi mengambil da
 | Workspace | Cakupan |
 |---|---|
 | Agent | Riwayat, tiket, perubahan status, jawaban panggilan, verifikasi, aksi kartu, fraud, penyimpanan catatan, dan wrap-up. |
-| Supervisor | Wallboard, performa tim, recovery, daftar tiket, penugasan tiket, paksa offline, rekaman, detail, timeline, dan pemutaran audio. |
+| Supervisor | Wallboard, performa tim, ringkasan tindak lanjut di riwayat, daftar tiket, penugasan tiket, paksa offline, rekaman, detail, timeline, dan pemutaran audio. |
 | Admin | Daftar staf dan proses perubahan data staf. |
 | Autentikasi | Proses login. |
 
@@ -76,7 +76,7 @@ Komponen `DataNotice` menampilkan skeleton loading yang aksesibel atau pesan keg
 
 ### Poin 4 — Penggunaan beforeEach dan afterEach
 
-Seluruh 19 file testing menggunakan `beforeEach()` dan `afterEach()`.
+Seluruh 20 file testing menggunakan `beforeEach()` dan `afterEach()`.
 
 - `beforeEach()` mempersiapkan fixture, container, mock, storage, atau timer sesuai kebutuhan pengujian.
 - `afterEach()` melepas komponen dengan `unmount()`, menghapus container, dan mengembalikan kondisi mock, storage, serta timer sesuai kebutuhan.
@@ -137,16 +137,23 @@ Folder [src/utilities](src/utilities/) mengelompokkan function reusable berdasar
 
 ```text
 src/utilities/
+├── api/          apiFetch, jsonTransport, staffApi
+├── audio/        backend, holdMusic, recordings, waveform
+├── auth/         workspaceSession
+├── performance/  agentPerformance, performance
+├── routing/      workspaceRoutes
 ├── agentHistory.ts
 ├── date.ts
 ├── download.ts
 ├── format.ts
+├── fraudAlerts.ts
 ├── labels.ts
 ├── people.ts
+├── supervisor.ts
 ├── tickets.ts
 ├── time.ts
-├── validation.ts
-└── waveform.ts
+├── tones.ts
+└── validation.ts
 ```
 
 | Modul | Kegunaan |
@@ -160,7 +167,7 @@ src/utilities/
 | `tickets.ts` | Kategori default, aturan tiket terbuka, dan pemetaan filter status ke parameter API. |
 | `time.ts` | Format waktu dan perhitungan durasi. |
 | `validation.ts` | Format input serta validasi tanggal lahir. |
-| `waveform.ts` | Pengolahan tingkat suara untuk waveform rekaman. |
+| `audio/waveform.ts` | Pengolahan tingkat suara untuk waveform rekaman. |
 
 **Function yang disatukan**
 
@@ -169,8 +176,11 @@ src/utilities/
 | `secondsSince()` | [time.ts](src/utilities/time.ts) | Menghitung selisih waktu dalam detik dengan batas minimum nol. |
 | `initialsOf()` | [people.ts](src/utilities/people.ts) | Mendukung inisial dari dua kata pertama atau kata pertama dan terakhir sesuai pemakaian sebelumnya. |
 | `isOpenTicket()` | [tickets.ts](src/utilities/tickets.ts) | Tiket berstatus selesai dan dibatalkan dikecualikan dari tiket terbuka. |
+| `myReportCsv()`, `buildMyReport()`, `trendLabel()` | [agentPerformance.ts](src/utilities/performance/agentPerformance.ts) | Menggunakan implementasi data API yang telah dipakai oleh workspace; modul performa pribadi simulasi yang tidak dipanggil dihapus. |
+| `fetchJsonResponse()` | [jsonTransport.ts](src/utilities/api/jsonTransport.ts) | Transport JSON, header autentikasi, pembatalan, dan retry 401 dipakai oleh kedua klien. Validasi `req.params` serta format respons tiap klien tetap dipertahankan. |
+| `ticketFields()` | [tickets.ts](src/utilities/tickets.ts) | Pemetaan field umum tiket dipakai oleh adapter Agent dan dashboard, termasuk catatan dan SLA khusus pada adapter masing-masing. |
 
-Import pada halaman, komponen, hook, dan modul terkait telah diarahkan ke struktur utilities baru.
+Import pada halaman, komponen, hook, dan modul terkait telah diarahkan ke satu struktur utilities. `recoveryOrder()` yang tidak lagi dipanggil juga telah dihapus setelah penggabungan Recovery ke Riwayat.
 
 **Pengujian** — [utilities.test.ts](src/test/utilities.test.ts) memeriksa kedua format inisial, aturan tiket terbuka, perhitungan durasi, format tanggal, dan validasi kalender.
 
@@ -201,7 +211,7 @@ Klik baris atau tombol **Lihat detail** untuk membuka dialog yang menampilkan Ca
 - [CallHistoryFilters.tsx](src/components/organisms/history/CallHistoryFilters.tsx)
 - [CallHistoryTable.tsx](src/components/organisms/history/CallHistoryTable.tsx)
 - [CallHistoryDetail.tsx](src/components/organisms/history/CallHistoryDetail.tsx)
-- [workspaceRoutes.ts](src/lib/workspaceRoutes.ts)
+- [workspaceRoutes.ts](src/utilities/routing/workspaceRoutes.ts)
 
 **Pengujian** — [agentHistory.test.tsx](src/test/agentHistory.test.tsx) dan [supervisorHistory.test.tsx](src/test/supervisorHistory.test.tsx).
 
@@ -231,10 +241,10 @@ Sebelumnya, riwayat Supervisor memuat seluruh halaman panggilan dan daftar Agent
 | Agent | Tiket | Pagination 15 tiket per halaman dengan parameter status sesuai filter. |
 | Agent | Performa | Dimuat ketika halaman dibuka atau periode yang belum tersedia dipilih. |
 | Supervisor | Wallboard | Snapshot setiap 5 detik. |
-| Supervisor | Recovery | Snapshot dan callback setiap 30 detik, selama halaman tersebut aktif. |
 | Supervisor | Tiket & SLA | Snapshot serta daftar tiket terbuka dan selesai setiap 30 detik, selama halaman tersebut aktif. |
 | Supervisor | Performa | Daftar panggilan sesuai periode laporan; snapshot roster dimuat tanpa polling. |
-| Supervisor | Riwayat | Daftar panggilan dan Agent sesuai kebutuhan, tanpa polling REST berkala. |
+| Supervisor | Riwayat | Daftar panggilan dan Agent sesuai kebutuhan, tanpa polling REST berkala. Saat filter Terlewat, Gagal tersambung, atau Terlewat / gagal dipilih, dua request callback dengan `pageSize=1` mengambil jumlah panggilan hari ini dengan dan tanpa tiket. |
+| Supervisor | Fraud Watchlist | Riwayat diperiksa per 15 panggilan, event kandidat dibaca paralel maksimal empat. SSE untuk realtime dan rekonsiliasi batch terbaru setiap 30 detik hanya saat halaman aktif. |
 | Supervisor | QA & Rekaman | 10 rekaman per halaman; detail dan event sesuai pilihan rekaman. |
 | Admin | Manajemen Staf | 20 staf per halaman; request ketika halaman dibuka, halaman berganti, atau perubahan data perlu dimuat ulang. |
 
@@ -258,7 +268,7 @@ Sebelumnya, Performa memuat riwayat untuk rentang empat bulan pada semua pilihan
 - Tren FCR pada peringkat Agent Supervisor mengikuti satuan periode yang dipilih agar tetap sesuai dengan jendela laporan.
 - Export CSV dan perhitungan KPI tetap menggunakan data laporan periode aktif.
 
-**Lokasi implementasi** — [usePerformanceData.ts](src/hooks/usePerformanceData.ts), [agentPerformance.ts](src/lib/agentPerformance.ts), [MyPerformancePage.tsx](src/pages/MyPerformancePage.tsx), [PerformancePage.tsx](src/pages/supervisor/PerformancePage.tsx), dan [endpoints.ts](src/api/endpoints.ts).
+**Lokasi implementasi** — [usePerformanceData.ts](src/hooks/usePerformanceData.ts), [agentPerformance.ts](src/utilities/performance/agentPerformance.ts), [MyPerformancePage.tsx](src/pages/MyPerformancePage.tsx), [PerformancePage.tsx](src/pages/supervisor/PerformancePage.tsx), dan [endpoints.ts](src/api/endpoints.ts).
 
 ### 4.4 Batasan API dan hasil optimasi
 
@@ -279,17 +289,17 @@ Lokasi implementasi terdapat pada [TicketSlaPage.tsx](src/pages/supervisor/Ticke
 
 | Pemeriksaan | Perintah atau metode | Hasil terakhir |
 |---|---|---|
-| Pengujian otomatis | `npm test -- --maxWorkers=1 --pool=threads` | ✅ 295 dari 295 test case lulus |
-| File testing | Pemeriksaan hasil Vitest | ✅ 19 dari 19 file lulus |
-| Hook testing | Pemeriksaan source code | ✅ 19 file memiliki kedua hook |
+| Pengujian otomatis | `npm test -- --maxWorkers=1 --pool=threads` | ✅ 304 dari 304 test case lulus |
+| File testing | Pemeriksaan hasil Vitest | ✅ 20 dari 20 file lulus |
+| Hook testing | Pemeriksaan source code | ✅ 20 file memiliki kedua hook |
 | Build produksi dan pemeriksaan tipe | `npm run build` | ✅ Berhasil |
 | Preview produksi lokal dan fallback SPA | Vite preview, empat URL termasuk detail riwayat Agent/Supervisor | ✅ 4/4 HTTP 200, HTML sesuai build |
 | ESLint source code dan konfigurasi Vite | `npx eslint src vite.config.ts scripts/audit.mjs` | ✅ Tidak ada error atau warning |
 | Validasi diff | `git diff --check` | ✅ Berhasil |
 | Audit statis | `npm run audit` | ✅ 6/6 pemeriksaan lulus |
 | Smoke gate statis | `npm run audit2` | ✅ Lulus |
-| Coverage | `npm run test:coverage -- --maxWorkers=1 --pool=threads` | ✅ 70/70 test perilaku lulus, line coverage 63,07% |
-| Responsivitas browser | Chromium dengan mock API dan WebSocket | ✅ 63/63 skenario lulus |
+| Coverage | `npm run test:coverage -- --maxWorkers=1 --pool=threads` | ✅ 72/72 test perilaku lulus, line coverage 63,98% |
+| Responsivitas browser | Chromium dengan mock API dan WebSocket | ✅ 66/66 skenario lulus |
 
 Verifikasi terakhir dilakukan pada 22 Desember 2026. Hasil tersebut mencakup pengujian otomatis dengan mock API dan pemeriksaan build frontend. Pengujian end-to-end bersama backend aktif belum dilakukan.
 
@@ -321,15 +331,15 @@ Audit menggunakan materi PDF Chapter 9 yang diberikan (sesi 37–48) dan disesua
 
 | Sesi | Materi dan kriteria yang diperiksa | Bukti implementasi | Status |
 |---|---|---|---|
-| 37 | ES6, transformasi data, immutability, format lokal dan masking | `src/utilities/`, `src/api/mappers.ts`, `src/lib/agentPerformance.ts` | ✅ Sesuai |
-| 38 | ES Modules, pemisahan service dan utility, async/await, validasi respons dan error, operasi paralel | `src/api/http.ts`, `src/api/endpoints.ts`, `src/lib/apiFetch.ts`, `src/hooks/useResource.ts` | ✅ Sesuai |
+| 37 | ES6, transformasi data, immutability, format lokal dan masking | `src/utilities/`, `src/api/mappers.ts`, `src/utilities/performance/agentPerformance.ts` | ✅ Sesuai |
+| 38 | ES Modules, pemisahan service dan utility, async/await, validasi respons dan error, operasi paralel | `src/api/http.ts`, `src/api/endpoints.ts`, `src/utilities/api/apiFetch.ts`, `src/hooks/useResource.ts` | ✅ Sesuai |
 | 39 | React 19, Vite, JSX, komponen modular, conditional rendering dan list key | `package.json`, `src/main.tsx`, `src/components/` | ✅ Sesuai |
 | 40 | Props searah, default parameter, kontrak TypeScript/JSDoc dan Atomic Design | Atoms, molecules, organisms, templates dan pages; 17 berkas Atom memiliki JSDoc `@param` | ✅ Sesuai |
 | 41 | Hooks, controlled input, derived validation, lifecycle dan cleanup resource | `src/hooks/useAgentConsole.ts`, `src/utilities/validation.ts`, form login, verifikasi, tiket, fraud dan staf | ✅ Sesuai |
-| 42 | Data fetching, AbortController, loading/error/empty/success, retry, Tailwind CSS v4, responsivitas | `src/hooks/useResource.ts`, `LoadingSkeleton.tsx`, `DataNotice.tsx`, `src/index.css`, 63 skenario browser pada 3 ukuran layar | ✅ Sesuai |
-| 43 | SPA, route guard/Outlet, navigasi aktif, dynamic route, URL filter, halaman 404 dan fallback | `src/lib/workspaceRoutes.ts`, `src/hooks/useHistoryRoute.ts`, `useWorkspaceSearch.ts`, `NavTabs.tsx`, `src/routes/ProtectedRoute.tsx`. React Router v8 digunakan, dengan API yang dibahas pada materi v7. | ✅ Sesuai secara fungsional |
+| 42 | Data fetching, AbortController, loading/error/empty/success, retry, Tailwind CSS v4, responsivitas | `src/hooks/useResource.ts`, `LoadingSkeleton.tsx`, `DataNotice.tsx`, `src/index.css`, 66 skenario browser pada 3 ukuran layar | ✅ Sesuai |
+| 43 | SPA, route guard/Outlet, navigasi aktif, dynamic route, URL filter, halaman 404 dan fallback | `src/utilities/routing/workspaceRoutes.ts`, `src/hooks/useHistoryRoute.ts`, `useWorkspaceSearch.ts`, `NavTabs.tsx`, `src/routes/ProtectedRoute.tsx`. React Router v8 digunakan, dengan API yang dibahas pada materi v7. | ✅ Sesuai secara fungsional |
 | 44 | Zustand v5, Immer, atomic selector, persist preferensi non-sensitif, pemilihan state lokal dan konsep SSR | `src/stores/`, `src/hooks/useAgentConsole.ts`, dokumentasi CSR/SSR di `README.md` | ✅ Sesuai |
-| 45 | Auth Store, consent, protected routes, role-based UI, Bearer token, refresh/logout, dashboard KPI/Recharts dan CSV | `src/stores/authStore.ts`, `src/lib/workspaceSession.ts`, `LoginForm.tsx`, `src/components/organisms/performance/` | 🟡 Sesuai fungsional, dengan pengecualian penyimpanan sesi produksi |
+| 45 | Auth Store, consent, protected routes, role-based UI, Bearer token, refresh/logout, dashboard KPI/Recharts dan CSV | `src/stores/authStore.ts`, `src/utilities/auth/workspaceSession.ts`, `LoginForm.tsx`, `src/components/organisms/performance/` | 🟡 Sesuai fungsional, dengan pengecualian penyimpanan sesi produksi |
 | 46 | Vitest, React Testing Library, mock API, isolasi hook testing, build, preview, SPA fallback dan deployment | `src/test/setup.ts`, `src/test/`, `scripts/audit.mjs`, `vite.config.ts`, `vercel.json`, `nginx.conf` | ✅ Sesuai untuk implementasi dan verifikasi lokal; deployment terbaru masih perlu rilis |
 | 47 | React Native, komponen native, Expo dan mobile layout | Proyek mobile terpisah | ⚪ Di luar cakupan frontend web |
 | 48 | Kesiapan Web MVP, kualitas arsitektur, integrasi API, pengujian, build, dan rubrik demo ALP | Audit ini, hasil test, hasil responsive smoke test, build produksi, manifest demo | 🟡 Audit teknis lokal selesai; integrasi live dan presentasi belum dinilai |
@@ -349,11 +359,11 @@ Audit menggunakan materi PDF Chapter 9 yang diberikan (sesi 37–48) dan disesua
 
 ### 8.2 Hasil pengujian dan batas verifikasi
 
-- Suite lengkap Vitest — 295 test case, 19 berkas, seluruhnya lulus. Suite mencakup pengujian import source/aset dan skenario perilaku. Ketiga QA tambahan memeriksa pembatalan paksa offline Supervisor, pembatalan tambah staf, dan kegagalan simpan staf tanpa status sukses palsu.
-- Suite coverage tanpa tes import `sourceFiles.test.ts` — 70 test perilaku, 18 berkas, seluruhnya lulus. Statements 58,87%, branches 51,79%, functions 53,76%, lines 63,07%. Cakupan ini masih menyisakan jalur kode yang belum diuji secara otomatis.
-- `beforeEach()` dan `afterEach()` terdapat pada 19 berkas pengujian. `src/test/setup.ts` mengembalikan seluruh spy, global stub, dan timer setelah tiap test. Unmount serta pelepasan resource spesifik tetap ditangani masing-masing test.
+- Suite lengkap Vitest — 304 test case, 20 berkas, seluruhnya lulus. Suite mencakup pengujian import source/aset dan skenario perilaku. Pengujian QA memeriksa pembatalan paksa offline Supervisor, pembatalan tambah staf, kegagalan simpan staf, pengalihan Recovery ke Riwayat, dan isolasi request login tanpa token pada transport bersama.
+- Suite coverage tanpa tes import `sourceFiles.test.ts` — 72 test perilaku, 18 berkas, seluruhnya lulus. Statements 59,64%, branches 52,56%, functions 55,08%, lines 63,98%. Cakupan ini masih menyisakan jalur kode yang belum diuji secara otomatis.
+- `beforeEach()` dan `afterEach()` terdapat pada 20 berkas pengujian. `src/test/setup.ts` mengembalikan seluruh spy, global stub, dan timer setelah tiap test. Unmount serta pelepasan resource spesifik tetap ditangani masing-masing test.
 - Pemeriksaan statis `npm run audit` dan `npm run audit2` telah dipindahkan ke `scripts/audit.mjs` yang menjadi bagian repo frontend. Pemeriksaan mencakup fallback SPA, struktur, dependency, manifest demo, dan indikasi penggunaan HTML mentah maupun log data sensitif. Hasil statis tidak membuktikan keamanan keseluruhan sistem atau isi data server.
-- Chromium lokal memakai data sintetis dan mock REST API/WebSocket. Sebanyak 63 dari 63 skenario pada 375, 768 dan 1280 piksel lulus; tidak ada overflow horizontal halaman, tab aktif berada dalam area navigasi, dan dialog yang diperiksa tidak mengalami overflow horizontal.
+- Chromium lokal memakai data sintetis dan mock REST API/WebSocket. Sebanyak 66 dari 66 skenario pada 375, 768 dan 1280 piksel lulus; tidak ada overflow horizontal halaman, tab aktif berada dalam area navigasi, dan dialog yang diperiksa tidak mengalami overflow horizontal.
 - Vite preview lokal mengembalikan HTTP 200 dan `dist/index.html` yang identik untuk `/`, dua dynamic route detail riwayat Agent/Supervisor, dan `/admin/staf` (4/4 URL).
 - Deployment publik tercantum di README dapat diakses dengan HTTP 200 untuk halaman utama, riwayat Agent/Supervisor dan manajemen staf. Nama aset JavaScript/CSS yang disajikan berbeda dari build lokal terbaru. Perubahan Chapter 9 belum diverifikasi pada deployment live dan tidak dipublikasikan dalam pekerjaan ini.
 
@@ -376,3 +386,22 @@ Skor resmi ALP ditetapkan oleh penguji melalui demo dan rubrik. Pemeriksaan kode
 3. Materi React Native (sesi 47) dikecualikan sesuai cakupan frontend web. Pengujian memakai data sintetis/mock; isi data backend aktif dan proses demo ALP belum diverifikasi.
 
 **Status akhir — 8/8 tahap implementasi frontend web selesai. Enam poin audit mentor tetap 6/6 selesai. Verifikasi produksi dan penilaian ALP dicatat sebagai pekerjaan eksternal yang belum terverifikasi.**
+
+
+### Penggabungan Recovery ke Riwayat Supervisor
+
+Menu Recovery terpisah digabung ke Riwayat. Panggilan terlewat menggunakan warna oranye dan gagal tersambung menggunakan merah. Filter gabungan `Terlewat / gagal` mempertahankan filter bulan, Agent, kategori, jumlah tampilan dan detail panggilan. URL Recovery lama diarahkan ke Riwayat dengan filter terkait. Ringkasan tindak lanjut memakai jumlah tiket dari API callback hari ini, dimuat saat filter status terkait dipilih dan tanpa polling. API riwayat hanya menerima satu status per request, sehingga filter gabungan mengikuti pencarian bertahap yang sudah ada.
+
+### Verifikasi konsolidasi utilities
+
+Saat konsolidasi, struktur berisi 21 modul di `src/utilities/` dan folder `src/lib/` telah dihapus setelah semua import dipindahkan. Verifikasi 296/296 test, 72/72 pengujian perilaku dalam suite coverage, 66/66 skenario Chromium pada tiga ukuran layar, build produksi, ESLint, serta audit statis lulus. Enam poin audit mentor dan delapan tahap Chapter 9 tetap terpenuhi dalam cakupan frontend. Pengujian memakai mock API dan belum melibatkan backend produksi.
+
+### Navigasi Rekaman dan Riwayat Supervisor
+
+Tautan **Lihat riwayat panggilan** pada player membuka detail `Riwayat/:uuid`. Detail riwayat Supervisor memeriksa satu rekaman dengan `getRecording(callId)` dan menyediakan tautan **Lihat rekaman** apabila rekaman masih tersedia. Parameter URL `callUuid` membuka rekaman secara langsung, termasuk ketika rekaman berada di luar halaman atau rentang daftar yang sedang aktif. Filter halaman asal dipertahankan melalui state navigasi. Pemeriksaan hanya berjalan pada detail Supervisor yang dibuka; daftar riwayat dan role Agent tidak memuat metadata rekaman tambahan. Audio tetap baru diambil ketika pengguna menekan Putar. Rekaman yang telah kedaluwarsa, dihapus, atau tidak ditemukan ditampilkan sebagai tidak tersedia. Pengujian saat penghubungan rekaman 299/299 test, build produksi, ESLint, dan audit statis lulus dengan mock API. Pengelompokan utilities memiliki 22 modul setelah penambahan pemeriksaan ketersediaan rekaman.
+
+### Riwayat dan alert realtime Fraud Watchlist
+
+Fraud Watchlist memuat event `FRAUD_REPORTED` serta event terakhir `VERIFICATION_FAILED` ketika verifikasi terkunci. Data berasal dari `/api/calls` dan `/api/calls/:uuid/events` yang sudah tersedia. Riwayat dibaca per 15 panggilan, hanya memeriksa event kandidat yang memenuhi status verifikasi, dengan maksimal empat request event paralel. Alert tersimpan dan alert SSE disatukan serta dideduplikasi; event dari server menjadi sumber waktu utama. Filter tanggal, jenis alert dan jumlah tampilan berlaku pada data yang telah ditemukan; tombol Muat panggilan sebelumnya melanjutkan riwayat tanpa mengambil semua data secara otomatis. Batch terbaru direkonsiliasi setiap 30 detik hanya saat Fraud Watchlist aktif, dengan cache event panggilan final yang berhasil dimuat. Tombol Muat ulang memungkinkan pemeriksaan ulang secara manual. Setiap alert berisi tautan detail riwayat berdasarkan UUID, dengan akses rekaman melalui detail panggilan jika rekaman tersedia.
+
+Verifikasi lokal 304/304 test dari 20 berkas lulus, termasuk pengambilan ulang alert tersimpan setelah refresh, deduplikasi SSE, fallback rekonsiliasi tanpa polling saat halaman ditutup, dan navigasi UUID. Build produksi, ESLint dan audit statis lulus. Laporan fraud yang sebelumnya tidak muncul telah ditemukan kembali melalui pengujian langsung di aplikasi pengguna dan tetap terlihat setelah refresh.

@@ -1,10 +1,13 @@
 import { useId } from 'react'
+import { Link, useLocation } from 'react-router'
 import { toCallRecord } from '../../../api/mappers'
-import { getCall, getCallEvents, getStaff } from '../../../api/endpoints'
-import { UserFacingError } from '../../../api/http'
+import { getCall, getCallEvents, getRecording, getStaff } from '../../../api/endpoints'
+import { ApiError, UserFacingError } from '../../../api/http'
 import { useResource } from '../../../hooks/useResource'
-import { timeline } from '../../../lib/staffApi'
-import { CALL_OUTCOME } from '../../../lib/tones'
+import { timeline } from '../../../utilities/api/staffApi'
+import { isRecordingAvailable } from '../../../utilities/audio/recordings'
+import { supervisorRoutes } from '../../../utilities/routing/workspaceRoutes'
+import { CALL_OUTCOME } from '../../../utilities/tones'
 import type { CallHistoryAgent, CallRecord } from '../../../types'
 import { callDurationLabel } from '../../../utilities/agentHistory'
 import { longDate } from '../../../utilities/date'
@@ -19,6 +22,40 @@ function dateTime(value: string | null) {
   if (!value) return '—'
   const at = Date.parse(value)
   return `${longDate(at)}, ${timeOfDay(at)}`
+}
+
+function RelatedRecording({ callId }: { callId: string }) {
+  const { state, search } = useLocation()
+  const recording = useResource(`history-recording:${callId}`, async (signal) => {
+    try {
+      const result = await getRecording(callId, signal)
+      if (result.recording.callUuid !== callId) throw new UserFacingError('Rekaman tidak cocok dengan panggilan ini.')
+      return isRecordingAvailable(result.recording)
+    } catch (error) {
+      if (error instanceof ApiError && (error.status === 404 || error.status === 410)) return false
+      throw error
+    }
+  })
+  const recordingSearch = new URLSearchParams(typeof state?.recordingSearch === 'string' ? state.recordingSearch : '')
+  recordingSearch.set('callUuid', callId)
+  return (
+    <section className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-hairline px-4 py-3" aria-label="Rekaman terkait">
+      <div className="min-w-0 flex-1">
+        <h3 className="text-sm font-bold">Rekaman terkait</h3>
+        <ResourceNotice resource={recording} what="ketersediaan rekaman" layout="compact" />
+        {recording.data === false && <p className="mt-1 text-xs text-ink-soft">Rekaman panggilan tidak tersedia.</p>}
+      </div>
+      {recording.data && (
+        <Link
+          to={{ pathname: supervisorRoutes['QA & Rekaman'], search: `?${recordingSearch}` }}
+          state={{ historySearch: search }}
+          className="inline-flex h-9.5 items-center rounded-full border border-hairline px-4 text-[13px] font-bold text-[#c2540a] hover:bg-surface focus-visible:ring-2 focus-visible:ring-orange focus-visible:outline-none"
+        >
+          Lihat rekaman
+        </Link>
+      )}
+    </section>
+  )
 }
 
 export function CallHistoryDetail({ callId, call: knownCall, agents, agentId, onClose }: { callId: string; call?: CallRecord; agents?: readonly CallHistoryAgent[]; agentId?: number; onClose: () => void }) {
@@ -72,6 +109,8 @@ export function CallHistoryDetail({ callId, call: knownCall, agents, agentId, on
             <DataItem label="Verifikasi" value={verificationLabel(call.verification)} />
           </dl>
         </div>}
+
+        {agents !== undefined && agentId === undefined && <RelatedRecording callId={callId} />}
 
         <section className="mt-6 flex flex-col gap-4" aria-label="Informasi panggilan">
           <h3 className="text-base font-bold">Informasi panggilan</h3>

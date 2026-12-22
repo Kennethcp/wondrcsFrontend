@@ -1,7 +1,7 @@
 import { Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts'
 import { formatNumber, formatPercent } from '../../../utilities/format'
 import { categoryLabel } from '../../../utilities/labels'
-import type { PerformanceSummary } from '../../../lib/performance'
+import type { PerformanceSummary } from '../../../utilities/performance/performance'
 import { ChartCard } from '../../molecules'
 
 /** Donut: share of calls resolved on the call vs. needing a ticket. */

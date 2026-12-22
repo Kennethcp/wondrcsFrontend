@@ -12,10 +12,11 @@ export const supervisorRoutes = {
   Riwayat: '/supervisor/riwayat',
   Performa: '/supervisor/performa',
   'Fraud Watchlist': '/supervisor/fraud-watchlist',
-  Recovery: '/supervisor/recovery',
   'Tiket & SLA': '/supervisor/tiket-sla',
   'QA & Rekaman': '/supervisor/qa-rekaman',
 } as const
+
+export const legacyRecoveryRoute = '/supervisor/recovery'
 
 export const adminRoute = '/admin/staf'
 
@@ -23,7 +24,7 @@ type Role = 'AGENT' | 'SUPERVISOR' | 'ADMIN'
 
 export function workspacePaths(role: Role): readonly string[] {
   if (role === 'AGENT') return Object.values(agentRoutes)
-  if (role === 'SUPERVISOR') return Object.values(supervisorRoutes)
+  if (role === 'SUPERVISOR') return [...Object.values(supervisorRoutes), legacyRecoveryRoute]
   return [adminRoute]
 }
 

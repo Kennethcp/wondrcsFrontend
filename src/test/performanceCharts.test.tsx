@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/react/pure'
 import { afterEach, beforeEach, expect, it } from 'vitest'
 import { CallOutcomeCard, CallVolumeCard, CallsPerAgentCard, CategoryBreakdownCard, FcrTrendCard } from '../components/organisms/performance'
-import { buildTeamReport } from '../lib/agentPerformance'
+import { buildTeamReport } from '../utilities/performance/agentPerformance'
 import { person } from '../utilities/people'
 
 let container: HTMLDivElement

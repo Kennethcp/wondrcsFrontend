@@ -37,7 +37,8 @@ async function fetchMatches(
   const pageSize = filters.limit === 'all' ? 100 : Number(filters.limit)
   const query = filters.query.trim()
   const exactUuid = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(query)
-  const status = filters.outcome === 'all' ? undefined : STATUS[filters.outcome]
+  // The calls API accepts one status only; the combined filter uses the same bounded scan.
+  const status = filters.outcome === 'all' || filters.outcome === 'ISSUES' ? undefined : STATUS[filters.outcome]
   const agentNames = new Map(names)
   for (const record of previous?.records ?? []) if (record.agent) agentNames.set(record.agent.id, record.agent)
 

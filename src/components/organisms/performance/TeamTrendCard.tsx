@@ -1,5 +1,5 @@
 import { formatNumber, niceStep } from '../../../utilities/format'
-import type { buildReport } from '../../../lib/performance'
+import type { buildReport } from '../../../utilities/performance/performance'
 import { ChartCard } from '../../molecules'
 
 const TICKS = 4

@@ -1,6 +1,6 @@
 import { Bar, BarChart, CartesianGrid, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { formatNumber, niceStep } from '../../../utilities/format'
-import type { VolumeBucket } from '../../../lib/myPerformance'
+import type { VolumeBucket } from '../../../utilities/performance/agentPerformance'
 import { ChartCard, LegendItem } from '../../molecules'
 
 const TICKS = 3

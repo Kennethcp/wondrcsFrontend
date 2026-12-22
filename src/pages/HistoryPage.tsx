@@ -118,7 +118,7 @@ export function HistoryPage({
   }
 
   return (
-    <PageTemplate title="Riwayat panggilan" description={agents ? 'Riwayat panggilan seluruh Agent CS.' : 'Riwayat panggilan yang tercatat untuk akun Anda.'}>
+    <PageTemplate title="Riwayat panggilan" description={agents ? 'Riwayat seluruh Agent CS, termasuk panggilan terlewat dan gagal tersambung.' : 'Riwayat panggilan yang tercatat untuk akun Anda.'}>
       {notice}
       {ready && (
         <>

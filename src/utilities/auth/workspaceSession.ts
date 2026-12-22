@@ -6,10 +6,10 @@
 // member, so only one tab refreshes at a time (Web Locks), and every tab picks up what another
 // tab stored (the `storage` event).
 
-import { apiOrigin, setAuthToken, setTokenRefresher } from '../api/http'
-import { apiFetch } from './apiFetch'
-import type { Session } from './staffApi'
-import { useAuthStore } from '../stores/authStore'
+import { apiOrigin, setAuthToken, setTokenRefresher } from '../../api/http'
+import { apiFetch } from '../api/apiFetch'
+import type { Session } from '../api/staffApi'
+import { useAuthStore } from '../../stores/authStore'
 
 const key = 'callcs.workspace-session'
 const lockName = 'callcs.session-refresh'

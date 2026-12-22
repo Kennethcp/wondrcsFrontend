@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import type { Session } from '../lib/staffApi'
+import type { Session } from '../utilities/api/staffApi'
 
 const key = 'callcs.workspace-session'
 const minutes = (n: number) => new Date(Date.now() + n * 60_000).toISOString()
@@ -17,16 +17,16 @@ function session(token: string, refreshToken: string, expiresInMinutes = 15): Se
 const ok = (data: unknown) => Response.json({ success: true, data })
 const unauthorized = () => Response.json({ success: false, error: { code: 'UNAUTHORIZED', message: 'Unauthorized' } }, { status: 401 })
 
-let activeStore: typeof import('../lib/workspaceSession') | undefined
+let activeStore: typeof import('../utilities/auth/workspaceSession') | undefined
 const spyStorageListeners = () => vi.spyOn(window, 'addEventListener')
 let storageSpy: ReturnType<typeof spyStorageListeners>
 
 async function load() {
-  activeStore = await import('../lib/workspaceSession')
+  activeStore = await import('../utilities/auth/workspaceSession')
   return {
     http: await import('../api/http'),
     store: activeStore,
-    staffApi: await import('../lib/staffApi'),
+    staffApi: await import('../utilities/api/staffApi'),
   }
 }
 

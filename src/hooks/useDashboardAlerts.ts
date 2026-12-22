@@ -1,11 +1,9 @@
 import { useEffect, useState } from 'react'
 import { apiOrigin, currentAuthToken, refreshAuthToken } from '../api/http'
-import type { WatchAlertType } from '../types'
-
-type Alert = { kind: WatchAlertType; callUuid: string; agentId: number | null; at: string }
+import { alertKey, parseDashboardAlert, type DashboardAlert } from '../utilities/fraudAlerts'
 
 export function useDashboardAlerts(token: string) {
-  const [alerts, setAlerts] = useState<Alert[]>([])
+  const [alerts, setAlerts] = useState<DashboardAlert[]>([])
   const [connected, setConnected] = useState(false)
   const [error, setError] = useState(false)
   const [version, setVersion] = useState(0)
@@ -38,14 +36,9 @@ export function useDashboardAlerts(token: string) {
           const frames = buffer.split(/\r?\n\r?\n/)
           buffer = frames.pop() ?? ''
           for (const frame of frames) {
-            const lines = frame.split(/\r?\n/)
-            if (!lines.includes('event: alert')) continue
-            const data = lines.find((line) => line.startsWith('data:'))?.slice(5)
-            if (!data) continue
-            const alert = JSON.parse(data) as Alert
-            setAlerts((current) => [alert, ...current.filter((item) =>
-              item.callUuid !== alert.callUuid || item.kind !== alert.kind || item.at !== alert.at,
-            )].slice(0, 100))
+            const alert = parseDashboardAlert(frame)
+            if (!alert) continue
+            setAlerts((current) => [alert, ...current.filter((item) => alertKey(item) !== alertKey(alert))].slice(0, 100))
           }
         }
       } catch {

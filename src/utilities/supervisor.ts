@@ -7,12 +7,11 @@ import type {
   FloorStatus,
   QueuedCall,
   QueueName,
-  RecoveryItem,
   WatchAlertStatus,
   WatchAlertType,
 } from '../types'
-import { categoryLabel } from '../utilities/labels'
-import { formatSpan, secondsSince } from '../utilities/time'
+import { categoryLabel } from './labels'
+import { formatSpan, secondsSince } from './time'
 
 // Rules the Supervisor Dashboard derives from the live data.
 
@@ -20,7 +19,6 @@ export const QUEUE_SLA_SECONDS: Record<QueueName, number> = { emergency: 60, sta
 export const QUEUE_SLA_LABEL: Record<QueueName, string> = { emergency: '60 dtk', standard: '5 mnt' }
 /** A BUSY agent past this is flagged on the wallboard. */
 export const LONG_CALL_SECONDS = 360
-export const EMERGENCY_CATEGORIES: CallCategory[] = ['BLOCK_CARD', 'FRAUD_REPORT']
 
 export const FLOOR_STATUSES: FloorStatus[] = ['AVAILABLE', 'BUSY', 'WRAP_UP', 'AWAY', 'OFFLINE']
 
@@ -97,12 +95,6 @@ export const RECOVERY_CATEGORY_TONE: Record<CallCategory, PillTone> = {
   FRAUD_REPORT: 'red',
   LOGIN_ISSUE: 'teal',
   GENERAL: 'muted',
-}
-
-/** Emergency categories first, then oldest first. */
-export function recoveryOrder(a: RecoveryItem, b: RecoveryItem) {
-  const urgent = (i: RecoveryItem) => (EMERGENCY_CATEGORIES.includes(i.category) ? 0 : 1)
-  return urgent(a) - urgent(b) || a.at - b.at
 }
 
 // ── Ticket SLA board ───────────────────────────────────────────────────────

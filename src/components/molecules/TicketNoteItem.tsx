@@ -1,4 +1,4 @@
-import { timeOfDay } from '../../utilities/time'
+import { hourMinute } from '../../utilities/time'
 import { shortDate } from '../../utilities/date'
 import type { TicketNote } from '../../types'
 
@@ -12,7 +12,7 @@ export function TicketNoteItem({ note }: { note: TicketNote }) {
           {isPublic ? 'Publik · terlihat nasabah' : 'Internal · hanya staf'}
         </span>
         <time className="text-ink-soft tabular-nums">
-          {shortDate(note.at)} {timeOfDay(note.at).slice(0, 5)}
+          {shortDate(note.at)} {hourMinute(note.at)}
         </time>
       </p>
       <p className="mt-1 text-[13px] leading-4.75">{note.text}</p>

@@ -26,10 +26,10 @@ Satu aplikasi, tiga workspace. Workspace yang terbuka ditentukan oleh peran akun
 
 - **Wallboard:** antrean darurat dan standar, pelanggaran SLA, KPI lantai, dan grid status agent. Grid bisa difilter per status dan punya tombol paksa offline.
 - **Performa tim:** tren, distribusi kategori, dan peringkat agent.
-- **Fraud Watchlist:** alert verifikasi gagal dan laporan fraud secara real-time.
-- **Recovery:** daftar panggilan tidak terjawab dan gagal tersambung untuk ditelepon balik.
+- **Fraud Watchlist:** riwayat laporan fraud dan verifikasi gagal, alert realtime, filter tanggal dan jenis, serta tautan ke detail riwayat dan rekaman bila tersedia.
+- **Riwayat panggilan:** seluruh panggilan Agent, filter bulan dan Agent, detail, penanda terlewat dan gagal tersambung, serta ringkasan tiket tindak lanjut hari ini saat filter status terkait dipilih.
 - **Tiket & SLA:** papan eskalasi untuk menugaskan atau memindahkan tiket ke staf.
-- **QA & Rekaman:** pemutar rekaman yang sudah mendapat persetujuan nasabah, rating rendah, dan diagnostik koneksi WebRTC.
+- **QA & Rekaman:** pemutar rekaman yang sudah mendapat persetujuan nasabah, diagnostik koneksi WebRTC, serta tautan dua arah dengan detail riwayat panggilan berdasarkan Call UUID.
 
 ### Admin (`/admin/staf`)
 
@@ -99,7 +99,7 @@ src/
 │   └── templates/    Kerangka halaman (ConsoleTemplate, CallTemplate, PageTemplate, …)
 ├── data/           Data contoh untuk bagian yang belum punya endpoint backend
 ├── hooks/          State konsol dan data live (useAgentConsole, useSupervisorLive, …)
-├── lib/            Logika tanpa UI: VoiceEngine (WebRTC), label, format waktu, aturan supervisor
+├── utilities/      Logika dan helper global: API, sesi, audio, performa, routing, format, aturan supervisor
 ├── pages/          Halaman per workspace (agent, supervisor/, admin/)
 ├── App.tsx         Login, pemilihan workspace per peran, dan routing
 ├── index.css       Tailwind dan token desain
@@ -137,6 +137,6 @@ Hydration adalah proses React memasangkan state dan event handler pada HTML yang
 
 ## Verifikasi responsivitas (Chapter 9, Sesi 42)
 
-Pengujian Chromium lokal pada build frontend menggunakan data sintetis, mock REST API dan simulasi WebSocket mencakup layar 375 × 812, 768 × 900, serta 1280 × 900 piksel. Sebanyak 63 skenario tampilan lulus (21 skenario per ukuran layar), meliputi login, workspace ketiga role, detail riwayat, panggilan masuk, panggilan aktif, verifikasi, wrap-up, dan modal manajemen staf.
+Pengujian Chromium lokal pada build frontend menggunakan data sintetis, mock REST API dan simulasi WebSocket mencakup layar 375 × 812, 768 × 900, serta 1280 × 900 piksel. Sebanyak 66 skenario tampilan lulus (22 skenario per ukuran layar), meliputi login, workspace ketiga role, detail riwayat, panggilan masuk, panggilan aktif, verifikasi, wrap-up, dan modal manajemen staf.
 
 Pada skenario tersebut, lebar dokumen tetap sesuai viewport, tab navigasi aktif terlihat, dialog tidak mengalami overflow horizontal, dan tidak ada uncaught JavaScript error. Tabel dengan banyak kolom tetap dapat digeser di dalam area tabelnya sendiri. Pengujian ini memverifikasi layout frontend dengan data sintetis; integrasi end-to-end dengan backend aktif perlu diverifikasi di lingkungan yang menggunakan backend tersebut.

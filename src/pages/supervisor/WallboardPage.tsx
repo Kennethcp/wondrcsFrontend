@@ -10,7 +10,7 @@ import { AgentStatusGrid, FloorKpis, ForceOfflineModal, QueueOverview, SlaBreach
 import { PageTemplate, WallboardTemplate } from '../../components/templates'
 import { SNAPSHOT_POLL_MS, type SupervisorLive } from '../../hooks/useSupervisorLive'
 import { categoryLabel } from '../../utilities/labels'
-import { floorView, slaBreaches } from '../../lib/supervisor'
+import { floorView, slaBreaches } from '../../utilities/supervisor'
 import { timeOfDay } from '../../utilities/time'
 import { longDate } from '../../utilities/date'
 import type { QueuedCall } from '../../types'

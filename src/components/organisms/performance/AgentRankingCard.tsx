@@ -1,5 +1,5 @@
 import { formatNumber, formatPercent } from '../../../utilities/format'
-import { ranking, type PerformanceReport } from '../../../lib/performance'
+import { ranking, type PerformanceReport } from '../../../utilities/performance/performance'
 import { formatClock } from '../../../utilities/time'
 import { Avatar, ProgressBar, Sparkline } from '../../atoms'
 import { ChartCard } from '../../molecules'

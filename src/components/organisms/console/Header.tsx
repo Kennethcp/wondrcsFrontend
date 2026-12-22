@@ -1,4 +1,4 @@
-import { agentRoutes } from '../../../lib/workspaceRoutes'
+import { agentRoutes } from '../../../utilities/routing/workspaceRoutes'
 import { WorkspaceHeader } from '../shell'
 
 const NAV_ITEMS = ['Halaman Utama', 'Riwayat', 'Ticket', 'Performa'] as const

@@ -2,14 +2,14 @@ import { lazy, Suspense, useEffect } from 'react'
 import { LoadingSkeleton } from './components/molecules/LoadingSkeleton'
 import { useAuthStore } from './stores/authStore'
 import { Navigate, Route, Routes, useLocation } from 'react-router'
-import { saveWorkspaceSession, signOutWorkspace } from './lib/workspaceSession'
+import { saveWorkspaceSession, signOutWorkspace } from './utilities/auth/workspaceSession'
 import { setUnauthorizedHandler, UserFacingError } from './api/http'
 import { LoginPage } from './pages/LoginPage'
 import { NotFoundPage } from './pages/NotFoundPage'
-import { afterLoginPath, homePath, type LoginRedirectState } from './lib/workspaceRoutes'
+import { afterLoginPath, homePath, legacyRecoveryRoute, supervisorRoutes, type LoginRedirectState } from './utilities/routing/workspaceRoutes'
 import { RequireAuth, RequireRole } from './routes/ProtectedRoute'
 import type { LoginCredentials } from './components/organisms/auth'
-import { request, type Session } from './lib/staffApi'
+import { request, type Session } from './utilities/api/staffApi'
 
 // Each role's workspace is its own chunk: an agent never downloads the Supervisor or Admin code.
 const AgentConsolePage = lazy(() => import('./pages/AgentConsolePage').then((m) => ({ default: m.AgentConsolePage })))
@@ -24,6 +24,13 @@ function WorkspaceLoading() {
       <LoadingSkeleton message="Memuat workspace…" layout="cards" />
     </div>
   )
+}
+
+function LegacyRecoveryRedirect() {
+  const { search } = useLocation()
+  const kind = new URLSearchParams(search).get('kind')
+  const outcome = kind === 'MISSED' || kind === 'FAILED' ? kind : 'ISSUES'
+  return <Navigate to={`${supervisorRoutes.Riwayat}?outcome=${outcome}`} replace />
 }
 
 function App() {
@@ -60,6 +67,7 @@ function App() {
                 <Route path="/agent/:section?/:uuid?" element={<AgentConsolePage key={session.staff.id} session={session} onLogout={signOut} />} />
               </Route>
               <Route element={<RequireRole session={session} role="SUPERVISOR" />}>
+                <Route path={legacyRecoveryRoute} element={<LegacyRecoveryRedirect />} />
                 <Route path="/supervisor/:section?/:uuid?" element={<SupervisorDashboardPage token={session.token} name={session.staff.fullName} onSignOut={signOut} />} />
               </Route>
               <Route element={<RequireRole session={session} role="ADMIN" />}>

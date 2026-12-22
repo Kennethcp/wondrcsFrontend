@@ -5,13 +5,13 @@ import { createAgentWorkspaceStore } from '../stores/agentWorkspaceStore'
 import { listRecentCalls } from '../api/endpoints'
 import { apiOrigin, currentAuthToken, errorMessage, UserFacingError } from '../api/http'
 import { isHistoryCall, toCallRecord } from '../api/mappers'
-import { VoiceEngine, type RealtimeSession } from '../lib/backend'
+import { VoiceEngine, type RealtimeSession } from '../utilities/audio/backend'
 import { humanize } from '../utilities/labels'
 import { initialsOf } from '../utilities/people'
 import { ticketFilterStatuses, type TicketFilter } from '../utilities/tickets'
 import { pushAudioLevels, resetAudioLevels } from './useAudioLevels'
 import { useResource } from './useResource'
-import { request, timeline, toTicket, type Availability, type Blocked, type CallEvent, type Card, type CustomerDto, type Incoming, type Page, type Session, type Staff, type StaffCall, type TicketDto } from '../lib/staffApi'
+import { request, timeline, toAgentTicket, type Availability, type Blocked, type CallEvent, type Card, type CustomerDto, type Incoming, type Page, type Session, type Staff, type StaffCall, type TicketDto } from '../utilities/api/staffApi'
 import type { AgentStatus, BlockReason, CallRecord, CallSession, DebitCard, GuestAnswers, TicketCategory, TicketStatus } from '../types'
 
 export const RING_SECONDS = 30
@@ -110,7 +110,7 @@ export function useAgentConsole(session: Session, ticketsNeeded = true, now = Da
     }
     return [...records.values()].sort((a, b) => b.at - a.at)
   }, [agentId, source?.records, historyUpdates])
-  const [tickets, setTickets] = useState<ReturnType<typeof toTicket>[]>([])
+  const [tickets, setTickets] = useState<ReturnType<typeof toAgentTicket>[]>([])
   const [ticketListing, setTicketListing] = useState<{ key: string; ids: string[]; total: number; page: number; pageSize: number }>()
   const ticketListKey = `${agentId}:${ticketFilter}:${ticketPage}`
   const ticketResource = useResource(ticketsNeeded ? ticketListKey : null, loadTickets)
@@ -147,7 +147,7 @@ export function useAgentConsole(session: Session, ticketsNeeded = true, now = Da
       setTickets((old) => {
         const records = new Map(old.map((ticket) => [ticket.id, ticket]))
         for (const item of data.items) {
-          records.set(item.ticketNumber, { ...toTicket(item), notes: records.get(item.ticketNumber)?.notes ?? [] })
+          records.set(item.ticketNumber, { ...toAgentTicket(item), notes: records.get(item.ticketNumber)?.notes ?? [] })
         }
         return [...records.values()]
       })
@@ -214,7 +214,7 @@ export function useAgentConsole(session: Session, ticketsNeeded = true, now = Da
       })
     }
     if (linkedTickets.status === 'fulfilled' && currentCall()?.uuid === dto.uuid) {
-      const related = linkedTickets.value.items.map(toTicket)
+      const related = linkedTickets.value.items.map(toAgentTicket)
       patchCall(dto.uuid, { ticketIds: related.map((ticket) => ticket.id) })
       setTickets((old) => [...old, ...related.filter((ticket) => !old.some((item) => item.id === ticket.id))])
     }
@@ -337,7 +337,7 @@ export function useAgentConsole(session: Session, ticketsNeeded = true, now = Da
     if (staff.agent) setAgent(staff.agent.availability, staff.agent.statusChangedAt)
   }
   function mergeTicket(dto: TicketDto) {
-    const ticket = toTicket(dto)
+    const ticket = toAgentTicket(dto)
     setTickets((old) => old.some((item) => item.id === ticket.id)
       ? old.map((item) => item.id === ticket.id ? ticket : item)
       : [ticket, ...old])

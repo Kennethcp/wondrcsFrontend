@@ -1,6 +1,6 @@
 import { useId } from 'react'
 import { Area, AreaChart, CartesianGrid, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import type { FcrPoint } from '../../../lib/myPerformance'
+import type { FcrPoint } from '../../../utilities/performance/agentPerformance'
 import { ChartCard } from '../../molecules'
 
 /** % resolved on the call over the last four periods; the current one is emphasised. */

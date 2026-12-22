@@ -1,6 +1,6 @@
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { formatNumber, formatPercent } from '../../../utilities/format'
-import type { PerformanceReport } from '../../../lib/performance'
+import type { PerformanceReport } from '../../../utilities/performance/performance'
 import { ChartCard, LegendItem } from '../../molecules'
 
 const ROW_HEIGHT = 30

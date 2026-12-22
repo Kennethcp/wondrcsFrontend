@@ -4,13 +4,13 @@ import { SegmentedControl } from '../components/molecules'
 import { CallOutcomeCard, CallVolumeCard, CategoryBreakdownCard, FcrTrendCard, PerformanceKpis } from '../components/organisms/performance'
 import { PageTemplate, SplitTemplate } from '../components/templates'
 import { downloadCsv } from '../utilities/download'
-import { buildMyReport, myReportCsv, MY_PERIODS, type HandledCall } from '../lib/agentPerformance'
+import { buildMyReport, myReportCsv, MY_PERIODS, type HandledCall } from '../utilities/performance/agentPerformance'
 import { hourMinute } from '../utilities/time'
 import { compactDate } from '../utilities/date'
 import type { PeriodKey } from '../types'
 
 // Built from Dashboard - Copy.figcraft › "Agent – Performa Saya".
-// Figures are computed from the agent's calls and their follow-up tickets (lib/myPerformance.ts).
+// Figures are computed from the agent's calls and their follow-up tickets (utilities/performance/agentPerformance.ts).
 
 const PERIOD_OPTIONS = (Object.keys(MY_PERIODS) as PeriodKey[]).map((key) => ({ value: key, label: MY_PERIODS[key].label }))
 

@@ -3,8 +3,8 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter, useLocation } from 'react-router'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import App from '../App'
-import type { Session } from '../lib/staffApi'
-import { saveWorkspaceSession } from '../lib/workspaceSession'
+import type { Session } from '../utilities/api/staffApi'
+import { saveWorkspaceSession } from '../utilities/auth/workspaceSession'
 
 vi.mock('../pages/AgentConsolePage', () => ({
   AgentConsolePage: () => <h1>Konsol Agent</h1>,

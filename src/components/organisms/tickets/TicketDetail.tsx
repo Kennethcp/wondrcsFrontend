@@ -1,7 +1,7 @@
 import { useId, useState } from 'react'
-import { timeOfDay } from '../../../utilities/time'
+import { hourMinute } from '../../../utilities/time'
 import { shortDate } from '../../../utilities/date'
-import { TICKET_STATUS } from '../../../lib/tones'
+import { TICKET_STATUS } from '../../../utilities/tones'
 import type { Ticket, TicketNote, TicketStatus } from '../../../types'
 import { Button, Card, Divider, Heading, Pill } from '../../atoms'
 import { DataItem, TicketNoteItem, TicketProgress } from '../../molecules'
@@ -113,7 +113,7 @@ export function TicketDetail({
       <dl className="grid grid-cols-2 gap-x-6 gap-y-4 md:grid-cols-4">
         <DataItem label="Kategori" value={ticket.category} />
         <DataItem label="Nasabah" value={ticket.customer} />
-        <DataItem label="Dibuat" value={`${shortDate(ticket.createdAt)} · ${timeOfDay(ticket.createdAt).slice(0, 5)}`} />
+        <DataItem label="Dibuat" value={`${shortDate(ticket.createdAt)} · ${hourMinute(ticket.createdAt)}`} />
         <DataItem label="Call UUID" value={<span className="font-mono text-xs">{ticket.callUuid}</span>} />
       </dl>
 

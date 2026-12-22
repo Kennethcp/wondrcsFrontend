@@ -1,17 +1,19 @@
 import { useState } from 'react'
 import { useHistoryRoute } from '../../hooks/useHistoryRoute'
-import { supervisorRoutes } from '../../lib/workspaceRoutes'
+import { supervisorRoutes } from '../../utilities/routing/workspaceRoutes'
 import { getStaff, listCalls, listRecentCalls, listStaff } from '../../api/endpoints'
 import { isHistoryCall, toCallRecord } from '../../api/mappers'
 import type { ApiRosterEntry } from '../../api/types'
 import { ResourceNotice } from '../../components/molecules'
 import { useHistorySearch } from '../../hooks/useHistorySearch'
 import { useResource } from '../../hooks/useResource'
+import type { SupervisorLive } from '../../hooks/useSupervisorLive'
+import { Card } from '../../components/atoms'
 import type { CallHistoryAgent, CallRecord } from '../../types'
 import { DEFAULT_HISTORY_QUERY, matchesHistoryQuery } from '../../utilities/agentHistory'
 import { HistoryPage } from '../HistoryPage'
 
-export function SupervisorHistoryPage({ now, roster }: { now: number; roster: readonly ApiRosterEntry[] }) {
+export function SupervisorHistoryPage({ now, roster, recovery }: { now: number; roster: readonly ApiRosterEntry[]; recovery: SupervisorLive['callbacks'] }) {
   const historyRoute = useHistoryRoute(supervisorRoutes.Riwayat, true)
   const [forceSearch, setForceSearch] = useState(false)
   const filters = historyRoute.hasFilters || forceSearch ? historyRoute.filters : null
@@ -98,6 +100,16 @@ export function SupervisorHistoryPage({ now, roster }: { now: number; roster: re
       moreAgents={moreAgents && !staff.loading}
       notice={(
         <>
+          <ResourceNotice resource={recovery} what="status tindak lanjut hari ini" />
+          {recovery.data && (
+            <Card className="gap-2">
+              <h2 className="text-base font-bold">Tindak lanjut hari ini</h2>
+              <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
+                <span className="text-[#b8541a]"><strong>{recovery.data.openTotal}</strong> belum memiliki tiket tindak lanjut</span>
+                <span className="text-[#0e6b63]"><strong>{recovery.data.handledTotal}</strong> sudah memiliki tiket</span>
+              </div>
+            </Card>
+          )}
           <ResourceNotice resource={recent} what="15 panggilan terbaru" />
           <ResourceNotice resource={search.resource} what="hasil filter riwayat" />
           <ResourceNotice resource={staff} what="daftar Agent" />

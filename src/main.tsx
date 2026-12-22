@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router'
 import './index.css'
 import App from './App.tsx'
-import { restoreWorkspaceSession } from './lib/workspaceSession'
+import { restoreWorkspaceSession } from './utilities/auth/workspaceSession'
 
 // Also sets the access token for API calls and starts renewing it.
 restoreWorkspaceSession()

@@ -3,7 +3,7 @@ import { createAgentWorkspaceStore } from '../stores/agentWorkspaceStore'
 import { useAudioLevelsStore } from '../stores/audioLevelsStore'
 import { useWorkspacePreferencesStore } from '../stores/workspacePreferencesStore'
 import { call } from './callFixture'
-import type { Session } from '../lib/staffApi'
+import type { Session } from '../utilities/api/staffApi'
 
 const member: Session['staff'] = { id: 1, fullName: 'Agent Uji', role: 'AGENT', agent: null }
 

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi, type MockInstance } from 'vitest'
 import { getCall, getCallEvents, getPlaybackUrl, getRecording, getTicket, updateStaff } from '../api/endpoints'
-import { api, setAuthToken, setTokenRefresher } from '../api/http'
+import { api, setAuthToken, setTokenRefresher, setUnauthorizedHandler } from '../api/http'
+import { apiFetch } from '../utilities/api/apiFetch'
 
 let fetchMock: MockInstance<typeof fetch>
 
@@ -12,6 +13,7 @@ beforeEach(() => {
 
 afterEach(() => {
   setTokenRefresher(null)
+  setUnauthorizedHandler(null)
   setAuthToken(null)
   fetchMock.mockRestore()
 })
@@ -70,4 +72,20 @@ it('keeps the validated path parameter when retrying after refreshing the token'
   ])
   expect(new Headers(fetchMock.mock.calls[0][1]?.headers).get('authorization')).toBe('Bearer expired')
   expect(new Headers(fetchMock.mock.calls[1][1]?.headers).get('authorization')).toBe('Bearer fresh')
+})
+
+
+it('keeps unauthenticated login and refresh requests separate from an existing access token', async () => {
+  setAuthToken('existing-token')
+  const refresh = vi.fn(async () => 'fresh-token')
+  const unauthorized = vi.fn()
+  setTokenRefresher(refresh)
+  setUnauthorizedHandler(unauthorized)
+  fetchMock.mockResolvedValueOnce(Response.json({ success: false, error: { code: 'UNAUTHORIZED' } }, { status: 401 }))
+
+  await expect(apiFetch('/api/auth/staff/login', { method: 'POST', body: {} })).rejects.toMatchObject({ status: 401 })
+  expect(new Headers(fetchMock.mock.calls[0][1]?.headers).get('authorization')).toBeNull()
+  expect(fetchMock).toHaveBeenCalledTimes(1)
+  expect(refresh).not.toHaveBeenCalled()
+  expect(unauthorized).not.toHaveBeenCalled()
 })

@@ -1,6 +1,6 @@
 import { Navigate, Outlet, useLocation } from 'react-router'
-import type { Session } from '../lib/staffApi'
-import { homePath, isWorkspacePath, type LoginRedirectState } from '../lib/workspaceRoutes'
+import type { Session } from '../utilities/api/staffApi'
+import { homePath, isWorkspacePath, type LoginRedirectState } from '../utilities/routing/workspaceRoutes'
 import { NotFoundPage } from '../pages/NotFoundPage'
 
 /** Pages behind this route need a signed-in session; anyone else goes to /login. */

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import { DEFAULT_HISTORY_QUERY, type HistoryQuery } from '../utilities/agentHistory'
 import { CALL_CATEGORY_LABEL } from '../utilities/labels'
-import { CALL_OUTCOME } from '../lib/tones'
+import { CALL_OUTCOME } from '../utilities/tones'
 
 /** Search text may include a customer's name or phone number, so only structured filters belong in the URL. */
 export function useHistoryRoute(basePath: string, allowAgent = false) {
@@ -19,7 +19,7 @@ export function useHistoryRoute(basePath: string, allowAgent = false) {
   const filters: HistoryQuery = {
     ...DEFAULT_HISTORY_QUERY,
     query,
-    outcome: Object.hasOwn(CALL_OUTCOME, outcome) ? outcome as HistoryQuery['outcome'] : 'all',
+    outcome: Object.hasOwn(CALL_OUTCOME, outcome) || (allowAgent && outcome === 'ISSUES') ? outcome as HistoryQuery['outcome'] : 'all',
     category: Object.hasOwn(CALL_CATEGORY_LABEL, category) ? category as HistoryQuery['category'] : 'all',
     month: /^\d{4}-(0[1-9]|1[0-2])$/.test(month) ? month : '',
     agent: allowAgent && /^(unassigned|[1-9]\d*)$/.test(agent) ? agent : '',

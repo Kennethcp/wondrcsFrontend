@@ -1,7 +1,7 @@
 import { useId } from 'react'
 import { teamAgent } from '../../../data/supervisorSample'
 import { ALERT_TYPE_LABEL } from '../../../utilities/labels'
-import { ALERT_STATUS, ALERT_TYPE_TONE } from '../../../lib/supervisor'
+import { ALERT_STATUS, ALERT_TYPE_TONE } from '../../../utilities/supervisor'
 import { hourMinute } from '../../../utilities/time'
 import type { WatchAlert, WatchAlertType } from '../../../types'
 import { Button, Card, Pill } from '../../atoms'

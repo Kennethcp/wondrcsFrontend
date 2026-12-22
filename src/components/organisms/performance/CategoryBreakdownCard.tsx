@@ -1,7 +1,7 @@
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { formatNumber, formatPercent } from '../../../utilities/format'
 import { categoryLabel } from '../../../utilities/labels'
-import type { CategoryStats, PerformanceSummary } from '../../../lib/performance'
+import type { CategoryStats, PerformanceSummary } from '../../../utilities/performance/performance'
 import { ChartCard, LegendItem } from '../../molecules'
 
 const legend = (

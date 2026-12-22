@@ -1,6 +1,6 @@
 import { createStore } from 'zustand/vanilla'
 import { immer } from 'zustand/middleware/immer'
-import type { Availability, Session } from '../lib/staffApi'
+import type { Availability, Session } from '../utilities/api/staffApi'
 import type { CallSession } from '../types'
 
 type AgentWorkspaceState = {

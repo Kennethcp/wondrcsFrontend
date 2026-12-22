@@ -1,6 +1,6 @@
 import { categoryLabel } from '../../../utilities/labels'
 import { person } from '../../../utilities/people'
-import { BOARD_COLUMNS, boardColumn, ticketClock } from '../../../lib/supervisor'
+import { BOARD_COLUMNS, boardColumn, ticketClock } from '../../../utilities/supervisor'
 import type { EscalationTicket } from '../../../types'
 import { EscalationTicketCard } from '../../molecules'
 
