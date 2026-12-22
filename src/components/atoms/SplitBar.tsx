@@ -1,6 +1,6 @@
 /**
- * Horizontal bar split in two parts ("selesai langsung" · "butuh tiket"),
- * scaled against `max` so several bars share one scale.
+ * Renders a two-part horizontal indicator using a common maximum.
+ * @param props - Both values, maximum, accessible label and optional size and fill colors.
  */
 export function SplitBar({
   first,

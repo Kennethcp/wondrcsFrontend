@@ -1,6 +1,6 @@
 import type { Ticket } from '../../../types'
 import { Card, Heading, Pill } from '../../atoms'
-import { TicketItem } from '../../molecules'
+import { LoadingSkeleton, TicketItem } from '../../molecules'
 
 export function OpenTicketsCard({ tickets, loading = false }: { tickets: Ticket[]; loading?: boolean }) {
   return (
@@ -10,7 +10,7 @@ export function OpenTicketsCard({ tickets, loading = false }: { tickets: Ticket[
         <Pill tone="brand">{loading ? '…' : tickets.length}</Pill>
       </div>
       {loading && tickets.length === 0 ? (
-        <p role="status" className="text-sm text-ink-soft">Memuat tiket nasabah…</p>
+        <LoadingSkeleton message="Memuat tiket nasabah…" />
       ) : tickets.length === 0 ? (
         <p className="rounded-[14px] bg-surface px-3.5 py-3 text-[13px] leading-4.5 text-ink-soft">
           Tidak ada tiket terbuka untuk penelepon ini.

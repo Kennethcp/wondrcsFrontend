@@ -1,3 +1,4 @@
+import { MemoryRouter } from 'react-router'
 import { fireEvent, render, screen, within } from '@testing-library/react/pure'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi, type MockInstance } from 'vitest'
@@ -119,7 +120,7 @@ it('loads recordings, shows and seeks only recorded events, highlights playback,
   })
 
   const user = userEvent.setup()
-  view = render(<QaRecordingPage notify={vi.fn()} />, { container: testContainer })
+  view = render(<MemoryRouter><QaRecordingPage notify={vi.fn()} /></MemoryRouter>, { container: testContainer })
   const { container } = view
   await screen.findByText('Menampilkan 1–10 dari 23 rekaman')
   const list = screen.getByRole('region', { name: 'Daftar rekaman' })

@@ -1,12 +1,12 @@
 import { Navigate, Outlet, useLocation } from 'react-router'
 import type { Session } from '../lib/staffApi'
-import { homePath, workspacePaths, type LoginRedirectState } from '../lib/workspaceRoutes'
+import { homePath, isWorkspacePath, type LoginRedirectState } from '../lib/workspaceRoutes'
 import { NotFoundPage } from '../pages/NotFoundPage'
 
 /** Pages behind this route need a signed-in session; anyone else goes to /login. */
 export function RequireAuth({ session }: { session: Session | null }) {
-  const { pathname } = useLocation()
-  if (!session) return <Navigate to="/login" replace state={{ from: pathname } satisfies LoginRedirectState} />
+  const { pathname, search } = useLocation()
+  if (!session) return <Navigate to="/login" replace state={{ from: pathname + search } satisfies LoginRedirectState} />
   return <Outlet />
 }
 
@@ -18,6 +18,6 @@ export function RequireRole({ session, role }: { session: Session; role: Session
   const { pathname } = useLocation()
   const own = session.staff.role
   if (own !== role) return <Navigate to={homePath(own)} replace />
-  if (!workspacePaths(role).includes(pathname)) return <NotFoundPage homePath={homePath(own)} />
+  if (!isWorkspacePath(role, pathname)) return <NotFoundPage homePath={homePath(own)} />
   return <Outlet />
 }

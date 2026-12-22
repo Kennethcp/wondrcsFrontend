@@ -22,7 +22,7 @@ export function CallHistoryTable({ groups, onOpen, showAgent = false, partial = 
     return <p className="rounded-2xl bg-surface px-4 py-8 text-center text-sm text-ink-soft">{partial ? 'Belum ada panggilan yang cocok pada data yang sudah dimuat.' : 'Tidak ada panggilan yang cocok.'}</p>
   }
   return (
-    <div className="overflow-x-auto">
+    <div role="region" aria-label="Tabel riwayat panggilan, dapat digeser ke samping" tabIndex={0} className="min-w-0 max-w-full overflow-x-auto rounded-lg focus-visible:ring-2 focus-visible:ring-orange focus-visible:outline-none">
       <table className={`w-full ${showAgent ? 'min-w-280' : 'min-w-240'} border-separate border-spacing-y-2 text-left`}>
         <thead>
           <tr className="text-xs leading-4 text-ink-soft">

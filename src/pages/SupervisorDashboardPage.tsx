@@ -1,10 +1,11 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { supervisorRoutes, useWorkspacePage } from '../lib/workspaceRoutes'
+import { useWorkspaceSearch } from '../hooks/useWorkspaceSearch'
 import { usePerformanceData } from '../hooks/usePerformanceData'
 import type { PeriodKey } from '../types'
+import { useWorkspacePreferencesStore } from '../stores/workspacePreferencesStore'
 import { person } from '../utilities/people'
-import { PerformancePage } from './supervisor/PerformancePage'
-import { ResourceNotice, Toast } from '../components/molecules'
+import { LoadingSkeleton, ResourceNotice, Toast } from '../components/molecules'
 import { SupervisorHeader, type SupervisorNavItem } from '../components/organisms/supervisor'
 import { ConsoleTemplate } from '../components/templates'
 import { useDashboardAlerts } from '../hooks/useDashboardAlerts'
@@ -19,9 +20,11 @@ import { RecoveryPage } from './supervisor/RecoveryPage'
 import { TicketSlaPage } from './supervisor/TicketSlaPage'
 import { WallboardPage } from './supervisor/WallboardPage'
 
+const PerformancePage = lazy(() => import('./supervisor/PerformancePage').then((module) => ({ default: module.PerformancePage })))
+
 /** Signed-in Supervisor Dashboard: loads the backend data and picks the page to show. */
 export function SupervisorDashboardPage({ name, token, onSignOut }: { name: string; token: string; onSignOut: () => void }) {
-  const [page, setPage] = useWorkspacePage<SupervisorNavItem>(supervisorRoutes, 'Wallboard')
+  const [page] = useWorkspacePage<SupervisorNavItem>(supervisorRoutes, 'Wallboard')
   const stream = useDashboardAlerts(token)
   const live = useSupervisorLive(page)
   const [notice, setNotice] = useState<string | null>(null)
@@ -32,7 +35,11 @@ export function SupervisorDashboardPage({ name, token, onSignOut }: { name: stri
     setTimeout(() => setNotice((current) => (current === message ? null : current)), 2800)
   }
 
-  const [performancePeriod, setPerformancePeriod] = useState<PeriodKey>('week')
+  const url = useWorkspaceSearch()
+  const preferredPeriod = useWorkspacePreferencesStore((state) => state.reportPeriod.SUPERVISOR)
+  const performancePeriod = url.option<PeriodKey>('period', ['today', 'week', 'month'], preferredPeriod)
+  const setReportPeriod = useWorkspacePreferencesStore((state) => state.setReportPeriod)
+  const setPerformancePeriod = (period: PeriodKey) => { setReportPeriod('SUPERVISOR', period); url.update({ period }) }
   const performance = usePerformanceData(page === 'Performa', performancePeriod, now)
 
   const snap = live.snapshot.data
@@ -42,16 +49,16 @@ export function SupervisorDashboardPage({ name, token, onSignOut }: { name: stri
   let content
   if (page === 'Performa') {
     content = (
-      <PerformancePage
+      <Suspense fallback={<LoadingSkeleton message="Memuat halaman performa…" layout="chart" />}><PerformancePage
         period={performancePeriod}
         onPeriodChange={setPerformancePeriod}
         calls={performance.data?.calls}
         roster={(snap?.snapshot.agents.roster ?? []).map((agent) => person(agent.id, agent.fullName, agent.employeeCode))}
         loadedAt={performance.data?.loadedAt ?? now}
         partial={performance.data?.partial}
-        notice={<ResourceNotice resource={performance} what="data performa tim" />}
+        notice={<ResourceNotice resource={performance} what="data performa tim" layout="chart" />}
         notify={notify}
-      />
+      /></Suspense>
     )
   } else if (page === 'Riwayat') content = <SupervisorHistoryPage now={now} roster={snap?.snapshot.agents.roster ?? []} />
   else if (page === 'Fraud Watchlist') content = <FraudWatchlistPage stream={stream} />
@@ -63,7 +70,7 @@ export function SupervisorDashboardPage({ name, token, onSignOut }: { name: stri
   return (
     <ConsoleTemplate
       header={
-        <SupervisorHeader active={page} onNavigate={setPage} name={name} hasNotifications={hasAlerts} onSignOut={onSignOut} />
+        <SupervisorHeader name={name} hasNotifications={hasAlerts} onSignOut={onSignOut} />
       }
       overlays={<Toast message={notice} />}
     >

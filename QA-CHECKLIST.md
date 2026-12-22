@@ -10,10 +10,10 @@ Jalankan `npm test` dari folder web app. Untuk pengecekan manual, gunakan browse
 | A-04 | Agent | Isi formulir verifikasi dengan tanggal lahir valid dan tanggal mustahil. | Formulir meneruskan jawaban valid dan menahan jawaban dengan tanggal mustahil. | Otomatis lulus |
 | S-01 | Supervisor | Gunakan filter status dengan daftar agent campuran. | Hanya agent dengan status yang dipilih tampil. Pesan kosong muncul jika tidak ada kecocokan. | Otomatis lulus |
 | S-02 | Supervisor | Pilih Paksa offline pada agent yang tersedia dan bandingkan dengan agent offline. | Aksi memakai ID agent yang dipilih. Tombol agent yang sudah offline dinonaktifkan. | Otomatis lulus |
-| S-03 | Supervisor | Buka dialog Paksa offline, lalu klik Batal. | Dialog tertutup dan status yang ditampilkan tetap sama. | Todo |
+| S-03 | Supervisor | Buka dialog Paksa offline, lalu klik Batal. | Dialog tertutup dan status yang ditampilkan tetap sama. | Otomatis lulus |
 | AD-01 | Admin | Buka halaman manajemen staf tanpa sesi. | Formulir login tampil. | Otomatis lulus |
 | S-04 | Supervisor | Dengan sesi supervisor, buka URL tiket agent. | UI mengarahkan pengguna ke workspace supervisor. | Otomatis lulus |
-| AD-03 | Admin | Buka formulir tambah staf, isi kolom, lalu klik Batal. | Dialog tertutup dan daftar staf tidak bertambah. | Todo |
-| AD-04 | Admin | Simulasikan respons gagal ketika menyimpan staf. | Pesan kesalahan tampil dan UI tidak menampilkan penambahan sebagai berhasil. | Todo |
+| AD-03 | Admin | Buka formulir tambah staf, isi kolom, lalu klik Batal. | Dialog tertutup dan daftar staf tidak bertambah. | Otomatis lulus |
+| AD-04 | Admin | Simulasikan respons gagal ketika menyimpan staf. | Pesan kesalahan tampil dan UI tidak menampilkan penambahan sebagai berhasil. | Otomatis lulus |
 
-Untuk item Todo, catat hasil aktual, status, dan langkah reproduksi jika ada perbedaan.
+Skenario S-03 diverifikasi pada `src/test/supervisor.test.tsx`. Skenario AD-03 dan AD-04 diverifikasi pada `src/test/formValidation.test.tsx`. Semua skenario tabel di atas menggunakan data sintetis dan mock API. Pengujian dengan backend aktif memerlukan lingkungan uji yang sesuai.

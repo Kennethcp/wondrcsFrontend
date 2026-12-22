@@ -20,7 +20,7 @@ function DeviceRow({
   check: Check
 }) {
   return (
-    <li className="flex items-center gap-3 rounded-2xl bg-surface px-3.5 py-3">
+    <li className="flex min-w-0 items-center gap-2 rounded-2xl bg-surface px-3.5 py-3">
       <span className="grid size-9 shrink-0 place-items-center rounded-full bg-white text-ink">
         <Icon className="size-4.5" />
       </span>
@@ -80,7 +80,7 @@ export function AudioReadinessCard() {
 
   return (
     <Card className="h-full gap-3" labelledBy="home-audio">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <Heading id="home-audio">Kesiapan audio</Heading>
         <span className="text-xs leading-4 text-ink-soft">perangkat ini</span>
       </div>
@@ -117,9 +117,10 @@ export function AudioReadinessCard() {
             {mic.error}
           </p>
         )}
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-2">
           <Button
             size="sm"
+            className="min-h-11 min-w-0 gap-1 px-2 whitespace-normal sm:min-h-9.5"
             variant={mic.testing ? 'dark' : 'outline'}
             onClick={() => (mic.testing ? mic.stop() : void mic.start())}
             disabled={!devices.supported || devices.permission === 'denied'}
@@ -129,6 +130,7 @@ export function AudioReadinessCard() {
           </Button>
           <Button
             size="sm"
+            className="min-h-11 min-w-0 gap-1 px-2 whitespace-normal sm:min-h-9.5"
             variant={playback ? 'dark' : 'outline'}
             aria-pressed={Boolean(playback)}
             onClick={() => {

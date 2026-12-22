@@ -1,3 +1,4 @@
+import { adminRoute } from '../lib/workspaceRoutes'
 import { WorkspaceHeader } from '../components/organisms/shell'
 import { ConsoleTemplate } from '../components/templates'
 import { initialsOf } from '../utilities/people'
@@ -10,8 +11,7 @@ export function AdminPage({ name, staffId, onSignOut }: { name: string; staffId:
         <WorkspaceHeader
           product="Admin Portal"
           items={['Manajemen Staf']}
-          active="Manajemen Staf"
-          onNavigate={() => undefined}
+          routes={{ 'Manajemen Staf': adminRoute }}
           user={{ name, subtitle: 'Admin', initials: initialsOf(name), tone: 'orange' }}
           onSignOut={onSignOut}
         />

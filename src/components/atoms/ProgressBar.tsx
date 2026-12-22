@@ -1,3 +1,7 @@
+/**
+ * Renders an accessible progress indicator.
+ * @param props - Current value, maximum, accessible label and optional fill color.
+ */
 export function ProgressBar({
   value,
   max,

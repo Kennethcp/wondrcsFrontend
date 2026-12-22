@@ -1,4 +1,5 @@
 import { Button } from '../atoms'
+import { LoadingSkeleton, type SkeletonLayout } from './LoadingSkeleton'
 
 /**
  * Loading or load-failure line for data from the backend, with a retry.
@@ -9,20 +10,17 @@ export function DataNotice({
   error,
   onRetry,
   what,
+  layout = 'rows',
 }: {
   loading: boolean
   error: string | null
   onRetry: () => void
   /** e.g. "riwayat panggilan" */
   what: string
+  layout?: SkeletonLayout
 }) {
   if (loading) {
-    return (
-      <p role="status" className="flex items-center gap-2.5 rounded-2xl bg-white px-5 py-3.5 text-sm leading-5 text-ink-soft shadow-card">
-        <span aria-hidden="true" className="size-4 shrink-0 animate-spin rounded-full border-2 border-hairline border-t-orange" />
-        Memuat {what}…
-      </p>
-    )
+    return <LoadingSkeleton message={`Memuat ${what}…`} layout={layout} className="rounded-2xl bg-white px-5 py-3.5 shadow-card" />
   }
   if (error) {
     return (

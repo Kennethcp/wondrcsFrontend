@@ -1,3 +1,4 @@
+import { useWorkspaceSearch } from '../../hooks/useWorkspaceSearch'
 import { useState } from 'react'
 import { toRecoveryItem } from '../../api/mappers'
 import { ResourceNotice } from '../../components/molecules'
@@ -13,7 +14,9 @@ import type { RecoveryKind } from '../../types'
 // callback-attempt or assignment endpoints yet, so the list is read-only.
 
 export function RecoveryPage({ live }: { live: SupervisorLive }) {
-  const [kind, setKind] = useState<RecoveryKind>('MISSED')
+  const url = useWorkspaceSearch()
+  const kind = url.option<RecoveryKind>('kind', ['MISSED', 'FAILED'], 'MISSED')
+  const setKind = (kind: RecoveryKind) => url.update({ kind })
   const [query, setQuery] = useState('')
 
   const recovery = (live.callbacks.data?.open.items ?? []).map(toRecoveryItem)

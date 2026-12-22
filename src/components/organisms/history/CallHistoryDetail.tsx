@@ -1,9 +1,11 @@
 import { useId } from 'react'
-import { getCall, getCallEvents } from '../../../api/endpoints'
+import { toCallRecord } from '../../../api/mappers'
+import { getCall, getCallEvents, getStaff } from '../../../api/endpoints'
+import { UserFacingError } from '../../../api/http'
 import { useResource } from '../../../hooks/useResource'
 import { timeline } from '../../../lib/staffApi'
 import { CALL_OUTCOME } from '../../../lib/tones'
-import type { CallRecord } from '../../../types'
+import type { CallHistoryAgent, CallRecord } from '../../../types'
 import { callDurationLabel } from '../../../utilities/agentHistory'
 import { longDate } from '../../../utilities/date'
 import { CALLER_MODE_LABEL, categoryLabel, verificationLabel } from '../../../utilities/labels'
@@ -19,14 +21,27 @@ function dateTime(value: string | null) {
   return `${longDate(at)}, ${timeOfDay(at)}`
 }
 
-export function CallHistoryDetail({ call, onClose }: { call: CallRecord; onClose: () => void }) {
+export function CallHistoryDetail({ callId, call: knownCall, agents, agentId, onClose }: { callId: string; call?: CallRecord; agents?: readonly CallHistoryAgent[]; agentId?: number; onClose: () => void }) {
   const id = useId()
-  const detail = useResource(`history-detail:${call.id}`, (signal) => getCall(call.id, signal))
-  const events = useResource(`history-events:${call.id}`, async (signal) => {
-    const result = await getCallEvents(call.id, signal)
+  const detail = useResource(`history-detail:${callId}`, async (signal) => {
+    const result = await getCall(callId, signal)
+    if (agentId !== undefined && result.agentId !== agentId) throw new UserFacingError('Panggilan ini tidak termasuk riwayat Anda.')
+    return result
+  })
+  const mayLoadEvents = agentId === undefined || knownCall !== undefined || detail.data !== undefined
+  const events = useResource(mayLoadEvents ? `history-events:${callId}` : null, async (signal) => {
+    const result = await getCallEvents(callId, signal)
     return result.map(timeline).sort((a, b) => a.at - b.at)
   })
-  const result = CALL_OUTCOME[call.outcome]
+  const assignedId = detail.data?.agentId
+  const knownAgent = agents?.find((agent) => agent.id === String(assignedId))
+  const assigned = useResource(agents && assignedId != null && !knownAgent && !knownCall?.agent ? `history-detail-agent:${assignedId}` : null, (signal) => getStaff(assignedId!, signal))
+  const fetchedCall = detail.data ? toCallRecord(detail.data) : undefined
+  if (fetchedCall && agents) {
+    fetchedCall.agent = assignedId == null ? null : knownAgent ?? { id: String(assignedId), name: assigned.data?.fullName ?? `Agent #${assignedId}` }
+  }
+  const call = knownCall ?? fetchedCall
+  const result = call ? CALL_OUTCOME[call.outcome] : undefined
 
   return (
     <Modal open onClose={onClose} labelledBy={id} className="max-w-3xl">
@@ -34,12 +49,12 @@ export function CallHistoryDetail({ call, onClose }: { call: CallRecord; onClose
         <div className="flex flex-wrap items-start justify-between gap-3 border-b border-hairline pb-5">
           <div className="min-w-0">
             <h2 id={id} className="text-xl font-bold">Detail panggilan</h2>
-            <p className="mt-1 break-all font-mono text-xs text-ink-soft">{call.id}</p>
+            <p className="mt-1 break-all font-mono text-xs text-ink-soft">{callId}</p>
           </div>
           <Button onClick={onClose} data-autofocus size="sm">Tutup</Button>
         </div>
 
-        <div className="mt-5 rounded-2xl bg-surface p-4">
+        {call && result && <div className="mt-5 rounded-2xl bg-surface p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="min-w-0">
               <p className="text-sm font-bold">{call.name}</p>
@@ -56,7 +71,7 @@ export function CallHistoryDetail({ call, onClose }: { call: CallRecord; onClose
             <DataItem label="Kategori" value={categoryLabel(call.category)} />
             <DataItem label="Verifikasi" value={verificationLabel(call.verification)} />
           </dl>
-        </div>
+        </div>}
 
         <section className="mt-6 flex flex-col gap-4" aria-label="Informasi panggilan">
           <h3 className="text-base font-bold">Informasi panggilan</h3>
@@ -79,13 +94,13 @@ export function CallHistoryDetail({ call, onClose }: { call: CallRecord; onClose
           )}
         </section>
 
-        <section className="mt-6 flex flex-col gap-4 border-t border-hairline pt-5" aria-label="Timeline panggilan">
+        {mayLoadEvents && <section className="mt-6 flex flex-col gap-4 border-t border-hairline pt-5" aria-label="Timeline panggilan">
           <h3 className="text-base font-bold">Timeline panggilan</h3>
           <ResourceNotice resource={events} what="timeline panggilan" />
           {events.data && (events.data.length
             ? <Timeline events={events.data} label="Riwayat event panggilan" />
             : <p className="text-sm text-ink-soft">Belum ada event panggilan.</p>)}
-        </section>
+        </section>}
       </div>
     </Modal>
   )

@@ -31,6 +31,10 @@ type PillProps = {
   children: ReactNode
 }
 
+/**
+ * Renders a semantic status badge.
+ * @param props - Status tone, optional status dot and size, and badge content.
+ */
 export function Pill({ tone, dot = false, size = 'sm', children }: PillProps) {
   const t = TONES[tone]
   return (

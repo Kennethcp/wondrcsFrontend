@@ -21,9 +21,10 @@ function CurrentPath() {
 }
 
 function openWorkspace(path: string, session: Session | null) {
+  saveWorkspaceSession(session)
   view = render(
     <MemoryRouter initialEntries={[path]}>
-      <App initialSession={session} />
+      <App />
       <CurrentPath />
     </MemoryRouter>,
     { container: testContainer },
@@ -102,6 +103,8 @@ it('kembali ke halaman yang diminta setelah login', async () => {
   openWorkspace('/agent/tiket', null)
   await userEvent.type(await screen.findByLabelText(/email/i), 'agent1@dev.local')
   await userEvent.type(screen.getByLabelText(/password/i), 'rahasia')
+  expect(screen.getByRole('button', { name: 'Masuk' })).toBeDisabled()
+  await userEvent.click(screen.getByRole('checkbox', { name: /menyetujui pemrosesan data/i }))
   await userEvent.click(screen.getByRole('button', { name: 'Masuk' }))
   expect(await screen.findByRole('heading', { name: 'Konsol Agent' })).toBeVisible()
   expect(screen.getByLabelText('URL aktif')).toHaveTextContent('/agent/tiket')

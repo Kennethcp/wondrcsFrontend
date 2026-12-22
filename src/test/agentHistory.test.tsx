@@ -42,7 +42,7 @@ afterEach(() => {
 it('menyamakan riwayat agent di beranda dan riwayat dari semua halaman serta pembaruan realtime', async () => {
   const date = new Date().toISOString()
   const session: Session = {
-    token: 'agent-test', expiresAt: '2030-01-01T00:00:00Z',
+    token: 'agent-test', expiresAt: new Date(Date.now() + 900_000).toISOString(),
     staff: { id: 1, fullName: 'Agent Uji', role: 'AGENT', agent: { employeeCode: 'AGT-01', availability: 'AVAILABLE', statusChangedAt: date } },
   }
 
@@ -94,7 +94,7 @@ it('menyamakan riwayat agent di beranda dan riwayat dari semua halaman serta pem
   expect(within(today).getByText('Panggilan selesai').parentElement).toHaveTextContent('3')
   expect(within(today).getByText('AHT').parentElement).toHaveTextContent('01:01')
 
-  await user.click(screen.getByRole('button', { name: 'Riwayat' }))
+  await user.click(screen.getByRole('link', { name: 'Riwayat' }))
   const table = screen.getByRole('table')
   expect(screen.queryByRole('combobox', { name: 'Filter Agent' })).not.toBeInTheDocument()
   expect(within(table).getAllByText('CALL-PAGE-1')).toHaveLength(1)

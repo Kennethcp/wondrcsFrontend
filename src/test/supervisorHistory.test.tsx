@@ -1,9 +1,10 @@
 import { render, screen, waitFor, within } from '@testing-library/react/pure'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router'
+import { MemoryRouter, useLocation } from 'react-router'
 import { afterEach, beforeEach, expect, it, vi, type MockInstance } from 'vitest'
 import type { ApiStaff, ApiStaffCall } from '../api/types'
 import App from '../App'
+import { saveWorkspaceSession } from '../lib/workspaceSession'
 import type { Session } from '../lib/staffApi'
 
 vi.mock('../hooks/useDashboardAlerts', () => ({
@@ -16,9 +17,14 @@ vi.mock('../hooks/useSupervisorLive', () => ({
   },
 }))
 
+function CurrentUrl() {
+  const { pathname, search } = useLocation()
+  return <output aria-label="URL aktif">{pathname + search}</output>
+}
+
 const session: Session = {
   token: 'supervisor-test',
-  expiresAt: '2030-01-01T00:00:00Z',
+  expiresAt: new Date(Date.now() + 900_000).toISOString(),
   staff: { id: 30, fullName: 'Supervisor Uji', role: 'SUPERVISOR', agent: null },
 }
 
@@ -51,6 +57,7 @@ beforeEach(() => {
 
 afterEach(() => {
   view?.unmount()
+  saveWorkspaceSession(null)
   testContainer.remove()
   releaseSecondPage()
   fetchMock.mockRestore()
@@ -90,12 +97,13 @@ it('menampilkan menu supervisor, riwayat semua halaman, filter Agent dan detail 
   })
 
   const user = userEvent.setup()
+  saveWorkspaceSession(session)
   view = render(
-    <MemoryRouter initialEntries={['/supervisor/riwayat']}><App initialSession={session} /></MemoryRouter>,
+    <MemoryRouter initialEntries={['/supervisor/riwayat']}><App /><CurrentUrl /></MemoryRouter>,
     { container: testContainer },
   )
   expect(await screen.findByRole('heading', { name: 'Riwayat panggilan' })).toBeVisible()
-  expect(screen.getByRole('button', { name: 'Riwayat' })).toHaveAttribute('aria-current', 'page')
+  expect(screen.getByRole('link', { name: 'Riwayat' })).toHaveAttribute('aria-current', 'page')
   await screen.findByText('Menampilkan 15 panggilan yang sudah dimuat')
   await waitFor(() => expect(staffPages).toEqual([1]))
   expect(callPages).toEqual([{ page: 1, pageSize: 15 }])
@@ -124,10 +132,12 @@ it('menampilkan menu supervisor, riwayat semua halaman, filter Agent dan detail 
   await user.selectOptions(screen.getByRole('combobox', { name: 'Filter bulan' }), '2026-11')
   await user.click(await screen.findByRole('button', { name: 'Lihat detail panggilan CALL-OLD' }))
   const dialog = screen.getByRole('dialog', { name: 'Detail panggilan' })
+  expect(screen.getByLabelText('URL aktif')).toHaveTextContent('/supervisor/riwayat/CALL-OLD?agent=2&month=2026-11')
   expect(within(dialog).getByText('Agent Dua')).toBeVisible()
   expect(await within(dialog).findByText('Catatan dari Agent Dua.')).toBeVisible()
   expect(await within(dialog).findByText('Panggilan berakhir')).toBeVisible()
   await user.click(within(dialog).getByRole('button', { name: 'Tutup' }))
+  expect(screen.getByLabelText('URL aktif')).toHaveTextContent('/supervisor/riwayat?agent=2&month=2026-11')
 
   await user.selectOptions(screen.getByRole('combobox', { name: 'Filter bulan' }), '')
   await user.selectOptions(filter, 'unassigned')
@@ -139,4 +149,31 @@ it('menampilkan menu supervisor, riwayat semua halaman, filter Agent dan detail 
   await user.type(screen.getByRole('searchbox', { name: 'Cari riwayat' }), 'Agent Dua')
   expect(await screen.findByText('Menampilkan 1 dari 1 panggilan')).toBeVisible()
   expect(screen.getByText('CALL-OLD')).toBeVisible()
+  expect(screen.getByLabelText('URL aktif')).not.toHaveTextContent('Agent Dua')
+})
+
+
+it('membuka detail dari URL langsung di luar 15 panggilan terbaru dan mempertahankan filter', async () => {
+  const old = { ...call('DEEP-CALL', 2, '2026-11-19T08:00:00.000Z'), agentNotes: 'Detail dari tautan langsung.' }
+  const requested = [] as string[]
+  fetchMock.mockImplementation(async (input) => {
+    const url = new URL(String(input))
+    requested.push(url.pathname)
+    if (url.pathname === '/api/calls') return Response.json({ success: true, data: { items: [], page: 1, pageSize: 15, total: 0 } })
+    if (url.pathname === '/api/staff') return Response.json({ success: true, data: { items: [], page: 1, pageSize: 100, total: 0 } })
+    if (url.pathname === '/api/staff/2') return Response.json({ success: true, data: staff(2, 'Agent Dua') })
+    if (url.pathname === '/api/calls/DEEP-CALL') return Response.json({ success: true, data: old })
+    if (url.pathname === '/api/calls/DEEP-CALL/events') return Response.json({ success: true, data: [] })
+    return Response.json({ success: false, error: { code: 'NOT_FOUND' } }, { status: 404 })
+  })
+  saveWorkspaceSession(session)
+  view = render(<MemoryRouter initialEntries={['/supervisor/riwayat/DEEP-CALL?month=2026-11&limit=30']}><App /><CurrentUrl /></MemoryRouter>, { container: testContainer })
+  const dialog = await screen.findByRole('dialog', { name: 'Detail panggilan' })
+  expect(await within(dialog).findByText('Detail dari tautan langsung.')).toBeVisible()
+  expect(await within(dialog).findByText('Agent Dua')).toBeVisible()
+  expect(requested.filter((path) => path === '/api/calls/DEEP-CALL')).toHaveLength(1)
+  await userEvent.click(within(dialog).getByRole('button', { name: 'Tutup' }))
+  expect(screen.getByLabelText('URL aktif')).toHaveTextContent('/supervisor/riwayat?month=2026-11&limit=30')
+  expect(screen.getByLabelText('Filter bulan')).toHaveValue('2026-11')
+  expect(screen.getByLabelText('Jumlah tampilan')).toHaveValue('30')
 })

@@ -1,3 +1,4 @@
+import { MAX_CALL_NOTES } from '../../../utilities/validation'
 import { timeOfDay } from '../../../utilities/time'
 import type { CallSession } from '../../../types'
 import { Button, Card, Heading, TextArea } from '../../atoms'
@@ -27,11 +28,15 @@ export function NotesCard({
       <TextArea
         aria-labelledby="notes-title"
         value={call.notes}
+        maxLength={MAX_CALL_NOTES}
+        aria-describedby="notes-title-length"
+        aria-invalid={call.notes.length > MAX_CALL_NOTES}
         disabled={saving}
         onChange={(e) => onChange(e.target.value)}
         placeholder="Tulis ringkasan keluhan, tindakan, dan janji tindak lanjut…"
         className="min-h-40 flex-1 leading-5.25"
       />
+      <p id="notes-title-length" className="text-right text-xs text-ink-soft" aria-live="polite">{call.notes.length}/{MAX_CALL_NOTES} karakter</p>
       <p className="text-xs leading-4.5 text-[#8c8c8c]" aria-live="polite">
         {saving ? 'Menyimpan catatan…' : call.notesSavedAt ? `Disimpan ${timeOfDay(call.notesSavedAt)}` : 'Belum ada catatan'}
       </p>
@@ -46,7 +51,7 @@ export function NotesCard({
         <Button variant="primary" size="lg" onClick={onCreateTicket} disabled={!canCreateTicket || disabled} className="mt-1 h-12 text-[15px]">
           Buat Mini-Ticket
         </Button>
-        <Button variant="outline" onClick={onSave} disabled={!call.notes || saving || disabled}>
+        <Button variant="outline" onClick={onSave} disabled={!call.notes || call.notes.length > MAX_CALL_NOTES || saving || disabled}>
           {saving ? 'Menyimpan…' : 'Simpan catatan'}
         </Button>
       </div>

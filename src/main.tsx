@@ -6,12 +6,12 @@ import App from './App.tsx'
 import { restoreWorkspaceSession } from './lib/workspaceSession'
 
 // Also sets the access token for API calls and starts renewing it.
-const initialSession = restoreWorkspaceSession()
+restoreWorkspaceSession()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
-      <App initialSession={initialSession} />
+      <App />
     </BrowserRouter>
   </StrictMode>,
 )

@@ -1,3 +1,4 @@
+import { MemoryRouter } from 'react-router'
 import { render, screen, within } from '@testing-library/react/pure'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
@@ -106,7 +107,7 @@ it('mencari tiket dari beberapa kolom dan menggabungkan pencarian dengan filter 
     callbacks: emptyResource,
     tickets: { ...emptyResource, data: { items } },
   }
-  view = render(<TicketSlaPage live={live} now={Date.parse('2026-12-19T08:00:00.000Z')} notify={notify} />, { container: testContainer })
+  view = render(<MemoryRouter><TicketSlaPage live={live} now={Date.parse('2026-12-19T08:00:00.000Z')} notify={notify} /></MemoryRouter>, { container: testContainer })
 
   const search = screen.getByRole('searchbox', { name: 'Cari tiket' })
   await user.type(search, ' tkt-02 ')

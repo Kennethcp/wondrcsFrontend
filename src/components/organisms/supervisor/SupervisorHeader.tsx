@@ -1,3 +1,4 @@
+import { supervisorRoutes } from '../../../lib/workspaceRoutes'
 import { initialsOf } from '../../../utilities/people'
 import { WorkspaceHeader } from '../shell'
 
@@ -6,14 +7,10 @@ export type SupervisorNavItem = (typeof SUPERVISOR_NAV)[number]
 
 /** Supervisor Dashboard header. */
 export function SupervisorHeader({
-  active,
-  onNavigate,
   name,
   hasNotifications = false,
   onSignOut,
 }: {
-  active: SupervisorNavItem
-  onNavigate: (item: SupervisorNavItem) => void
   name: string
   hasNotifications?: boolean
   onSignOut?: () => void
@@ -22,8 +19,7 @@ export function SupervisorHeader({
     <WorkspaceHeader
       product="Supervisor Dashboard"
       items={SUPERVISOR_NAV}
-      active={active}
-      onNavigate={onNavigate}
+      routes={supervisorRoutes}
       user={{
         name,
         subtitle: 'Supervisor',

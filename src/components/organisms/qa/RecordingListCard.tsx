@@ -39,7 +39,7 @@ export function RecordingListCard({
           Belum ada rekaman. Panggilan hanya direkam bila nasabah menekan tombol 1.
         </p>
       ) : (
-        <ul className="flex flex-col gap-2">
+        <ul className="flex max-h-80 flex-col gap-2 overflow-y-auto overscroll-y-contain p-1 xl:max-h-none xl:overflow-visible" aria-label="Daftar pilihan rekaman" tabIndex={0}>
           {recordings.map((r) => {
             const selected = r.id === selectedId
             return (

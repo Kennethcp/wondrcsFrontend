@@ -69,9 +69,9 @@ export function CallHistoryFilters({
         placeholder={agentOptions ? "Cari Call UUID, penelepon, atau Agent" : "Cari Call UUID, nama, nomor, atau kategori"}
         value={query}
         onChange={(e) => onQueryChange(e.target.value)}
-        className="h-11 max-w-90 flex-1 basis-64"
+        className="h-11 min-w-0 max-w-90 flex-1 basis-full sm:basis-64"
       />
-      <div className="max-w-full overflow-x-auto">
+      <div className="min-w-0 max-w-full overflow-x-auto">
         <SegmentedControl options={OUTCOME_OPTIONS} value={outcome} onChange={onOutcomeChange} label="Filter hasil" size="lg" />
       </div>
       <Select aria-label="Filter kategori" value={category} onChange={(e) => onCategoryChange(e.target.value as CategoryFilter)}>
@@ -82,11 +82,11 @@ export function CallHistoryFilters({
           </option>
         ))}
       </Select>
-      <div className="flex flex-wrap items-end gap-3">
+      <div className="flex w-full flex-wrap items-end gap-3 sm:w-auto">
         {agentOptions && (
-          <label className="flex flex-col gap-1 text-xs font-medium text-ink-soft">
+          <label className="flex min-w-0 flex-1 basis-32 flex-col gap-1 text-xs font-medium text-ink-soft sm:flex-initial sm:basis-auto">
             Filter Agent
-            <Select value={agent} onFocus={onAgentFocus} onChange={(e) => onAgentChange(e.target.value)} className="min-w-40">
+            <Select value={agent} onFocus={onAgentFocus} onChange={(e) => onAgentChange(e.target.value)} className="min-w-0 max-w-full sm:min-w-40">
               <option value="">Semua Agent</option>
               {agentOptions.map(({ value, label }) => (
                 <option key={value} value={value}>{label}</option>
@@ -94,16 +94,16 @@ export function CallHistoryFilters({
             </Select>
           </label>
         )}
-        <label className="flex flex-col gap-1 text-xs font-medium text-ink-soft">
+        <label className="flex min-w-0 flex-1 basis-32 flex-col gap-1 text-xs font-medium text-ink-soft sm:flex-initial sm:basis-auto">
           Filter bulan
-          <Select value={month} onFocus={onMonthFocus} onChange={(e) => onMonthChange(e.target.value)} className="min-w-40">
+          <Select value={month} onFocus={onMonthFocus} onChange={(e) => onMonthChange(e.target.value)} className="min-w-0 max-w-full sm:min-w-40">
             <option value="">Semua bulan</option>
             {monthOptions.map(({ value, label }) => (
               <option key={value} value={value}>{label}</option>
             ))}
           </Select>
         </label>
-        <label className="flex flex-col gap-1 text-xs font-medium text-ink-soft">
+        <label className="flex min-w-0 flex-1 basis-32 flex-col gap-1 text-xs font-medium text-ink-soft sm:flex-initial sm:basis-auto">
           Jumlah tampilan
           <Select value={limit} onChange={(e) => onLimitChange(e.target.value as HistoryLimit)}>
             {DISPLAY_LIMITS.map((value) => (

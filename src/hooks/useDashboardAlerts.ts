@@ -7,6 +7,8 @@ type Alert = { kind: WatchAlertType; callUuid: string; agentId: number | null; a
 export function useDashboardAlerts(token: string) {
   const [alerts, setAlerts] = useState<Alert[]>([])
   const [connected, setConnected] = useState(false)
+  const [error, setError] = useState(false)
+  const [version, setVersion] = useState(0)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -26,6 +28,7 @@ export function useDashboardAlerts(token: string) {
         if (!response.ok || !response.body || !response.headers.get('content-type')?.includes('text/event-stream')) return
         connectedAt = Date.now()
         setConnected(true)
+        setError(false)
         const reader = response.body.pipeThrough(new TextDecoderStream()).getReader()
         let buffer = ''
         while (!controller.signal.aborted) {
@@ -50,6 +53,7 @@ export function useDashboardAlerts(token: string) {
       } finally {
         if (!controller.signal.aborted) {
           setConnected(false)
+          setError(true)
           if (connectedAt !== undefined && Date.now() - connectedAt >= 30_000) retryDelay = 5_000
           retry = window.setTimeout(connect, retryDelay)
           retryDelay = Math.min(retryDelay * 2, 60_000)
@@ -62,7 +66,7 @@ export function useDashboardAlerts(token: string) {
       controller.abort()
       window.clearTimeout(retry)
     }
-  }, [token])
+  }, [token, version])
 
-  return { alerts, connected }
+  return { alerts, connected, error, retry: () => { setError(false); setVersion((previous) => previous + 1) } }
 }

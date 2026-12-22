@@ -5,7 +5,7 @@ import { Card, Pill } from '../../atoms'
 export function ConsentCard({ call }: { call: CallSession }) {
   return (
     <Card className="gap-2.5 py-5" labelledBy="consent-title">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="consent-title" className="text-[15px] leading-5.5 font-bold">
           Persetujuan rekaman
         </h2>

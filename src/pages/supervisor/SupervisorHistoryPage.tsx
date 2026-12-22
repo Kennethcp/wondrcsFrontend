@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { useHistoryRoute } from '../../hooks/useHistoryRoute'
+import { supervisorRoutes } from '../../lib/workspaceRoutes'
 import { getStaff, listCalls, listRecentCalls, listStaff } from '../../api/endpoints'
 import { isHistoryCall, toCallRecord } from '../../api/mappers'
 import type { ApiRosterEntry } from '../../api/types'
@@ -6,11 +8,13 @@ import { ResourceNotice } from '../../components/molecules'
 import { useHistorySearch } from '../../hooks/useHistorySearch'
 import { useResource } from '../../hooks/useResource'
 import type { CallHistoryAgent, CallRecord } from '../../types'
-import { DEFAULT_HISTORY_QUERY, matchesHistoryQuery, type HistoryQuery } from '../../utilities/agentHistory'
+import { DEFAULT_HISTORY_QUERY, matchesHistoryQuery } from '../../utilities/agentHistory'
 import { HistoryPage } from '../HistoryPage'
 
 export function SupervisorHistoryPage({ now, roster }: { now: number; roster: readonly ApiRosterEntry[] }) {
-  const [filters, setFilters] = useState<HistoryQuery | null>(null)
+  const historyRoute = useHistoryRoute(supervisorRoutes.Riwayat, true)
+  const [forceSearch, setForceSearch] = useState(false)
+  const filters = historyRoute.hasFilters || forceSearch ? historyRoute.filters : null
   const [monthExplore, setMonthExplore] = useState(false)
   const [agentPage, setAgentPage] = useState(1)
   const [directory, setDirectory] = useState<CallHistoryAgent[]>([])
@@ -82,10 +86,14 @@ export function SupervisorHistoryPage({ now, roster }: { now: number; roster: re
       ready={recent.data !== undefined}
       partial={!search.complete}
       summaryPartial={recent.data?.complete !== true}
-      onFiltersChange={setFilters}
+      filters={historyRoute.filters}
+      onFiltersChange={(next) => { setForceSearch(true); historyRoute.setFilters(next) }}
+      selectedId={historyRoute.selectedId}
+      onOpenDetail={historyRoute.openDetail}
+      onCloseDetail={historyRoute.closeDetail}
       onMonthExplore={() => setMonthExplore(true)}
       oldestMonth={oldest.data}
-      onLoadMore={search.canLoadMore ? search.loadMore : !filters && !recent.data?.complete && base.length < 15 ? () => setFilters(DEFAULT_HISTORY_QUERY) : undefined}
+      onLoadMore={search.canLoadMore ? search.loadMore : !filters && !recent.data?.complete && base.length < 15 ? () => setForceSearch(true) : undefined}
       onAgentExplore={() => { if (moreAgents && !staff.loading) setAgentPage((page) => page + 1) }}
       moreAgents={moreAgents && !staff.loading}
       notice={(

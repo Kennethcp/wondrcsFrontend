@@ -76,7 +76,7 @@ export function WallboardPage({
       description={`Read-only · diperbarui tiap ${SNAPSHOT_POLL_MS / 1000} detik · ${longDate(now)} ${timeOfDay(now)}`}
       actions={<LivePill via={`${SNAPSHOT_POLL_MS / 1000} dtk`} />}
     >
-      <ResourceNotice resource={live.snapshot} what="data wallboard" />
+      <ResourceNotice resource={live.snapshot} what="data wallboard" layout="cards" />
       {snap && (
         <WallboardTemplate
           queues={<QueueOverview calls={queue} now={now} />}

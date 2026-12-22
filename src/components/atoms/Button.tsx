@@ -23,6 +23,10 @@ export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   size?: keyof typeof SIZES
 }
 
+/**
+ * Renders a consistent workspace button.
+ * @param props - Native button attributes plus the visual variant and size; defaults to a non-submit button.
+ */
 export function Button({ variant = 'outline', size = 'md', className = '', type = 'button', ...props }: ButtonProps) {
   return (
     <button

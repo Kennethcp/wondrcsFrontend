@@ -18,7 +18,7 @@ export function ClosingChecklistCard({ call, onFinish, pending = false, disabled
           </ChecklistItem>
         ))}
       </ul>
-      <Button variant="outline" className="mt-2 h-11 w-full" onClick={onFinish} disabled={pending || disabled}>
+      <Button variant="outline" className="mt-2 min-h-11 w-full px-3 whitespace-normal" onClick={onFinish} disabled={pending || disabled}>
         {pending ? 'Memproses…' : 'Kembali AVAILABLE sekarang'}
       </Button>
     </Card>

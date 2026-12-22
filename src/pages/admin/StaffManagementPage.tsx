@@ -1,12 +1,14 @@
-import { useRef, useState, type FormEvent } from 'react'
+import { useWorkspaceSearch } from '../../hooks/useWorkspaceSearch'
+import { useId, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import { createStaff, deactivateStaff, forceAgentOffline, listStaff, updateStaff } from '../../api/endpoints'
 import { errorMessage } from '../../api/http'
 import type { ApiStaff, ApiStaffRole } from '../../api/types'
-import { Modal } from '../../components/molecules'
+import { Field, Modal } from '../../components/molecules'
 import { Button, Card, Heading } from '../../components/atoms'
 import { ResourceNotice } from '../../components/molecules/ResourceNotice'
 import { PageTemplate } from '../../components/templates'
 import { useResource } from '../../hooks/useResource'
+import { validateStaffEmail, validateStaffPassword, validateText } from '../../utilities/validation'
 import { FLOOR_STATUS_LABEL, STAFF_ROLE_LABEL } from '../../utilities/labels'
 
 type Action =
@@ -15,24 +17,52 @@ type Action =
 
 const fieldClass = 'h-10 w-full rounded-xl border border-hairline bg-white px-3'
 const roles: ApiStaffRole[] = ['AGENT', 'SUPERVISOR', 'ADMIN']
+type StaffDraft = { fullName: string; email: string; employeeCode: string; password: string }
+const EMPTY_DRAFT: StaffDraft = { fullName: '', email: '', employeeCode: '', password: '' }
 
 export function StaffManagementPage({ currentStaffId }: { currentStaffId: number }) {
   const [action, setAction] = useState<Action | null>(null)
+  const id = useId()
   const [role, setRole] = useState<ApiStaffRole>('AGENT')
+  const [draft, setDraft] = useState<StaffDraft>(EMPTY_DRAFT)
+  const [touched, setTouched] = useState<Partial<Record<keyof StaffDraft, boolean>>>({})
+  const [reactivate, setReactivate] = useState(false)
   const [pending, setPending] = useState(false)
   const saving = useRef(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
-  const [page, setPage] = useState(1)
+  const url = useWorkspaceSearch()
+  const page = url.page()
+  const setPage = (page: number) => url.update({ page })
   const staff = useResource(`staff-${page}`, (signal) => listStaff(page, signal))
   const data = staff.data
   const member = action && 'member' in action ? action.member : undefined
   const isProfile = action?.kind === 'create' || action?.kind === 'edit'
+  const errors: Record<keyof StaffDraft, string | undefined> = {
+    fullName: validateText(draft.fullName, 'Nama lengkap', 100),
+    email: validateStaffEmail(draft.email),
+    employeeCode: role === 'AGENT' ? validateText(draft.employeeCode, 'Kode agent', 20) : undefined,
+    password: validateStaffPassword(draft.password, action?.kind === 'create'),
+  }
+  const invalid = isProfile && Object.values(errors).some(Boolean)
+  const fieldError = (field: keyof StaffDraft) => touched[field] ? errors[field] : undefined
+  function changeField(field: keyof StaffDraft, value: string) {
+    setDraft((previous) => ({ ...previous, [field]: value }))
+    setTouched((previous) => ({ ...previous, [field]: true }))
+  }
+  function fieldProps(field: keyof StaffDraft) {
+    const error = fieldError(field)
+    return { id: `${id}-${field}`, name: field, value: draft[field], onChange: (event: ChangeEvent<HTMLInputElement>) => changeField(field, event.target.value), onBlur: () => setTouched((previous) => ({ ...previous, [field]: true })), 'aria-invalid': Boolean(error), 'aria-describedby': error ? `${id}-${field}-error` : undefined, className: `${fieldClass} ${error ? 'border-danger-soft' : ''}` }
+  }
 
   function open(next: Action) {
     setError('')
     setNotice('')
-    setRole('member' in next ? next.member.role : 'AGENT')
+    const member = 'member' in next ? next.member : undefined
+    setRole(member?.role ?? 'AGENT')
+    setDraft({ fullName: member?.fullName ?? '', email: member?.email ?? '', employeeCode: member?.agent?.employeeCode ?? '', password: '' })
+    setTouched({})
+    setReactivate(false)
     setAction(next)
   }
 
@@ -43,20 +73,12 @@ export function StaffManagementPage({ currentStaffId }: { currentStaffId: number
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!action || saving.current) return
-    const form = new FormData(event.currentTarget)
-    const fullName = String(form.get('fullName') ?? '').trim()
-    const email = String(form.get('email') ?? '').trim()
-    const employeeCode = String(form.get('employeeCode') ?? '').trim()
-    const password = String(form.get('password') ?? '')
+    const { password } = draft
+    const fullName = draft.fullName.trim()
+    const email = draft.email.trim()
+    const employeeCode = draft.employeeCode.trim()
     setError('')
-    if (isProfile && (!fullName || (role === 'AGENT' && !employeeCode))) {
-      setError('Nama lengkap dan kode agent wajib diisi sesuai peran.')
-      return
-    }
-    if (new TextEncoder().encode(password).length > 72) {
-      setError('Password maksimal 72 byte.')
-      return
-    }
+    if (invalid) return
 
     saving.current = true
     setPending(true)
@@ -68,7 +90,7 @@ export function StaffManagementPage({ currentStaffId }: { currentStaffId: number
         await updateStaff(action.member.id, {
           ...profile,
           ...(password ? { password } : {}),
-          ...(form.has('reactivate') ? { isActive: true } : {}),
+          ...(reactivate ? { isActive: true } : {}),
         })
       } else if (action.kind === 'deactivate') {
         await deactivateStaff(action.member.id)
@@ -138,7 +160,7 @@ export function StaffManagementPage({ currentStaffId }: { currentStaffId: number
           </>
         )}
       </Card>
-      <Modal open={Boolean(action)} onClose={close} labelledBy="staff-action-title">
+      <Modal open={Boolean(action)} onClose={close} labelledBy="staff-action-title" className="max-w-xl">
         <form className="flex max-h-[85vh] flex-col gap-4 overflow-y-auto p-6" onSubmit={submit}>
           <Heading id="staff-action-title">
             {action?.kind === 'create' ? 'Tambah akun staf' : action?.kind === 'edit' ? 'Edit akun staf' :
@@ -146,16 +168,16 @@ export function StaffManagementPage({ currentStaffId }: { currentStaffId: number
           </Heading>
           {isProfile ? (
             <fieldset disabled={pending} className="grid gap-3">
-              <label>Nama lengkap<input name="fullName" className={fieldClass} defaultValue={member?.fullName} required maxLength={100} /></label>
-              <label>Email staf<input name="email" type="email" className={fieldClass} defaultValue={member?.email} required maxLength={150} /></label>
+              <Field label="Nama lengkap" htmlFor={`${id}-fullName`} error={fieldError('fullName')}><input {...fieldProps('fullName')} required maxLength={100} /></Field>
+              <Field label="Email staf" htmlFor={`${id}-email`} error={fieldError('email')}><input {...fieldProps('email')} type="email" required maxLength={150} /></Field>
               <label>Peran<select className={fieldClass} value={role} disabled={action?.kind === 'edit'} onChange={(event) => setRole(event.target.value as ApiStaffRole)}>
                 {roles.map((value) => <option key={value} value={value}>{STAFF_ROLE_LABEL[value]}</option>)}
               </select></label>
-              {role === 'AGENT' && <label>Kode agent<input name="employeeCode" className={fieldClass} defaultValue={member?.agent?.employeeCode} required maxLength={20} /></label>}
-              <label>{action?.kind === 'create' ? 'Password' : 'Password baru (opsional)'}
-                <input name="password" type="password" autoComplete="new-password" className={fieldClass} required={action?.kind === 'create'} minLength={8} maxLength={72} />
-              </label>
-              {member && !member.isActive && <label className="flex gap-2"><input type="checkbox" name="reactivate" /> Aktifkan kembali akun</label>}
+              {role === 'AGENT' && <Field label="Kode agent" htmlFor={`${id}-employeeCode`} error={fieldError('employeeCode')}><input {...fieldProps('employeeCode')} required maxLength={20} /></Field>}
+              <Field label={action?.kind === 'create' ? 'Password' : 'Password baru (opsional)'} htmlFor={`${id}-password`} error={fieldError('password')}>
+                <input {...fieldProps('password')} type="password" autoComplete="new-password" required={action?.kind === 'create'} minLength={8} maxLength={72} />
+              </Field>
+              {member && !member.isActive && <label className="flex gap-2"><input type="checkbox" name="reactivate" checked={reactivate} onChange={(event) => setReactivate(event.target.checked)} /> Aktifkan kembali akun</label>}
             </fieldset>
           ) : member && (
             <p>
@@ -169,7 +191,7 @@ export function StaffManagementPage({ currentStaffId }: { currentStaffId: number
           {error && <p role="alert" className="text-red-700">{error}</p>}
           <div className="flex flex-wrap justify-end gap-2">
             <Button onClick={close} disabled={pending}>Batal</Button>
-            <Button type="submit" disabled={pending} variant={isProfile ? 'primary' : 'danger'}>
+            <Button type="submit" disabled={pending || invalid} variant={isProfile ? 'primary' : 'danger'}>
               {pending ? 'Memproses…' : isProfile ? 'Simpan' : action?.kind === 'offline' ? 'Paksa offline' : 'Nonaktifkan'}
             </Button>
           </div>

@@ -47,7 +47,7 @@ function BlockCardForm({
 
   return (
     <form
-      className="flex flex-col p-8"
+      className="flex flex-col p-4 sm:p-8"
       onSubmit={(e) => {
         e.preventDefault()
         if (!pending) onConfirm(reason)
@@ -76,7 +76,7 @@ function BlockCardForm({
             return (
               <label
                 key={r}
-                className={`flex cursor-pointer items-center gap-3 rounded-2xl px-4 py-3 transition has-focus-visible:ring-4 has-focus-visible:ring-ink/20 ${
+                className={`flex cursor-pointer items-center gap-2 rounded-2xl px-3 py-3 sm:gap-3 sm:px-4 transition has-focus-visible:ring-4 has-focus-visible:ring-ink/20 ${
                   selected ? 'bg-[#f4f8cf] ring-2 ring-[#6b7410]' : 'bg-white ring-[1.5px] ring-hairline hover:bg-surface'
                 }`}
               >
@@ -107,7 +107,7 @@ function BlockCardForm({
         Blokir tidak bisa dibatalkan oleh Agent. Kartu pengganti diajukan lewat tiket Penggantian kartu.
       </p>
 
-      <div className="mt-6 grid grid-cols-2 gap-6">
+      <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-6">
         <Button variant="outline" size="lg" onClick={onCancel} disabled={pending}>
           Batal
         </Button>

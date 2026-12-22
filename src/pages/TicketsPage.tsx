@@ -1,6 +1,6 @@
-import { useEffect, useEffectEvent, useState } from 'react'
+import { useEffect, useEffectEvent, useState, type ReactNode } from 'react'
 import { Button, Card } from '../components/atoms'
-import { ChipGroup } from '../components/molecules'
+import { ChipGroup, LoadingSkeleton } from '../components/molecules'
 import { TicketDetail, TicketList } from '../components/organisms/tickets'
 import { ListDetailTemplate, PageTemplate } from '../components/templates'
 import type { ConsoleActions } from '../hooks/useAgentConsole'
@@ -38,6 +38,8 @@ export function TicketsPage({
   actions,
   notify,
   loading = false,
+  unavailable = false,
+  notice,
   pendingActions = new Map(),
   filter: activeFilter,
   onFilterChange,
@@ -49,6 +51,8 @@ export function TicketsPage({
   actions: ConsoleActions
   notify: (message: string) => void
   loading?: boolean
+  unavailable?: boolean
+  notice?: ReactNode
   pendingActions?: ReadonlyMap<string, string>
   filter?: TicketFilter
   onFilterChange?: (filter: TicketFilter) => void
@@ -72,6 +76,7 @@ export function TicketsPage({
       title="Tiket follow-up"
       description="Mini-Ticket yang Anda buat. Nasabah dapat melihat status dan catatan publik di detail tiket."
     >
+      {notice}
       <ChipGroup
         options={FILTERS.map((f) => ({ ...f, count: activeFilter === undefined ? tickets.filter(matches(f.value)).length : f.value === filter ? pageInfo?.total : undefined }))}
         value={filter}
@@ -88,7 +93,7 @@ export function TicketsPage({
         </div>
       )}
       <ListDetailTemplate
-        list={loading ? <Card><p role="status" className="text-sm text-ink-soft">Memuat daftar tiket…</p></Card> : <TicketList tickets={visible} selectedId={selected?.id ?? null} onSelect={(id) => { if (id === currentId) void actions.openTicket(id); setSelectedId(id) }} />}
+        list={loading ? <Card><LoadingSkeleton message="Memuat daftar tiket…" /></Card> : unavailable ? <Card><p className="text-sm text-ink-soft">Daftar tiket belum dapat dimuat.</p></Card> : <TicketList tickets={visible} selectedId={selected?.id ?? null} onSelect={(id) => { if (id === currentId) void actions.openTicket(id); setSelectedId(id) }} />}
         detail={
           selected ? (
             <TicketDetail
@@ -108,7 +113,7 @@ export function TicketsPage({
               }}
             />
           ) : (
-            <Card className="items-center justify-center py-20 text-sm text-ink-soft">{loading ? <p role="status">Memuat tiket…</p> : 'Pilih tiket untuk melihat detail.'}</Card>
+            <Card className="items-center justify-center py-20 text-sm text-ink-soft">{loading ? <LoadingSkeleton message="Memuat tiket…" /> : 'Pilih tiket untuk melihat detail.'}</Card>
           )
         }
       />

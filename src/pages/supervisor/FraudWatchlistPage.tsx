@@ -1,3 +1,4 @@
+import { DataNotice, LoadingSkeleton } from '../../components/molecules'
 import { Card, Pill } from '../../components/atoms'
 import { PageTemplate } from '../../components/templates'
 import type { useDashboardAlerts } from '../../hooks/useDashboardAlerts'
@@ -11,7 +12,9 @@ export function FraudWatchlistPage({ stream }: { stream: ReturnType<typeof useDa
       actions={<Pill tone={stream.connected ? 'teal' : 'soft'}>{stream.connected ? 'Terhubung' : 'Menunggu koneksi'}</Pill>}
     >
       <Card>
-        {!stream.connected && <p role="status" className="text-sm text-ink-soft">Menyambungkan ke layanan alert fraud…</p>}
+        {!stream.connected && (stream.error
+          ? <DataNotice loading={false} error="Koneksi terputus. Sistem sedang mencoba menyambung kembali." onRetry={stream.retry} what="alert fraud" />
+          : <LoadingSkeleton message="Menyambungkan ke layanan alert fraud…" layout={stream.alerts.length ? 'compact' : 'rows'} />)}
         {stream.alerts.length === 0 ? (stream.connected && <p>Belum ada alert yang diterima pada sesi ini.</p>) : (
           <ul className="divide-y divide-hairline">
             {stream.alerts.map((alert) => (

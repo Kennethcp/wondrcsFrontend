@@ -199,13 +199,13 @@ export function RecordingPlayerCard({
       />
 
       {detail && detail.markers.length > 0 && (
-        <ul aria-label="Penanda event" className="relative -mt-1 h-5">
+        <ul aria-label="Penanda event" className="relative -mt-1 flex flex-wrap gap-x-3 gap-y-1 lg:block lg:h-5">
           {detail.markers.map((m) => (
-            <li key={`${m.label}-${m.second}`} className="absolute" style={{ left: `calc(20px + (100% - 40px) * ${m.second / total})` }}>
+            <li key={`${m.label}-${m.second}`} className={`lg:absolute ${m.second / total > 0.8 ? 'lg:-translate-x-full' : m.second / total > 0.2 ? 'lg:-translate-x-1/2' : ''}`} style={{ left: `calc(20px + (100% - 40px) * ${m.second / total})` }}>
               <button
                 type="button"
                 onClick={() => void play(m.second)}
-                className="flex -translate-x-1.25 items-center gap-1 rounded-full pr-1 text-xs leading-4.5 font-semibold whitespace-nowrap text-ink-soft hover:text-ink"
+                className="flex items-center gap-1 rounded-full pr-1 text-xs leading-4.5 font-semibold whitespace-nowrap text-ink-soft hover:text-ink"
               >
                 <span aria-hidden="true" className={`size-2.5 rounded-full ${MARKER[m.tone]}`} />
                 {m.label}

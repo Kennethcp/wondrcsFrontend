@@ -34,3 +34,28 @@ export function checkBirthDate(value: string, now = new Date()): BirthDateCheck 
 
   return { state: 'valid', readable: `${day} ${MONTHS[month - 1]} ${year}` }
 }
+
+/** Limits follow the Staff, Call and Ticket API input schemas. */
+export const MAX_TICKET_SUBJECT = 150
+export const MAX_TICKET_TEXT = 1000
+export const MAX_CALL_NOTES = 1000
+export const MAX_FRAUD_SUMMARY = 500
+
+/** Validate a trimmed value using the same required and maximum-length rules as the API. */
+export function validateText(value: string, label: string, max: number, required = true): string | undefined {
+  const size = value.trim().length
+  if (required && size === 0) return `${label} wajib diisi.`
+  if (size > max) return `${label} maksimal ${max} karakter.`
+}
+
+/** Staff profile email validation, without changing the submitted address. */
+export function validateStaffEmail(value: string): string | undefined {
+  return validateText(value, 'Email staf', 150) ?? (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim()) ? 'Format email staf tidak valid.' : undefined)
+}
+
+/** Staff passwords cannot exceed the existing byte limit; creation requires at least eight characters. */
+export function validateStaffPassword(value: string, required: boolean, minLength = 8): string | undefined {
+  if (!value) return required ? 'Password wajib diisi.' : undefined
+  if (value.length < minLength) return `Password minimal ${minLength} karakter.`
+  if (new TextEncoder().encode(value).length > 72) return 'Password maksimal 72 byte.'
+}

@@ -1,3 +1,4 @@
+import { useWorkspaceSearch } from '../../hooks/useWorkspaceSearch'
 import { useRef, useState } from 'react'
 import { getCall, getCallEvents, getPlaybackUrl, getRecording, listRecordings } from '../../api/endpoints'
 import { apiOrigin, errorMessage } from '../../api/http'
@@ -22,8 +23,9 @@ type Range = (typeof RANGES)[number]['value']
 const PAGE_SIZE = 10
 
 export function QaRecordingPage({ notify }: { notify: (message: string) => void }) {
-  const [range, setRange] = useState<Range>('7')
-  const [page, setPage] = useState(1)
+  const url = useWorkspaceSearch()
+  const range = url.option<Range>('range', RANGES.map((item) => item.value), '7')
+  const page = url.page()
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [playback, setPlayback] = useState<{ recordingId: string; position: number } | null>(null)
   const player = useRef<RecordingPlayerHandle>(null)
@@ -60,13 +62,14 @@ export function QaRecordingPage({ notify }: { notify: (message: string) => void 
   function changePage(next: number) {
     setSelectedId(null)
     setPlayback(null)
-    setPage(next)
+    url.update({ page: next })
   }
 
   function changeRange(next: Range) {
     if (next === range) return
-    setRange(next)
-    changePage(1)
+    setSelectedId(null)
+    setPlayback(null)
+    url.update({ range: next, page: null })
   }
 
   function selectRecording(next: string) {
@@ -88,6 +91,7 @@ export function QaRecordingPage({ notify }: { notify: (message: string) => void 
       />
       {recordings.data && (
         <SplitTemplate
+          asideFirstOnMobile
           main={
             recording ? (
               <>

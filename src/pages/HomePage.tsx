@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import {
   AudioReadinessCard,
   FollowUpTicketsCard,
@@ -20,6 +21,10 @@ type HomePageProps = {
   recentCalls: CallRecord[]
   tickets: Ticket[]
   ticketsLoading?: boolean
+  ticketsError?: boolean
+  historyLoading?: boolean
+  historyError?: boolean
+  ticketNotice?: ReactNode
   statusPending?: boolean
   testingAudio?: boolean
   onTestAudio: () => void
@@ -37,6 +42,10 @@ export function HomePage({
   recentCalls,
   tickets,
   ticketsLoading = false,
+  ticketsError = false,
+  historyLoading = false,
+  historyError = false,
+  ticketNotice,
   statusPending = false,
   testingAudio = false,
   onTestAudio,
@@ -59,9 +68,9 @@ export function HomePage({
         />
       }
       queues={null}
-      today={<TodaySummaryCard summary={summary} shift="—" />}
-      history={<RecentCallsCard calls={recentCalls} onOpenHistory={onOpenHistory} />}
-      tickets={<FollowUpTicketsCard tickets={tickets} loading={ticketsLoading} onOpenTickets={onOpenTickets} />}
+      today={<TodaySummaryCard summary={summary} shift="—" historyLoading={historyLoading} historyError={historyError} />}
+      history={<RecentCallsCard calls={recentCalls} loading={historyLoading} unavailable={historyError} onOpenHistory={onOpenHistory} />}
+      tickets={<FollowUpTicketsCard tickets={tickets} loading={ticketsLoading} unavailable={ticketsError} notice={ticketNotice} onOpenTickets={onOpenTickets} />}
       readiness={<AudioReadinessCard />}
     />
   )

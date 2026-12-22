@@ -43,7 +43,7 @@ export function Modal({
         role={role}
         aria-modal="true"
         aria-labelledby={labelledBy}
-        className={`relative w-full overflow-hidden rounded-[28px] bg-white shadow-2xl ${className}`}
+        className={`relative min-w-0 w-full max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-[28px] bg-white shadow-2xl ${className}`}
       >
         {children}
       </div>

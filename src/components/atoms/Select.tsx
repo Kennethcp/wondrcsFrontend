@@ -1,5 +1,9 @@
 import type { SelectHTMLAttributes } from 'react'
 
+/**
+ * Renders a native select with workspace styling.
+ * @param props - Native select attributes and option children.
+ */
 export function Select({ className = '', children, ...props }: SelectHTMLAttributes<HTMLSelectElement>) {
   return (
     <select

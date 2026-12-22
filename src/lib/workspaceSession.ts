@@ -9,13 +9,14 @@
 import { apiOrigin, setAuthToken, setTokenRefresher } from '../api/http'
 import { apiFetch } from './apiFetch'
 import type { Session } from './staffApi'
+import { useAuthStore } from '../stores/authStore'
 
 const key = 'callcs.workspace-session'
 const lockName = 'callcs.session-refresh'
 /** Retry interval when a timed refresh fails on the network (the session stays signed in). */
 const retryMs = 30_000
 
-let current: Session | null = null
+const currentSession = () => useAuthStore.getState().session
 let timer: number | undefined
 let inflight: Promise<string | null> | null = null
 const listeners = new Set<(session: Session | null) => void>()
@@ -41,9 +42,9 @@ function read(): Session | null {
   }
 }
 
-function write(session: Session | null) {
-  current = session
+function write(session: Session | null, replaceWorkspace = false) {
   setAuthToken(session?.token ?? null)
+  useAuthStore.getState().setSession(session, replaceWorkspace)
   try {
     if (session) localStorage.setItem(key, JSON.stringify(session))
     else localStorage.removeItem(key)
@@ -66,6 +67,7 @@ function adopt(session: Session | null) {
 /** Renews shortly before the access token expires: a minute early, or halfway for a short-lived one. */
 function schedule() {
   window.clearTimeout(timer)
+  const current = currentSession()
   if (!current) return
   const remaining = time(current.expiresAt) - Date.now()
   if (!current.refreshToken) {
@@ -95,6 +97,7 @@ export function refreshWorkspaceSession(): Promise<string | null> {
   inflight ??= withLock(async () => {
     // Another tab may have refreshed (or signed out) while this one waited for the lock.
     const stored = read()
+    const current = currentSession()
     if (!stored || (current && stored.staff.id !== current.staff.id)) {
       adopt(stored)
       return stored?.token ?? null
@@ -139,7 +142,7 @@ export function restoreWorkspaceSession(): Session | null {
   }
   setTokenRefresher(refreshWorkspaceSession)
   const session = read()
-  write(session)
+  write(session, true)
   window.addEventListener('storage', (event) => {
     if (event.key !== key && event.key !== null) return
     adopt(read())
@@ -150,12 +153,12 @@ export function restoreWorkspaceSession(): Session | null {
 /** Stores the session right after login. */
 export function saveWorkspaceSession(session: Session | null) {
   setTokenRefresher(refreshWorkspaceSession)
-  write(session)
+  write(session, true)
 }
 
 /** Signs out: revokes the refresh token on the backend (best effort) and forgets the session. */
 export function signOutWorkspace() {
-  const refreshToken = current?.refreshToken
+  const refreshToken = currentSession()?.refreshToken
   write(null)
   if (refreshToken) {
     void apiFetch(`${apiOrigin()}/api/auth/staff/logout`, { method: 'POST', body: { refreshToken } }).catch(() => {

@@ -1,5 +1,7 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { io } from 'socket.io-client'
+import { useStore } from 'zustand'
+import { createAgentWorkspaceStore } from '../stores/agentWorkspaceStore'
 import { listRecentCalls } from '../api/endpoints'
 import { apiOrigin, currentAuthToken, errorMessage, UserFacingError } from '../api/http'
 import { isHistoryCall, toCallRecord } from '../api/mappers'
@@ -76,9 +78,13 @@ function callFor(call: StaffCall, incoming?: Incoming): CallSession {
 }
 
 export function useAgentConsole(session: Session, ticketsNeeded = true, now = Date.now(), ticketFilter: TicketFilter = 'all', ticketPage = 1) {
-  const [availability, setAvailability] = useState(session.staff.agent?.availability ?? 'OFFLINE')
-  const [statusSince, setStatusSince] = useState(time(session.staff.agent?.statusChangedAt ?? null) ?? Date.now())
-  const [call, setCall] = useState<CallSession | null>(null)
+  const [workspace] = useState(() => createAgentWorkspaceStore(session.staff))
+  const availability = useStore(workspace, (state) => state.availability)
+  const statusSince = useStore(workspace, (state) => state.statusSince)
+  const call = useStore(workspace, (state) => state.call)
+  const audioReady = useStore(workspace, (state) => state.audioReady)
+  const { setCall: updateCall, patchCall, setAgent, setAudioReady } = workspace.getState()
+  const currentCall = () => workspace.getState().call
   const agentId = session.staff.id
   const dayStart = new Date(now).setHours(0, 0, 0, 0)
   // Read only today's call statistics, allowing a short queue-time overlap across midnight.
@@ -116,28 +122,13 @@ export function useAgentConsole(session: Session, ticketsNeeded = true, now = Da
   })
   const [pendingActions, setPendingActions] = useState<ReadonlyMap<string, string>>(() => new Map())
   const [error, setError] = useState<string | null>(null)
-  const [audioReady, setAudioReady] = useState(false)
-  const current = useRef<CallSession | null>(null)
   const voice = useRef<VoiceEngine | null>(null)
   const pending = useRef(new Set<string>())
   const token = session.token
 
-  function updateCall(next: CallSession | null) {
-    current.current = next
-    setCall(next)
-  }
-  function patchCall(uuid: string, patch: Partial<CallSession>) {
-    const active = current.current
-    if (active?.uuid === uuid) updateCall({ ...active, ...patch })
-  }
-  function setAgent(next: Availability, changedAt: string) {
-    setAvailability(next)
-    setStatusSince(Date.parse(changedAt))
-    if (next === 'AVAILABLE' && current.current?.phase === 'wrapUp') updateCall(null)
-  }
   function recordHistory(dto: StaffCall) {
     if (dto.agentId !== agentId || !isHistoryCall(dto)) return
-    const active = current.current
+    const active = currentCall()
     const record = toCallRecord(dto, active?.uuid === dto.uuid ? active.caller.name : undefined)
     setHistoryUpdates((previous) => {
       const records = new Map(previous.agentId === agentId ? previous.records : [])
@@ -172,14 +163,14 @@ export function useAgentConsole(session: Session, ticketsNeeded = true, now = Da
    * Best effort: if it fails, the call keeps showing the guest's own details.
    */
   async function identifyGuest(dto: StaffCall, phone: string | null) {
-    const active = current.current
+    const active = currentCall()
     const digits = phone?.replace(/\D/g, '')
     if (!active || active.uuid !== dto.uuid || active.caller.identified) return
     if (dto.callerType !== 'GUEST' || !verified(dto) || dto.customerId === null || !digits) return
     try {
       const page = await request<Page<CustomerDto>>(`/api/customers?q=${encodeURIComponent(digits)}&pageSize=20`, token)
       const customer = page.items.find((item) => item.id === dto.customerId)
-      const latest = current.current
+      const latest = currentCall()
       if (!customer || latest?.uuid !== dto.uuid || latest.caller.identified) return
       patchCall(dto.uuid, {
         caller: {
@@ -222,7 +213,7 @@ export function useAgentConsole(session: Session, ticketsNeeded = true, now = Da
         fraudReported: events.value.some((event) => event.type === 'FRAUD_REPORTED'),
       })
     }
-    if (linkedTickets.status === 'fulfilled' && current.current?.uuid === dto.uuid) {
+    if (linkedTickets.status === 'fulfilled' && currentCall()?.uuid === dto.uuid) {
       const related = linkedTickets.value.items.map(toTicket)
       patchCall(dto.uuid, { ticketIds: related.map((ticket) => ticket.id) })
       setTickets((old) => [...old, ...related.filter((ticket) => !old.some((item) => item.id === ticket.id))])
@@ -232,7 +223,7 @@ export function useAgentConsole(session: Session, ticketsNeeded = true, now = Da
   }
   function onCallState(dto: StaffCall) {
     recordHistory(dto)
-    const active = current.current
+    const active = currentCall()
     if (active?.uuid !== dto.uuid) return
     if (dto.status === 'RINGING' || (active.phase === 'ringing' && dto.status === 'ONGOING')) return
     if (dto.status === 'QUEUED' || ['CANCELLED', 'MISSED', 'FAILED'].includes(dto.status)) {
@@ -287,9 +278,11 @@ export function useAgentConsole(session: Session, ticketsNeeded = true, now = Da
         patchCall(uuid, { consent: decision === 'GIVEN' ? 'agreed' : 'declined', consentAt: Date.now() })
       })
     })
-    if (current.current?.uuid !== uuid || current.current.phase !== 'active') return
+    const active = currentCall()
+    if (active?.uuid !== uuid || active.phase !== 'active') return
     await engine.startMedia(realtime, 'all')
-    if (current.current?.uuid === uuid && current.current.phase === 'active' && voice.current === engine) {
+    const latest = currentCall()
+    if (latest?.uuid === uuid && latest.phase === 'active' && voice.current === engine) {
       patchCall(uuid, { muted: false, onHold: false })
       setAudioReady(true)
     }
@@ -306,7 +299,8 @@ export function useAgentConsole(session: Session, ticketsNeeded = true, now = Da
     })
     socket.on('agent_state', (data: { availability: Availability; statusChangedAt: string }) => setAgent(data.availability, data.statusChangedAt))
     socket.on('incoming_call', (incoming: Incoming) => {
-      if (!current.current || current.current.phase === 'wrapUp' || current.current.uuid === incoming.call.uuid) {
+      const active = currentCall()
+      if (!active || active.phase === 'wrapUp' || active.uuid === incoming.call.uuid) {
         updateCall(callFor(incoming.call, incoming))
       }
     })
@@ -318,7 +312,7 @@ export function useAgentConsole(session: Session, ticketsNeeded = true, now = Da
       void run('recover', async () => {
         const page = await request<Page<StaffCall>>('/api/calls?status=ONGOING&pageSize=100', token)
         const active = page.items.find((item) => item.agentId === session.staff.id)
-        if (!disposed && active && !current.current) {
+        if (!disposed && active && !currentCall()) {
           updateCall(callFor(active))
           await loadCallDetails(active)
         }
@@ -334,7 +328,7 @@ export function useAgentConsole(session: Session, ticketsNeeded = true, now = Da
   }, [token, session.staff.id])
 
   function callAction(action: string, operation: (active: CallSession, route: string) => Promise<unknown>) {
-    const active = current.current
+    const active = currentCall()
     if (!active) return Promise.resolve(false)
     return run('call-action', () => operation(active, `/api/calls/${encodeURIComponent(active.uuid)}`), action)
   }
@@ -358,21 +352,26 @@ export function useAgentConsole(session: Session, ticketsNeeded = true, now = Da
     }),
     reject: () => callAction('reject', async (active, route) => {
       await request(`${route}/reject`, token, 'POST')
-      if (current.current?.uuid === active.uuid) updateCall(null)
+      if (currentCall()?.uuid === active.uuid) updateCall(null)
+    }),
+    reloadCards: () => run('cards', async () => {
+      const active = currentCall()
+      if (active?.verified && active.phase === 'active') await loadCallerCards(active.uuid, `/api/calls/${encodeURIComponent(active.uuid)}`)
     }),
     reconnectAudio: () => callAction('reconnectAudio', async (active, route) => {
       const data = await request<{ session: RealtimeSession }>(`${route}/session`, token, 'POST')
       await attachVoice(active.uuid, data.session)
     }),
     toggleHold: () => run('hold', async () => {
-      const active = current.current
+      const active = currentCall()
       const engine = voice.current
       if (!active || active.phase !== 'active' || !engine || !audioReady) return
       const onHold = await engine.toggleHold()
-      if (voice.current === engine && current.current?.phase === 'active') patchCall(active.uuid, { onHold })
+      if (voice.current === engine && currentCall()?.phase === 'active') patchCall(active.uuid, { onHold })
     }),
     toggleMute: () => {
-      if (current.current && voice.current && audioReady) patchCall(current.current.uuid, { muted: voice.current.toggleMute() })
+      const active = currentCall()
+      if (active && voice.current && audioReady) patchCall(active.uuid, { muted: voice.current.toggleMute() })
     },
     end: () => callAction('end', async (active, route) => {
       onCallState(await request<StaffCall>(`${route}/end`, token, 'POST', { notes: active.notes }))
@@ -389,7 +388,8 @@ export function useAgentConsole(session: Session, ticketsNeeded = true, now = Da
         const dto = await request<StaffCall>(route, token)
         await loadCallDetails(dto, result.match ? answers.phone : dto.guestPhone)
       } catch (error) {
-        if (current.current?.uuid === active.uuid && current.current.cardsLoadStatus === 'loading') {
+        const latest = currentCall()
+        if (latest?.uuid === active.uuid && latest.cardsLoadStatus === 'loading') {
           patchCall(active.uuid, { cardsLoadStatus: 'error' })
         }
         throw error
@@ -401,7 +401,7 @@ export function useAgentConsole(session: Session, ticketsNeeded = true, now = Da
       const result = await request<Blocked>(`${route}/cards/${encodeURIComponent(cardId)}/block`, token, 'POST', { reason })
       patchCall(active.uuid, {
         lastBlock: { cardId, cardName: card.name, maskedNumber: card.maskedNumber, reason, ref: result.blockRef, at: Date.parse(result.blockedAt) },
-        cards: (current.current?.cards ?? []).map((item) => item.id === cardId ? { ...item, status: 'BLOCKED', blockRef: result.blockRef } : item),
+        cards: (currentCall()?.cards ?? []).map((item) => item.id === cardId ? { ...item, status: 'BLOCKED', blockRef: result.blockRef } : item),
       })
     }),
     reportFraud: (summary: string) => callAction('reportFraud', async (active, route) => {
@@ -409,7 +409,8 @@ export function useAgentConsole(session: Session, ticketsNeeded = true, now = Da
       patchCall(active.uuid, { fraudReported: true })
     }),
     setNotes: (notes: string) => {
-      if (current.current) patchCall(current.current.uuid, { notes })
+      const active = currentCall()
+      if (active) patchCall(active.uuid, { notes })
     },
     saveNotes: () => callAction('saveNotes', async (active, route) => {
       await request(`${route}/notes`, token, 'PUT', { notes: active.notes })
@@ -455,7 +456,7 @@ export function useAgentConsole(session: Session, ticketsNeeded = true, now = Da
     },
     addTicketNote: (id: string, text: string, visibility: 'public' | 'internal') => run(`ticket:${id}`, async () => mergeTicket(await request<TicketDto>(`/api/tickets/${encodeURIComponent(id)}/notes`, token, 'POST', { message: text, isPublic: visibility === 'public' })), 'note'),
   }
-  return { state: { call, history, tickets, status: statusFor(availability), statusSince }, historyResource, historyPartial: source?.complete !== true, historyTotal: source?.total, ticketsLoading: ticketsNeeded && ticketsLoading, ticketPageItems, ticketList, pendingActions, actions, error, clearError: () => setError(null), audioReady }
+  return { state: { call, history, tickets, status: statusFor(availability), statusSince }, historyResource, historyPartial: source?.complete !== true, historyTotal: source?.total, ticketsLoading: ticketsNeeded && ticketsLoading, ticketResource, ticketPageItems, ticketList, pendingActions, actions, error, clearError: () => setError(null), audioReady }
 }
 
 export type ConsoleActions = ReturnType<typeof useAgentConsole>['actions']

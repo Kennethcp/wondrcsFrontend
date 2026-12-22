@@ -21,7 +21,7 @@ vi.mock('socket.io-client', () => ({
 
 const session: Session = {
   token: 'agent-test',
-  expiresAt: '2030-01-01T00:00:00Z',
+  expiresAt: new Date(Date.now() + 900_000).toISOString(),
   staff: {
     id: 1, fullName: 'Agent Uji', role: 'AGENT',
     agent: { employeeCode: 'AGT-01', availability: 'AVAILABLE', statusChangedAt: '2026-12-19T00:00:00Z' },
@@ -137,7 +137,7 @@ it('tidak memuat performa Agent atau tiket di background saat membuka riwayat', 
   expect(count('/api/calls')).toBe(1)
   expect(count('/api/tickets')).toBe(0)
 
-  fireEvent.click(screen.getByRole('button', { name: 'Performa' }))
+  fireEvent.click(screen.getByRole('link', { name: 'Performa' }))
   await tick()
   expect(count('/api/calls')).toBe(2)
   expect(count('/api/tickets')).toBe(0)
@@ -145,7 +145,7 @@ it('tidak memuat performa Agent atau tiket di background saat membuka riwayat', 
   expect(count('/api/calls')).toBe(2)
   expect(count('/api/tickets')).toBe(0)
 
-  fireEvent.click(screen.getByRole('button', { name: 'Ticket' }))
+  fireEvent.click(screen.getByRole('link', { name: 'Ticket' }))
   await tick()
   expect(count('/api/tickets')).toBe(1)
   await tick(35_000)
@@ -167,7 +167,7 @@ it('riwayat Supervisor tidak memicu request wallboard, tiket, recovery, atau per
   expect(count('/api/tickets')).toBe(0)
   expect(count('/api/dashboard/callbacks')).toBe(0)
 
-  fireEvent.click(screen.getByRole('button', { name: 'Performa' }))
+  fireEvent.click(screen.getByRole('link', { name: 'Performa' }))
   await tick()
   expect(count('/api/calls')).toBe(2)
   expect(count('/api/tickets')).toBe(0)
@@ -198,7 +198,7 @@ it('mengurangi frekuensi reconnect layanan alert ketika layanan gagal', async ()
 })
 
 it('Admin mengambil daftar staf tanpa polling saat halaman sedang idle', async () => {
-  const view = render(<StaffManagementPage currentStaffId={1} />, { container: testContainer })
+  const view = render(<MemoryRouter><StaffManagementPage currentStaffId={1} /></MemoryRouter>, { container: testContainer })
   unmount = view.unmount
   await tick()
   expect(count('/api/staff')).toBe(1)

@@ -6,7 +6,10 @@ const ART = {
   purple: { bg: 'bg-purple', shape: 'bg-white' },
 } as const
 
-/** Miniature BNI debit card. */
+/**
+ * Renders the miniature debit-card illustration.
+ * @param props - Card artwork palette and whether to render the larger variant.
+ */
 export function CardArt({ art, large = false }: { art: DebitCard['art']; large?: boolean }) {
   const a = ART[art]
   return (

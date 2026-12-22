@@ -26,6 +26,7 @@ afterEach(() => {
 
 it('tidak mengirim permintaan verifikasi jika jawaban kosong', async () => {
   view = render(<GuestVerificationCard call={call} onVerify={onVerify} />, { container: testContainer })
+  expect(screen.getByRole('button', { name: 'Verifikasi' })).toBeDisabled()
   await user.click(screen.getByRole('button', { name: 'Verifikasi' }))
   expect(screen.getByText('Isi ketiga jawaban sebelum dicocokkan.')).toBeVisible()
   expect(onVerify).not.toHaveBeenCalled()

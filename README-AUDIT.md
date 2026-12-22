@@ -2,7 +2,7 @@
 
 Dokumen ini merangkum hasil perbaikan enam poin audit mentor pada frontend web staf wondr Care, bagian dari proyek capstone bootcamp BNI. Perbaikan mencakup workspace Agent, Supervisor, dan Admin, serta struktur kode dan pengujian frontend.
 
-**Status per 19 Desember 2026 — 6 dari 6 poin selesai (100%).**
+**Status per 22 Desember 2026 — enam poin audit mentor selesai (6/6). Delapan tahap perbaikan Chapter 9 dalam cakupan frontend web selesai.**
 
 ## 1. Checklist audit
 
@@ -11,7 +11,7 @@ Dokumen ini merangkum hasil perbaikan enam poin audit mentor pada frontend web s
 | 1 | Pagination pada halaman rekaman | Pagination 10 rekaman per halaman dan filter berdasarkan rentang tanggal. | ✅ Selesai |
 | 2 | Kesesuaian panggilan di halaman Agent dan History | Beranda dan riwayat menggunakan sumber data dasar yang sama, termasuk pembaruan realtime serta pemuatan hasil filter sesuai kebutuhan. | ✅ Selesai |
 | 3 | Indikator loading untuk pengguna | Indikator pengambilan data, proses tindakan, dan penanganan kegagalan request. | ✅ Selesai |
-| 4 | Penggunaan `beforeEach()` dan `afterEach()` | Kedua hook diterapkan pada seluruh 16 file testing. | ✅ Selesai |
+| 4 | Penggunaan `beforeEach()` dan `afterEach()` | Kedua hook diterapkan pada seluruh 19 file testing. | ✅ Selesai |
 | 5 | Penggunaan `req.params` pada beberapa API | Tujuh endpoint memakai parameter URL melalui HTTP helper frontend dengan validasi. | ✅ Selesai |
 | 6 | Folder utilities global | Sepuluh modul utilities global tersedia dan tiga kelompok function duplikat telah disatukan. | ✅ Selesai |
 
@@ -63,7 +63,7 @@ Indikator loading memberi informasi kepada pengguna ketika aplikasi mengambil da
 | Admin | Daftar staf dan proses perubahan data staf. |
 | Autentikasi | Proses login. |
 
-Komponen `DataNotice` menampilkan spinner, pesan loading, atau pesan kegagalan dengan tombol Coba lagi. Hook `useResource()` menyediakan status pengambilan data dan mempertahankan data yang sudah tersedia ketika pengguna memuat ulang resource yang sama.
+Komponen `DataNotice` menampilkan skeleton loading yang aksesibel atau pesan kegagalan dengan tombol Coba lagi. Pemuatan ulang data yang sudah tersedia memakai indikator ringkas. Hook `useResource()` menyediakan status pengambilan data dan mempertahankan data yang sudah tersedia ketika pengguna memuat ulang resource yang sama.
 
 **Lokasi implementasi**
 
@@ -76,11 +76,11 @@ Komponen `DataNotice` menampilkan spinner, pesan loading, atau pesan kegagalan d
 
 ### Poin 4 — Penggunaan beforeEach dan afterEach
 
-Seluruh 16 file testing menggunakan `beforeEach()` dan `afterEach()`.
+Seluruh 19 file testing menggunakan `beforeEach()` dan `afterEach()`.
 
 - `beforeEach()` mempersiapkan fixture, container, mock, storage, atau timer sesuai kebutuhan pengujian.
 - `afterEach()` melepas komponen dengan `unmount()`, menghapus container, dan mengembalikan kondisi mock, storage, serta timer sesuai kebutuhan.
-- Pengujian React menggunakan entry point `@testing-library/react/pure` agar pembersihan komponen ditangani secara eksplisit melalui hook. Tidak ada pemanggilan `cleanup()` pada source code testing frontend.
+- Pengujian React menggunakan entry point `@testing-library/react/pure` agar pembersihan komponen ditangani secara eksplisit melalui hook. Tidak ada pemanggilan `cleanup()` pada source code testing frontend. Hook global `afterEach()` menjalankan `vi.restoreAllMocks()`, `vi.unstubAllGlobals()`, dan `vi.useRealTimers()` untuk menjaga isolasi antar-test.
 
 Contoh penerapan pada [agent.test.tsx](src/test/agent.test.tsx).
 
@@ -279,14 +279,19 @@ Lokasi implementasi terdapat pada [TicketSlaPage.tsx](src/pages/supervisor/Ticke
 
 | Pemeriksaan | Perintah atau metode | Hasil terakhir |
 |---|---|---|
-| Pengujian otomatis | `npm test -- --maxWorkers=1 --pool=threads` | ✅ 277 dari 277 test case lulus |
-| File testing | Pemeriksaan hasil Vitest | ✅ 16 dari 16 file lulus |
-| Hook testing | Pemeriksaan source code | ✅ 16 file memiliki kedua hook |
+| Pengujian otomatis | `npm test -- --maxWorkers=1 --pool=threads` | ✅ 295 dari 295 test case lulus |
+| File testing | Pemeriksaan hasil Vitest | ✅ 19 dari 19 file lulus |
+| Hook testing | Pemeriksaan source code | ✅ 19 file memiliki kedua hook |
 | Build produksi dan pemeriksaan tipe | `npm run build` | ✅ Berhasil |
-| ESLint source code dan konfigurasi Vite | `npx eslint src vite.config.ts` | ✅ Tidak ada error atau warning |
+| Preview produksi lokal dan fallback SPA | Vite preview, empat URL termasuk detail riwayat Agent/Supervisor | ✅ 4/4 HTTP 200, HTML sesuai build |
+| ESLint source code dan konfigurasi Vite | `npx eslint src vite.config.ts scripts/audit.mjs` | ✅ Tidak ada error atau warning |
 | Validasi diff | `git diff --check` | ✅ Berhasil |
+| Audit statis | `npm run audit` | ✅ 6/6 pemeriksaan lulus |
+| Smoke gate statis | `npm run audit2` | ✅ Lulus |
+| Coverage | `npm run test:coverage -- --maxWorkers=1 --pool=threads` | ✅ 70/70 test perilaku lulus, line coverage 63,07% |
+| Responsivitas browser | Chromium dengan mock API dan WebSocket | ✅ 63/63 skenario lulus |
 
-Verifikasi terakhir dilakukan pada 19 Desember 2026. Hasil tersebut mencakup pengujian otomatis dengan mock API dan pemeriksaan build frontend. Pengujian end-to-end bersama backend aktif belum dilakukan.
+Verifikasi terakhir dilakukan pada 22 Desember 2026. Hasil tersebut mencakup pengujian otomatis dengan mock API dan pemeriksaan build frontend. Pengujian end-to-end bersama backend aktif belum dilakukan.
 
 ### Menjalankan verifikasi ulang
 
@@ -296,7 +301,10 @@ Jalankan perintah dari root proyek frontend web.
 npm install
 npm test -- --maxWorkers=1 --pool=threads
 npm run build
-npx eslint src vite.config.ts
+npx eslint src vite.config.ts scripts/audit.mjs
+npm run audit
+npm run audit2
+npm run test:coverage -- --maxWorkers=1 --pool=threads
 ```
 
 Untuk menjalankan aplikasi secara lokal, gunakan `npm run dev`. Lihat [README utama](README.md) untuk konfigurasi lingkungan dan petunjuk menjalankan aplikasi.
@@ -306,3 +314,65 @@ Untuk menjalankan aplikasi secara lokal, gunakan `npm run dev`. Lihat [README ut
 Berdasarkan pemeriksaan kode dan pengujian otomatis, keenam poin audit mentor telah diimplementasikan pada frontend web CallCS. Perbaikan mencakup navigasi data rekaman, konsistensi dan detail riwayat Agent serta Supervisor, pengalaman loading, pengujian, parameter API, dan pengorganisasian utilities global. Optimasi network telah diterapkan pada semua workspace sesuai kebutuhan halaman, termasuk pemuatan data dan laporan berdasarkan pilihan pengguna.
 
 **Progress audit — 100% (6 selesai, 0 belum selesai).**
+
+## 8. Audit akhir Chapter 9 — Sesi 37–48
+
+Audit menggunakan materi PDF Chapter 9 yang diberikan (sesi 37–48) dan disesuaikan dengan domain CallCS sebagai workspace internal Agent, Supervisor, dan Admin. Status sesuai berarti kriteria yang relevan dengan implementasi frontend telah diperiksa pada kode dan pengujian lokal. Pembuktian integrasi produksi serta penilaian presentasi ALP memerlukan lingkungan dan aktivitas terpisah.
+
+| Sesi | Materi dan kriteria yang diperiksa | Bukti implementasi | Status |
+|---|---|---|---|
+| 37 | ES6, transformasi data, immutability, format lokal dan masking | `src/utilities/`, `src/api/mappers.ts`, `src/lib/agentPerformance.ts` | ✅ Sesuai |
+| 38 | ES Modules, pemisahan service dan utility, async/await, validasi respons dan error, operasi paralel | `src/api/http.ts`, `src/api/endpoints.ts`, `src/lib/apiFetch.ts`, `src/hooks/useResource.ts` | ✅ Sesuai |
+| 39 | React 19, Vite, JSX, komponen modular, conditional rendering dan list key | `package.json`, `src/main.tsx`, `src/components/` | ✅ Sesuai |
+| 40 | Props searah, default parameter, kontrak TypeScript/JSDoc dan Atomic Design | Atoms, molecules, organisms, templates dan pages; 17 berkas Atom memiliki JSDoc `@param` | ✅ Sesuai |
+| 41 | Hooks, controlled input, derived validation, lifecycle dan cleanup resource | `src/hooks/useAgentConsole.ts`, `src/utilities/validation.ts`, form login, verifikasi, tiket, fraud dan staf | ✅ Sesuai |
+| 42 | Data fetching, AbortController, loading/error/empty/success, retry, Tailwind CSS v4, responsivitas | `src/hooks/useResource.ts`, `LoadingSkeleton.tsx`, `DataNotice.tsx`, `src/index.css`, 63 skenario browser pada 3 ukuran layar | ✅ Sesuai |
+| 43 | SPA, route guard/Outlet, navigasi aktif, dynamic route, URL filter, halaman 404 dan fallback | `src/lib/workspaceRoutes.ts`, `src/hooks/useHistoryRoute.ts`, `useWorkspaceSearch.ts`, `NavTabs.tsx`, `src/routes/ProtectedRoute.tsx`. React Router v8 digunakan, dengan API yang dibahas pada materi v7. | ✅ Sesuai secara fungsional |
+| 44 | Zustand v5, Immer, atomic selector, persist preferensi non-sensitif, pemilihan state lokal dan konsep SSR | `src/stores/`, `src/hooks/useAgentConsole.ts`, dokumentasi CSR/SSR di `README.md` | ✅ Sesuai |
+| 45 | Auth Store, consent, protected routes, role-based UI, Bearer token, refresh/logout, dashboard KPI/Recharts dan CSV | `src/stores/authStore.ts`, `src/lib/workspaceSession.ts`, `LoginForm.tsx`, `src/components/organisms/performance/` | 🟡 Sesuai fungsional, dengan pengecualian penyimpanan sesi produksi |
+| 46 | Vitest, React Testing Library, mock API, isolasi hook testing, build, preview, SPA fallback dan deployment | `src/test/setup.ts`, `src/test/`, `scripts/audit.mjs`, `vite.config.ts`, `vercel.json`, `nginx.conf` | ✅ Sesuai untuk implementasi dan verifikasi lokal; deployment terbaru masih perlu rilis |
+| 47 | React Native, komponen native, Expo dan mobile layout | Proyek mobile terpisah | ⚪ Di luar cakupan frontend web |
+| 48 | Kesiapan Web MVP, kualitas arsitektur, integrasi API, pengujian, build, dan rubrik demo ALP | Audit ini, hasil test, hasil responsive smoke test, build produksi, manifest demo | 🟡 Audit teknis lokal selesai; integrasi live dan presentasi belum dinilai |
+
+### 8.1 Pemenuhan delapan tahap perbaikan
+
+| Tahap | Hasil | Status |
+|---|---|---|
+| 1 | Zustand dan Immer untuk state panggilan, audio dan preferensi workspace; selector terpisah per field | ✅ Selesai |
+| 2 | Zustand Auth Store dan persetujuan privasi; rotasi serta sinkronisasi sesi lintas tab dipertahankan | ✅ Selesai dalam batas frontend |
+| 3 | `NavLink`, `useParams()` pada detail riwayat, `useSearchParams()` pada filter terstruktur dan pagination; pencarian bebas yang dapat memuat PII disimpan di memori | ✅ Selesai |
+| 4 | Skeleton loading, error, retry, empty/success state pada halaman data utama | ✅ Selesai |
+| 5 | Grafik utama performa Agent/Supervisor memakai Recharts dengan warna dan metrik semula; library dimuat saat halaman performa dibuka | ✅ Selesai |
+| 6 | Validasi real-time sesuai batas API, disabled submit apabila tidak valid, serta JSDoc pada komponen Atom | ✅ Selesai |
+| 7 | Layout responsif, tab aktif terlihat, scrolling tabel lokal, dialog dalam viewport; dokumentasi CSR/SSR | ✅ Selesai |
+| 8 | Isolasi mock pada hook global, 3 pengujian regresi QA tambahan, audit statis portabel, test coverage, build, pemeriksaan deployment publik, dan checklist akhir | ✅ Selesai |
+
+### 8.2 Hasil pengujian dan batas verifikasi
+
+- Suite lengkap Vitest — 295 test case, 19 berkas, seluruhnya lulus. Suite mencakup pengujian import source/aset dan skenario perilaku. Ketiga QA tambahan memeriksa pembatalan paksa offline Supervisor, pembatalan tambah staf, dan kegagalan simpan staf tanpa status sukses palsu.
+- Suite coverage tanpa tes import `sourceFiles.test.ts` — 70 test perilaku, 18 berkas, seluruhnya lulus. Statements 58,87%, branches 51,79%, functions 53,76%, lines 63,07%. Cakupan ini masih menyisakan jalur kode yang belum diuji secara otomatis.
+- `beforeEach()` dan `afterEach()` terdapat pada 19 berkas pengujian. `src/test/setup.ts` mengembalikan seluruh spy, global stub, dan timer setelah tiap test. Unmount serta pelepasan resource spesifik tetap ditangani masing-masing test.
+- Pemeriksaan statis `npm run audit` dan `npm run audit2` telah dipindahkan ke `scripts/audit.mjs` yang menjadi bagian repo frontend. Pemeriksaan mencakup fallback SPA, struktur, dependency, manifest demo, dan indikasi penggunaan HTML mentah maupun log data sensitif. Hasil statis tidak membuktikan keamanan keseluruhan sistem atau isi data server.
+- Chromium lokal memakai data sintetis dan mock REST API/WebSocket. Sebanyak 63 dari 63 skenario pada 375, 768 dan 1280 piksel lulus; tidak ada overflow horizontal halaman, tab aktif berada dalam area navigasi, dan dialog yang diperiksa tidak mengalami overflow horizontal.
+- Vite preview lokal mengembalikan HTTP 200 dan `dist/index.html` yang identik untuk `/`, dua dynamic route detail riwayat Agent/Supervisor, dan `/admin/staf` (4/4 URL).
+- Deployment publik tercantum di README dapat diakses dengan HTTP 200 untuk halaman utama, riwayat Agent/Supervisor dan manajemen staf. Nama aset JavaScript/CSS yang disajikan berbeda dari build lokal terbaru. Perubahan Chapter 9 belum diverifikasi pada deployment live dan tidak dipublikasikan dalam pekerjaan ini.
+
+### 8.3 Kriteria rubrik ALP
+
+| Kriteria (Sesi 48) | Bobot | Hasil audit teknis |
+|---|---:|---|
+| Fungsionalitas dan routing SPA | 25% | Alur, dynamic route, filter, role guard dan regresi diuji dengan mock |
+| Arsitektur UI dan state management | 20% | Atomic Design, TypeScript/JSDoc, Zustand & Immer, preferensi dan layout responsif diterapkan |
+| API, autentikasi dan keamanan | 25% | Async UI, validasi, API service, JWT, consent UI, masking dan laporan diterapkan; penyimpanan sesi dan integrasi produksi memiliki batasan |
+| Pengujian, build dan deployment | 15% | Test, coverage, ESLint, audit statis dan build lulus secara lokal; deployment build terbaru belum diverifikasi |
+| Presentasi dan kolaborasi | 15% | Belum dinilai karena memerlukan squad dan panelis |
+
+Skor resmi ALP ditetapkan oleh penguji melalui demo dan rubrik. Pemeriksaan kode ini tidak memberikan nilai resmi.
+
+### 8.4 Pengecualian yang disepakati
+
+1. Sesi staf tetap memakai `localStorage` melalui `workspaceSession.ts` agar login bertahan setelah restart browser dan sinkron lintas tab, sesuai pilihan pengguna. Preferensi Zustand yang dipersist hanya periode laporan. Migrasi token produksi ke HttpOnly/Secure/SameSite Cookie membutuhkan dukungan backend; penyimpanan token saat ini tetap memiliki paparan terhadap JavaScript browser. Token akses khusus pemutaran rekaman mengikuti kontrak API tersendiri dan berumur pendek.
+2. Aplikasi memakai CSR dan React Router. Sesi 44 membahas konsep SSR/hydration; perbandingan dan alasan pilihan CSR untuk workspace internal tersedia di README utama.
+3. Materi React Native (sesi 47) dikecualikan sesuai cakupan frontend web. Pengujian memakai data sintetis/mock; isi data backend aktif dan proses demo ALP belum diverifikasi.
+
+**Status akhir — 8/8 tahap implementasi frontend web selesai. Enam poin audit mentor tetap 6/6 selesai. Verifikasi produksi dan penilaian ALP dicatat sebagai pekerjaan eksternal yang belum terverifikasi.**

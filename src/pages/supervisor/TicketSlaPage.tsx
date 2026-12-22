@@ -1,3 +1,4 @@
+import { useWorkspaceSearch } from '../../hooks/useWorkspaceSearch'
 import { useState } from 'react'
 import { updateTicket } from '../../api/endpoints'
 import { errorMessage } from '../../api/http'
@@ -26,7 +27,9 @@ const FILTERS = [
 ] as const
 
 export function TicketSlaPage({ live, now, notify }: { live: SupervisorLive; now: number; notify: (message: string) => void }) {
-  const [filter, setFilter] = useState<CategoryFilter>('all')
+  const url = useWorkspaceSearch()
+  const filter = url.option<CategoryFilter>('category', FILTERS.map((item) => item.value), 'all')
+  const setFilter = (category: CategoryFilter) => url.update({ category })
   const [query, setQuery] = useState('')
   const [assigningId, setAssigningId] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)

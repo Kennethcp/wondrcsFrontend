@@ -1,7 +1,7 @@
 import { useId } from 'react'
 import type { CallNetwork } from '../../../types'
 import { Card, Pill } from '../../atoms'
-import { RttChart, StatCard } from '../../molecules'
+import { LoadingSkeleton, RttChart, StatCard } from '../../molecules'
 
 /**
  * Connection quality of the recording's call, as the backend records it: the ICE
@@ -42,7 +42,7 @@ export function VoipDiagnosticsCard({ network }: { network: CallNetwork | undefi
           <StatCard tone="inset" label="Pulih kembali" value={network.reconnects} caption="Reconnect berhasil" />
         </dl>
       ) : (
-        <p className="text-sm text-ink-soft">Memuat data koneksi…</p>
+        <LoadingSkeleton message="Memuat data koneksi…" layout="cards" />
       )}
       {network && <RttChart id={`${id}-rtt`} samples={network.rtt ?? []} />}
     </Card>

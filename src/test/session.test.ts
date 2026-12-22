@@ -74,9 +74,13 @@ it('memperbarui token lalu mengulang permintaan yang mendapat 401', async () => 
   vi.stubGlobal('fetch', fetchMock)
   const { store, staffApi } = await load()
   const restored = store.restoreWorkspaceSession()!
+  const { useAuthStore } = await import('../stores/authStore')
+  const initialWorkspace = useAuthStore.getState().workspaceSession
 
   await expect(staffApi.request('/api/calls', restored.token)).resolves.toEqual({ items: [] })
   expect(fetchMock.mock.calls.filter(([url]) => String(url).endsWith('/refresh'))).toHaveLength(1)
+  expect(useAuthStore.getState().session?.token).toBe('baru')
+  expect(useAuthStore.getState().workspaceSession).toBe(initialWorkspace)
   store.saveWorkspaceSession(null)
 })
 
