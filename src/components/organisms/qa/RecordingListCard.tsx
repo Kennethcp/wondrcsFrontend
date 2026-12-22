@@ -39,7 +39,7 @@ export function RecordingListCard({
           Belum ada rekaman. Panggilan hanya direkam bila nasabah menekan tombol 1.
         </p>
       ) : (
-        <ul className="flex flex-col gap-2">
+        <ul aria-busy={loading} className={`flex flex-col gap-2 transition-opacity ${loading ? 'pointer-events-none opacity-50' : ''}`}>
           {recordings.map((r) => {
             const selected = r.id === selectedId
             return (

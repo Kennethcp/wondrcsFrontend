@@ -205,11 +205,23 @@ it('loads recordings, shows and seeks only recorded events, highlights playback,
 
   await user.click(screen.getByRole('button', { name: 'Berikutnya' }))
   expect(screen.getByText('Memuat daftar rekaman…')).toBeVisible()
+  // Paging does not blank the screen: the same list, player and timeline stay mounted while
+  // the next page loads, and only the list shows that it is loading.
+  expect(screen.getByRole('region', { name: 'Daftar rekaman' })).toBe(list)
+  expect(screen.getByRole('region', { name: 'Event timeline' })).toBe(timeline)
+  expect(within(list).getByText('Agent 3', { exact: true }).closest('button')).toHaveAttribute('aria-pressed', 'true')
+  expect(within(list).getByRole('list')).toHaveAttribute('aria-busy', 'true')
+  expect(screen.getByRole('button', { name: 'Berikutnya' })).toBeDisabled()
   releasePageTwo()
   releaseAudio()
   await screen.findByText('Menampilkan 11–20 dari 23 rekaman')
-  expect(screen.getByRole('button', { name: /Agent 11/ })).toHaveAttribute('aria-pressed', 'true')
+  // Only the list changed: the player and timeline still show the recording picked on page 1.
+  expect(screen.getByRole('region', { name: 'Event timeline' })).toBe(timeline)
+  expect(within(timeline).getByText('Rekaman dimulai')).toBeVisible()
+  expect(within(list).queryByRole('button', { pressed: true })).toBeNull()
   expect(screen.getByRole('button', { name: 'Sebelumnya' })).toBeEnabled()
+  await user.click(screen.getByRole('button', { name: /Agent 11/ }))
+  expect(screen.getByRole('button', { name: /Agent 11/ })).toHaveAttribute('aria-pressed', 'true')
   expect(await screen.findByText('Belum ada event untuk rekaman ini.')).toBeVisible()
   expect(within(screen.getByRole('region', { name: 'Event timeline' })).getByText('Terverifikasi', { exact: true })).toBeVisible()
 
@@ -217,6 +229,9 @@ it('loads recordings, shows and seeks only recorded events, highlights playback,
   await screen.findByText('Menampilkan 21–23 dari 23 rekaman')
   expect(within(screen.getByRole('region', { name: 'Daftar rekaman' })).getAllByRole('listitem')).toHaveLength(3)
   expect(screen.getByRole('button', { name: 'Berikutnya' })).toBeDisabled()
+  // Agent 11 stays in the player until a recording on this page is picked.
+  expect(await screen.findByText('Belum ada event untuk rekaman ini.')).toBeVisible()
+  await user.click(screen.getByRole('button', { name: /Agent 21/ }))
   expect(await screen.findByText(/Gagal memuat event timeline/)).toBeVisible()
 
   await user.click(screen.getByRole('button', { name: 'Sebelumnya' }))
