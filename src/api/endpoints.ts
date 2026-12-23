@@ -4,6 +4,7 @@ import type {
   ApiCallbackItem,
   ApiDashboardSnapshot,
   ApiPage,
+  ApiPerformanceReport,
   ApiStaff,
   ApiStaffCall,
   ApiStaffSession,
@@ -13,8 +14,10 @@ import type {
   ApiPlaybackUrl,
   ApiStaffTicket,
   ApiStaffTicketDetail,
+  ApiTeamPerformanceReport,
   ApiTicketStatus,
 } from './types'
+import type { PeriodKey } from '../types'
 
 // One function per backend endpoint used by the web console (docs/api-contract.md §4).
 
@@ -42,9 +45,6 @@ export async function listMyCalls(agentId: number, since: number, signal?: Abort
 export function listMyCallsSince(agentId: number, since: number, signal?: AbortSignal, maxPages = 5) {
   return listCallsSince(since, signal, maxPages, (call) => call.agentId === agentId)
 }
-
-/** Pages requested at the same time when a list spans several pages. */
-const PAGE_CONCURRENCY = 4
 
 /**
  * Every call queued since `since` (ms) that passes `keep`, newest first (the list is ordered
@@ -162,42 +162,14 @@ export const getDashboardSnapshot = (signal?: AbortSignal) => api<ApiDashboardSn
 export const listCallbacks = (query: { handled?: boolean; date?: string; page?: number; pageSize?: number }, signal?: AbortSignal) =>
   api<ApiPage<ApiCallbackItem>>('/api/dashboard/callbacks', { query: { pageSize: MAX_PAGE_SIZE, ...query }, signal })
 
-/**
- * Resolve FCR only for calls that belong to the selected report.
- * A small report uses exact call UUID lookups. For a larger report, compare the
- * available ticket pages with the remaining lookups to avoid a request per call.
- */
-export async function listTicketedCalls(callUuids: readonly string[], signal?: AbortSignal, maxPages = 10) {
-  const pending = new Set(callUuids)
-  const uuids = new Set<string>()
-  async function readExact() {
-    const ids = [...pending]
-    for (let start = 0; start < ids.length; start += PAGE_CONCURRENCY) {
-      signal?.throwIfAborted()
-      const batch = ids.slice(start, start + PAGE_CONCURRENCY)
-      const results = await Promise.all(batch.map((callUuid) => listTickets({ callUuid, page: 1, pageSize: 1 }, signal)))
-      results.forEach((result, index) => {
-        if (result.total > 0 || result.items.length > 0) uuids.add(batch[index])
-        pending.delete(batch[index])
-      })
-    }
-    return { uuids, complete: true }
-  }
-  if (pending.size <= PAGE_CONCURRENCY) return readExact()
+// ── Performance reports ────────────────────────────────────────────────────
 
-  let pageCount = 1
-  for (let page = 1; page <= Math.min(pageCount, maxPages); page++) {
-    signal?.throwIfAborted()
-    const result = await listTickets({ page, pageSize: MAX_PAGE_SIZE }, signal)
-    pageCount = Math.max(1, Math.ceil(result.total / Math.max(1, result.pageSize)))
-    for (const ticket of result.items) {
-      if (ticket.callUuid && pending.delete(ticket.callUuid)) uuids.add(ticket.callUuid)
-    }
-    if (pending.size === 0 || page >= pageCount || !result.items.length) return { uuids, complete: true }
-    if (pending.size <= PAGE_CONCURRENCY || pending.size <= Math.min(pageCount, maxPages) - page) return readExact()
-  }
-  return { uuids, complete: false }
-}
+export const getTeamPerformance = (period: PeriodKey, signal?: AbortSignal) =>
+  api<ApiTeamPerformanceReport>('/api/dashboard/performance', { query: { period }, signal })
+
+/** The signed-in agent's own calls. */
+export const getMyPerformance = (period: PeriodKey, signal?: AbortSignal) =>
+  api<ApiPerformanceReport>('/api/staff/me/performance', { query: { period }, signal })
 
 export const getCall = (uuid: string, signal?: AbortSignal) =>
   api<ApiStaffCall>('/api/calls/:uuid', { params: { uuid }, signal })

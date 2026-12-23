@@ -239,10 +239,10 @@ Sebelumnya, riwayat Supervisor memuat seluruh halaman panggilan dan daftar Agent
 | Agent | Beranda | Statistik harian dan satu halaman tiket ketika diperlukan. |
 | Agent | Riwayat | Pemuatan awal dan pencarian bertahap sesuai filter, tanpa polling REST berkala. |
 | Agent | Tiket | Pagination 15 tiket per halaman dengan parameter status sesuai filter. |
-| Agent | Performa | Dimuat ketika halaman dibuka atau periode yang belum tersedia dipilih. |
+| Agent | Performa | Satu request laporan ketika halaman dibuka atau periode diganti. |
 | Supervisor | Wallboard | Snapshot setiap 5 detik. |
 | Supervisor | Tiket & SLA | Snapshot serta daftar tiket terbuka dan selesai setiap 30 detik, selama halaman tersebut aktif. |
-| Supervisor | Performa | Daftar panggilan sesuai periode laporan; snapshot roster dimuat tanpa polling. |
+| Supervisor | Performa | Satu request laporan ketika halaman dibuka atau periode diganti. |
 | Supervisor | Riwayat | Daftar panggilan dan Agent sesuai kebutuhan, tanpa polling REST berkala. Saat filter Terlewat, Gagal tersambung, atau Terlewat / gagal dipilih, dua request callback dengan `pageSize=1` mengambil jumlah panggilan hari ini dengan dan tanpa tiket. |
 | Supervisor | Fraud Watchlist | Riwayat diperiksa per 15 panggilan, event kandidat dibaca paralel maksimal empat. SSE untuk realtime dan rekonsiliasi batch terbaru setiap 30 detik hanya saat halaman aktif. |
 | Supervisor | QA & Rekaman | 10 rekaman per halaman; detail dan event sesuai pilihan rekaman. |
@@ -254,19 +254,12 @@ Polling melewati jadwal berikutnya apabila request sebelumnya masih berjalan. Ko
 
 ### 4.3 Performa Agent dan Supervisor sesuai periode
 
-Sebelumnya, Performa memuat riwayat untuk rentang empat bulan pada semua pilihan periode. Sekarang filter periode mengendalikan pemuatan data laporan. Rentang data mencakup periode aktif, periode pembanding, dan tren yang diperlukan oleh grafik.
+Backend menghitung laporan Performa, sehingga frontend cukup mengirim satu request per periode: `GET /api/staff/me/performance` untuk Agent dan `GET /api/dashboard/performance` untuk Supervisor, dengan `period=today|week|month`.
 
-| Periode | Rentang pembanding dan tren |
-|---|---|
-| Hari ini | Empat hari terakhir |
-| Minggu ini | Empat minggu terakhir |
-| Bulan ini | Empat bulan terakhir |
-
-- API panggilan menggunakan `status=ENDED` dan berhenti mengambil halaman saat mencapai batas waktu laporan yang dipilih. Karena API mengurutkan berdasarkan waktu antrean, frontend menyertakan sedikit overlap waktu untuk panggilan yang dijawab melewati batas hari, kemudian menyaring berdasarkan waktu dijawab.
-- Data laporan lengkap yang sudah tersedia dalam periode lebih luas dapat digunakan untuk periode yang lebih sempit selama halaman Performa aktif, tanpa request tambahan.
-- Untuk laporan kecil, tiket terkait dicari menggunakan `callUuid` dan `pageSize=1`. Laporan yang lebih besar menggunakan pendekatan bertahap yang membandingkan jumlah lookup per panggilan dengan jumlah halaman tiket, menyimpan UUID yang relevan, dan membatasi pemindaian daftar tiket. Jika batas pengambilan tercapai sebelum data lengkap, laporan menampilkan pemberitahuan data parsial.
+- Laporan berisi periode aktif, rentang waktu yang sama pada periode sebelumnya, dan tren empat periode terakhir. Batas periode mengikuti WIB.
+- Hanya panggilan `ENDED` yang dihitung, berdasarkan waktu dijawab. Panggilan yang semua tiketnya dibatalkan termasuk "Selesai langsung".
+- Frontend menghitung persentase dan selisih KPI, membuat label grafik, dan menyusun CSV dari laporan tersebut.
 - Tren FCR pada peringkat Agent Supervisor mengikuti satuan periode yang dipilih agar tetap sesuai dengan jendela laporan.
-- Export CSV dan perhitungan KPI tetap menggunakan data laporan periode aktif.
 
 **Lokasi implementasi** — [usePerformanceData.ts](src/hooks/usePerformanceData.ts), [agentPerformance.ts](src/utilities/performance/agentPerformance.ts), [MyPerformancePage.tsx](src/pages/MyPerformancePage.tsx), [PerformancePage.tsx](src/pages/supervisor/PerformancePage.tsx), dan [endpoints.ts](src/api/endpoints.ts).
 
@@ -274,9 +267,9 @@ Sebelumnya, Performa memuat riwayat untuk rentang empat bulan pada semua pilihan
 
 Perubahan dilakukan pada frontend web dengan endpoint backend yang tersedia. API panggilan mendukung penyaringan status dan pencarian, sedangkan filter langsung berdasarkan tanggal dan Agent belum tersedia. API tiket juga mendukung pencarian melalui satu `callUuid`, sementara filter rentang tanggal dan daftar UUID sekaligus belum tersedia.
 
-Akibatnya, pencarian dengan kriteria yang jarang cocok dapat membutuhkan beberapa request halaman. Pengambilan dibatasi per tindakan pengguna agar pemindaian tidak berjalan tanpa batas. Statistik Performa memerlukan seluruh panggilan dalam rentang pembanding yang dipilih sehingga jumlah request bergantung pada volume panggilan periode tersebut.
+Akibatnya, pencarian dengan kriteria yang jarang cocok dapat membutuhkan beberapa request halaman. Pengambilan dibatasi per tindakan pengguna agar pemindaian tidak berjalan tanpa batas.
 
-**Pengujian** — [networkOptimization.test.tsx](src/test/networkOptimization.test.tsx) memeriksa polling berdasarkan halaman, pembatalan request, batas pagination, filter status dan UUID, pencarian bulan lama, debounce, pemuatan periode Performa kedua role, cache periode, lookup tiket terkait, serta pagination tiket Agent. [recordingPagination.test.tsx](src/test/recordingPagination.test.tsx) memverifikasi batas 10 rekaman per halaman.
+**Pengujian** — [networkOptimization.test.tsx](src/test/networkOptimization.test.tsx) memeriksa polling berdasarkan halaman, pembatalan request, batas pagination, filter status dan UUID, pencarian bulan lama, debounce, satu request laporan Performa per periode untuk kedua role, serta pagination tiket Agent. [recordingPagination.test.tsx](src/test/recordingPagination.test.tsx) memverifikasi batas 10 rekaman per halaman.
 
 ## 5. Penyempurnaan tambahan pada Supervisor
 

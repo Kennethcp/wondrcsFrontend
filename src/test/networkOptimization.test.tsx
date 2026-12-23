@@ -3,7 +3,7 @@ import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, expect, it, vi, type MockInstance } from 'vitest'
 import { useResource } from '../hooks/useResource'
 import { usePerformanceData } from '../hooks/usePerformanceData'
-import { reportSince } from '../utilities/performance/agentPerformance'
+import { AGENT_REPORT, TEAM_REPORT } from './performanceFixture'
 import type { PeriodKey } from '../types'
 import { useHistorySearch } from '../hooks/useHistorySearch'
 import { DEFAULT_HISTORY_QUERY, type HistoryQuery } from '../utilities/agentHistory'
@@ -46,6 +46,8 @@ beforeEach(() => {
     const url = new URL(String(input), window.location.origin)
     if (url.pathname === '/api/dashboard/stream') return new Response(null, { status: 503 })
     if (url.pathname === '/api/dashboard/snapshot') return Response.json({ success: true, data: snapshot })
+    if (url.pathname === '/api/dashboard/performance') return Response.json({ success: true, data: TEAM_REPORT })
+    if (url.pathname === '/api/staff/me/performance') return Response.json({ success: true, data: AGENT_REPORT })
     return Response.json({ success: true, data: { items: [], total: 0, page: 1, pageSize: 100 } })
   })
 })
@@ -139,12 +141,14 @@ it('tidak memuat performa Agent atau tiket di background saat membuka riwayat', 
   expect(count('/api/calls')).toBe(1)
   expect(count('/api/tickets')).toBe(0)
 
+  expect(count('/api/staff/me/performance')).toBe(0)
+
   fireEvent.click(screen.getByRole('link', { name: 'Performa' }))
   await tick()
-  expect(count('/api/calls')).toBe(2)
-  expect(count('/api/tickets')).toBe(0)
   await tick(35_000)
-  expect(count('/api/calls')).toBe(2)
+  expect(count('/api/staff/me/performance')).toBe(1)
+  expect(count('/api/dashboard/performance')).toBe(0)
+  expect(count('/api/calls')).toBe(1)
   expect(count('/api/tickets')).toBe(0)
 
   fireEvent.click(screen.getByRole('link', { name: 'Ticket' }))
@@ -177,15 +181,14 @@ it('riwayat Supervisor tidak memicu request wallboard, tiket, recovery, atau per
   await tick(60_000)
   expect(count('/api/dashboard/callbacks')).toBe(2)
 
+  const callsBefore = count('/api/calls')
   fireEvent.click(screen.getByRole('link', { name: 'Performa' }))
   await tick()
-  expect(count('/api/calls')).toBe(2)
-  expect(count('/api/tickets')).toBe(0)
-  expect(count('/api/dashboard/snapshot')).toBe(1)
   await tick(60_000)
-  expect(count('/api/calls')).toBe(2)
+  expect(count('/api/dashboard/performance')).toBe(1)
+  expect(count('/api/calls')).toBe(callsBefore)
   expect(count('/api/tickets')).toBe(0)
-  expect(count('/api/dashboard/snapshot')).toBe(1)
+  expect(count('/api/dashboard/snapshot')).toBe(0)
 })
 
 it('mengurangi frekuensi reconnect layanan alert ketika layanan gagal', async () => {
@@ -345,62 +348,25 @@ it('menunda pencarian yang sedang diketik dan mengirim UUID sebagai parameter AP
 })
 
 
-it.each([1, undefined])('memuat hanya window Performa yang dipilih dan memakai cache periode yang lebih luas (agentId %s)', async (agentId) => {
-  vi.setSystemTime(new Date(2026, 11, 19, 12))
-  const now = Date.now()
-  const records = Array.from({ length: 1500 }, (_, index) => historyCall(index, 1, new Date(now - Math.floor(index / 10) * 86_400_000).toISOString()))
-  fetchMock.mockImplementation(async (input) => {
-    const url = new URL(String(input), window.location.origin)
-    const page = Number(url.searchParams.get('page'))
-    const pageSize = Number(url.searchParams.get('pageSize'))
-    if (url.pathname === '/api/calls') {
-      expect(url.searchParams.get('status')).toBe('ENDED')
-      return Response.json({ success: true, data: { items: records.slice((page - 1) * pageSize, page * pageSize), page, pageSize, total: records.length } })
-    }
-    return Response.json({ success: true, data: { items: [], page: 1, pageSize: 100, total: 0 } })
-  })
-
-  const hook = renderHook(({ period }: { period: PeriodKey }) => usePerformanceData(true, period, now, agentId), {
-    initialProps: { period: 'today' as PeriodKey }, container: testContainer,
+it.each([
+  ['AGENT', '/api/staff/me/performance'],
+  ['TEAM', '/api/dashboard/performance'],
+] as const)('memuat laporan Performa %s dengan satu request per periode', async (scope, path) => {
+  const hook = renderHook(({ active, period }: { active: boolean; period: PeriodKey }) => usePerformanceData(scope, active, period, Date.now()), {
+    initialProps: { active: false, period: 'today' as PeriodKey }, container: testContainer,
   })
   unmount = hook.unmount
   await tick()
-  expect(count('/api/calls')).toBe(1)
-  expect(hook.result.current.data?.calls.every((call) => call.at >= reportSince('today', now))).toBe(true)
-  expect(hook.result.current.data?.calls.length).toBeGreaterThan(0)
+  expect(fetchMock).not.toHaveBeenCalled()
 
-  hook.rerender({ period: 'week' })
+  hook.rerender({ active: true, period: 'today' })
   await tick()
-  const afterWeek = count('/api/calls')
-  expect(afterWeek).toBeGreaterThan(1)
-  expect(afterWeek).toBeLessThan(6)
-  expect(hook.result.current.data?.since).toBe(reportSince('week', now))
-  expect(hook.result.current.data?.calls.every((call) => call.at >= reportSince('week', now))).toBe(true)
-
-  hook.rerender({ period: 'today' })
+  expect(hook.result.current.data).toEqual(scope === 'TEAM' ? TEAM_REPORT : AGENT_REPORT)
+  hook.rerender({ active: true, period: 'month' })
   await tick()
-  expect(count('/api/calls')).toBe(afterWeek)
-  expect(hook.result.current.data?.calls.every((call) => call.at >= reportSince('today', now))).toBe(true)
-})
-
-it('mengecek tiket hanya melalui Call UUID yang relevan ketika laporan memiliki sedikit panggilan', async () => {
-  vi.setSystemTime(new Date(2026, 11, 19, 12))
-  const date = new Date().toISOString()
-  fetchMock.mockImplementation(async (input) => {
-    const url = new URL(String(input), window.location.origin)
-    if (url.pathname === '/api/calls') return Response.json({ success: true, data: {
-      items: [historyCall(1, 1, date), historyCall(2, 2, date)], page: 1, pageSize: 100, total: 2,
-    } })
-    return Response.json({ success: true, data: { items: [], page: 1, pageSize: 1, total: 1 } })
-  })
-  const hook = renderHook(() => usePerformanceData(true, 'today', Date.now(), 1), { container: testContainer })
-  unmount = hook.unmount
-  await tick()
-  const ticketRequests = fetchMock.mock.calls.map(([input]) => new URL(String(input), window.location.origin)).filter((url) => url.pathname === '/api/tickets')
-  expect(ticketRequests).toHaveLength(1)
-  expect(ticketRequests[0].searchParams.get('callUuid')).toBe('CALL-1')
-  expect(ticketRequests[0].searchParams.get('pageSize')).toBe('1')
-  expect(hook.result.current.data?.calls).toEqual([expect.objectContaining({ agentId: '1', needsTicket: true })])
+  await tick(60_000)
+  expect(paths()).toEqual([path, path])
+  expect(fetchMock.mock.calls.map(([url]) => new URL(String(url), window.location.origin).searchParams.get('period'))).toEqual(['today', 'month'])
 })
 
 it('filter status tiket Agent meminta hanya satu halaman yang sesuai dan menggunakan halaman berikutnya saat diminta', async () => {
