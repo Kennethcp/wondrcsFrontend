@@ -44,7 +44,7 @@ export type Incoming = {
   ringExpiresAt: string
 }
 export type CustomerDto = { id: number; cif: string; fullName: string; phone: string | null }
-export type Card = { id: number; cardType: string; maskedNumber: string; status: string }
+export type Card = { id: number; cardType: string; maskedNumber: string; status: string; maskedAccountNumber?: string }
 export type Blocked = { blockRef: string; blockedAt: string; reason: BlockReason }
 export type CallEvent = { type: string; detail: string | null; occurredAt: string }
 export type TicketDto = {

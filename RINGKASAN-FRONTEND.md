@@ -61,6 +61,7 @@ Agent bisa **Terima** atau **Tolak**. Kalau tidak dijawab, panggilan kembali ke 
 ### 2.4 Panggilan aktif
 
 **Audio**
+- Kontrol panggilan berupa **pop-up mengambang** yang bisa digeser, dikecilkan, dan dibesarkan, untuk nasabah login maupun tamu.
 - Suara berjalan lewat WebRTC langsung di browser, terhubung ke SFU mediasoup. Signaling memakai Socket.IO.
 - Kontrol yang tersedia:
   - **Bisukan**;
@@ -77,7 +78,8 @@ Agent bisa **Terima** atau **Tolak**. Kalau tidak dijawab, panggilan kembali ke 
   - Form **verifikasi identitas** berisi nomor HP, tanggal lahir dengan format DD/MM/YYYY, dan nama ibu kandung.
   - Ada 3 kesempatan. Setelah 3 kali gagal, form terkunci.
   - Setelah terverifikasi, nama dan nomor HP nasabah diambil dari data customer.
-  - Kartu **Cakupan aksi tamu** menjelaskan aksi yang boleh dan tidak boleh dilakukan untuk tamu.
+  - Kartu **Cakupan aksi tamu** menjelaskan aksi yang boleh dan tidak boleh dilakukan untuk tamu. Setelah terverifikasi, aksi yang diizinkan dijalankan dari kartu ini.
+  - **Blokir kartu tamu** butuh **verifikasi tambahan**: 4 digit terakhir nomor rekening *atau* nomor kartu. Pencocokan berjalan di frontend terhadap data kartu yang disamarkan, karena API belum punya endpoint-nya. Daftar transaksi terakhir masih data contoh dan tidak menentukan hasil.
 
 **Aksi protektif**
 - **Blokir kartu debit** dengan alasan Hilang, Dicuri, Fraud, atau Lainnya. Hasilnya berupa nomor referensi blokir.

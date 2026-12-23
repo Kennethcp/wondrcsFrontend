@@ -77,7 +77,7 @@ Memakai pola **atomic design**: dari elemen terkecil ke kerangka halaman.
 | Folder | Isi |
 |---|---|
 | `auth/` | LoginBrand (kolom brand dan teks legal), LoginForm (form login dan akun demo) |
-| `call/` | ActiveCallCard (kontrol panggilan), IncomingCallModal (screen-pop), GuestVerificationCard dan GuestScopeCard (verifikasi tamu dan cakupan aksinya), Customer360Card, DebitCardsCard dengan BlockCardModal dan BlockResultModal, ReportFraudModal, ConsentCard, CallTimelineCard, NotesCard, OpenTicketsCard, MiniTicketForm |
+| `call/` | ActiveCallPopup (pop-up panggilan yang bisa digeser dan dikecilkan) berisi ActiveCallCard (kontrol panggilan), IncomingCallModal (screen-pop), GuestVerificationCard, GuestVerifiedCard, dan GuestScopeCard (verifikasi tamu dan cakupan aksinya), AdditionalVerificationCard (cocokkan nomor rekening atau nomor kartu sebelum blokir kartu tamu), Customer360Card, DebitCardsCard dengan BlockCardModal dan BlockResultModal, ReportFraudModal, ConsentCard, CallTimelineCard, NotesCard, OpenTicketsCard, MiniTicketForm |
 | `console/` | Header, AvailabilityBar (status agent), CallBanner (pengingat panggilan berjalan) |
 | `home/` | Kartu Halaman Utama agent: hero siap terima, ringkasan hari ini, riwayat terbaru, tiket follow-up, kesiapan audio |
 | `wrapup/` | Ringkasan panggilan, checklist penutupan, catatan akhir, panel Mini-Ticket, timer 30 detik |
@@ -134,6 +134,7 @@ Logika dan helper global menurut tanggung jawab, termasuk subfolder `api`, `auth
 | performance/performance | Tipe dan helper laporan performa (delta, kategori, peringkat) dan ringkasan periode |
 | format, time | Format angka dan persen, serta format jam, tanggal, dan rentang waktu |
 | people | Inisial, warna avatar, dan penyamaran nomor HP dan CIF |
+| cardVerification | Mencocokkan 4 digit terakhir nomor rekening atau kartu dengan data kartu nasabah |
 | validation | Masker dan validasi tanggal lahir DD/MM/YYYY |
 | audio/holdMusic | Melodi musik tunggu, dipakai saat tahan dan tes speaker |
 | audio/waveform | Profil kerasnya rekaman untuk pemutar QA |
@@ -145,7 +146,7 @@ Data contoh.
 
 | File | Isi | Status |
 |---|---|---|
-| `sample.ts` | Agent, antrean, pengumuman, panggilan, dan tiket contoh dari desain awal | Tidak dipakai lagi |
+| `sample.ts` | Agent, antrean, pengumuman, panggilan, dan tiket contoh dari desain awal | Hanya `SAMPLE_TRANSACTIONS` yang dipakai: daftar transaksi berlabel "Data contoh" di verifikasi tambahan tamu |
 | `supervisorSample.ts` | Tim, lantai, alert, recovery, tiket SLA, dan rekaman contoh | Masih dipakai untuk konstanta (nama tim, SLA tiket, batas telepon balik). Datanya sudah diganti API |
 | `agentPerformanceSample.ts` | Definisi periode contoh | Halaman aktif memakai periode dari `utilities/performance/agentPerformance.ts` |
 

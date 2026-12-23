@@ -14,8 +14,8 @@ Satu aplikasi, tiga workspace. Workspace yang terbuka ditentukan oleh peran akun
 
 - **Status ketersediaan:** Tersedia, Istirahat, Offline. Status Dalam panggilan dan Wrap-up (30 detik) diatur sistem.
 - **Panggilan masuk:** screen-pop dengan hitung mundur 30 detik, prioritas darurat, mode penelepon (nasabah login atau tamu), dan lama menunggu.
-- **Panggilan aktif:** audio WebRTC langsung di browser, bisukan, tahan (dengan musik tunggu), sambungkan ulang audio, dan meter level suara agent dan nasabah.
-- **Verifikasi tamu:** 3 kesempatan, dicocokkan ke Core Banking.
+- **Panggilan aktif:** audio WebRTC langsung di browser, bisukan, tahan (dengan musik tunggu), sambungkan ulang audio, dan meter level suara agent dan nasabah. Kontrolnya berupa pop-up mengambang yang bisa digeser, dikecilkan, dan dibesarkan.
+- **Verifikasi tamu:** 3 kesempatan, dicocokkan ke Core Banking. Untuk blokir kartu, tamu juga harus mencocokkan 4 digit terakhir nomor rekening atau nomor kartu (salah satu); pencocokan ini berjalan di frontend karena API belum punya endpoint-nya.
 - **Aksi protektif:** blokir kartu debit instan dan laporkan fraud.
 - **Catatan dan timeline panggilan:** catatan agent, riwayat kejadian panggilan, dan Mini-Ticket yang bisa dibuat saat panggilan maupun saat wrap-up.
 - **Lokasi nasabah:** peta OpenStreetMap, perkiraan daerah, dan akurasi saat nasabah membagikan lokasi, juga di detail riwayat Agent yang menjawab. API tidak mengembalikan koordinat lewat REST, jadi titik untuk riwayat disimpan di browser Agent dan dihapus saat logout.

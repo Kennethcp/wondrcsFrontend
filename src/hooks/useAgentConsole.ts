@@ -52,6 +52,7 @@ const cardFor = (card: Card): DebitCard => ({
   id: String(card.id),
   name: CARD_TYPE_LABEL[card.cardType] ?? card.cardType,
   maskedNumber: card.maskedNumber,
+  maskedAccountNumber: card.maskedAccountNumber,
   art: 'orange',
   status: card.status === 'BLOCKED' ? 'BLOCKED' : 'ACTIVE',
 })

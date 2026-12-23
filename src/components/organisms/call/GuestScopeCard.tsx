@@ -1,13 +1,26 @@
 import { MAX_VERIFY_ATTEMPTS } from '../../../hooks/useAgentConsole'
 import type { CallSession } from '../../../types'
-import { Divider, Heading, Pill } from '../../atoms'
+import { CheckMark, Divider, Heading, Pill } from '../../atoms'
 import { ChecklistItem } from '../../molecules'
-
-const ALLOWED = ['Blokir kartu instan', 'Laporkan fraud', 'Buat Mini-Ticket']
 
 const DENIED = ['Buka blokir kartu', 'Transfer dana', 'Ganti nomor HP']
 
-export function GuestScopeCard({ call }: { call: CallSession }) {
+type GuestScopeCardProps = {
+  call: CallSession
+  /** The additional verification for blocking a card is open. */
+  blocking: boolean
+  onBlockCard: () => void
+  onReportFraud: () => void
+  onCreateTicket: () => void
+  disabled?: boolean
+}
+
+export function GuestScopeCard({ call, blocking, onBlockCard, onReportFraud, onCreateTicket, disabled = false }: GuestScopeCardProps) {
+  const allowed = [
+    { label: 'Blokir kartu instan', onSelect: onBlockCard, selected: blocking, done: Boolean(call.lastBlock), extra: true },
+    { label: 'Laporkan fraud', onSelect: onReportFraud, selected: false, done: call.fraudReported, extra: false },
+    { label: 'Buat Mini-Ticket', onSelect: onCreateTicket, selected: false, done: call.ticketIds.length > 0, extra: false },
+  ]
   const locked = !call.verified && call.attempts.length >= MAX_VERIFY_ATTEMPTS
   return (
     <section aria-labelledby="scope-title" className="relative isolate overflow-hidden rounded-[20px] bg-white shadow-card">
@@ -38,10 +51,32 @@ export function GuestScopeCard({ call }: { call: CallSession }) {
       <div className="flex flex-col gap-4 px-6 pt-4 pb-6">
         <p className="text-xs leading-4.5 font-bold text-[#138a84]">Diizinkan (protektif)</p>
         <ul className="-mt-1 flex flex-col gap-4.5">
-          {ALLOWED.map((item) => (
-            <ChecklistItem key={item} state={call.verified ? 'done' : 'todo'} size="sm">
-              {item}
-            </ChecklistItem>
+          {allowed.map((action) => (
+            <li key={action.label} className="flex min-h-6 items-center justify-between gap-2 text-sm leading-5.5 font-medium">
+              {call.verified ? (
+                <button
+                  type="button"
+                  onClick={action.onSelect}
+                  aria-pressed={action.extra ? action.selected : undefined}
+                  disabled={disabled || (action.label === 'Laporkan fraud' && call.fraudReported)}
+                  className={`-mx-2 -my-1 flex items-center gap-2.5 rounded-full px-2 py-1 text-left transition-colors hover:bg-surface disabled:cursor-not-allowed ${action.selected ? 'font-bold' : ''}`}
+                >
+                  {action.selected ? (
+                    <span aria-hidden="true" className="size-4.5 shrink-0 rounded-full border-[5px] border-orange bg-white" />
+                  ) : (
+                    <CheckMark state={action.done ? 'done' : 'todo'} size="sm" />
+                  )}
+                  {action.label}
+                  {action.done && !action.selected && <span className="sr-only">(sudah dilakukan)</span>}
+                </button>
+              ) : (
+                <span className="flex items-center gap-2.5">
+                  <CheckMark state="todo" size="sm" />
+                  {action.label}
+                </span>
+              )}
+              {action.extra && <Pill tone="orange">+ Verifikasi</Pill>}
+            </li>
           ))}
         </ul>
         <Divider />

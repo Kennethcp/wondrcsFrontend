@@ -216,7 +216,7 @@ export function AgentConsolePage({ session, onLogout }: { session: Session; onLo
             }}
             onReject={actions.reject}
           />
-          <Toast message={notice} />
+          <Toast message={notice} placement={phase === 'active' && page === 'Halaman Utama' ? 'top' : 'bottom'} />
           {error && <div role="alert" className="fixed bottom-4 left-4 right-4 z-100 break-words rounded-xl sm:bottom-6 sm:left-auto sm:right-6 sm:max-w-md bg-white p-4 shadow-xl">{error} <button type="button" onClick={clearError} aria-label="Tutup pesan">×</button></div>}
         </>
       }
