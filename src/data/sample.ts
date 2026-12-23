@@ -146,3 +146,14 @@ export const SAMPLE_TICKETS: Ticket[] = [
     notes: [{ at: at(13, 5, 1), text: 'Perangkat berhasil direset. Silakan login ulang.', visibility: 'public' }],
   },
 ]
+
+/**
+ * Stand-in for the customer's last transactions in the guest's additional verification. The API has no endpoint
+ * for them yet, so the screen labels them as sample data and they never decide the outcome.
+ */
+export const SAMPLE_TRANSACTIONS = [
+  { id: 'trx-1', title: 'Transfer BI-FAST ke •••• 3390', at: '22 Des 2026 · 18:42', amount: '−Rp1.250.000', incoming: false },
+  { id: 'trx-2', title: 'Top-up e-wallet', at: '22 Des 2026 · 12:10', amount: '−Rp200.000', incoming: false },
+  { id: 'trx-3', title: 'Pembayaran QRIS · merchant kuliner', at: '21 Des 2026 · 09:31', amount: '−Rp87.500', incoming: false },
+  { id: 'trx-4', title: 'Transfer masuk dari •••• 5120', at: '20 Des 2026 · 08:05', amount: '+Rp2.000.000', incoming: true },
+]

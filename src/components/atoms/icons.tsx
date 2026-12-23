@@ -270,3 +270,51 @@ export function CrossIcon(props: IconProps) {
     </svg>
   )
 }
+
+/** @param props - SVG display and accessibility attributes for the expand icon. */
+export function ExpandIcon(props: IconProps) {
+  return (
+    <StrokeIcon {...props}>
+      <path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7" />
+    </StrokeIcon>
+  )
+}
+
+/** @param props - SVG display and accessibility attributes for the collapse icon. */
+export function CollapseIcon(props: IconProps) {
+  return (
+    <StrokeIcon {...props}>
+      <path d="M20 10h-6V4M14 10l7-7M4 14h6v6M10 14l-7 7" />
+    </StrokeIcon>
+  )
+}
+
+/** @param props - SVG display and accessibility attributes for the lock icon. */
+export function LockIcon(props: IconProps) {
+  return (
+    <StrokeIcon {...props}>
+      <rect x="3" y="10.5" width="18" height="11" rx="2.5" />
+      <path d="M7.5 10.5V7a4.5 4.5 0 0 1 9 0v3.5" />
+    </StrokeIcon>
+  )
+}
+
+/** @param props - SVG display and accessibility attributes for the payment card icon. */
+export function PaymentCardIcon(props: IconProps) {
+  return (
+    <StrokeIcon {...props}>
+      <rect x="2" y="4.5" width="20" height="15" rx="2.5" />
+      <path d="M2 9.5h20" />
+    </StrokeIcon>
+  )
+}
+
+/** Six dots: the part of a floating panel to drag. */
+/** @param props - SVG display and accessibility attributes for the grip icon. */
+export function GripIcon(props: IconProps) {
+  return (
+    <svg viewBox="0 0 10 16" fill="currentColor" aria-hidden="true" {...props}>
+      {[1.5, 8, 14.5].flatMap((cy) => [1.5, 8.5].map((cx) => <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r="1.5" />))}
+    </svg>
+  )
+}

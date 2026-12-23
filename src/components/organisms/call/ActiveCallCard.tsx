@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { CALLER_MODE_LABEL, categoryLabel } from '../../../utilities/labels'
 import { formatClock } from '../../../utilities/time'
 import type { CallSession } from '../../../types'
@@ -6,7 +6,7 @@ import { useAudioLevels } from '../../../hooks/useAudioLevels'
 import { Button, MicMuteIcon, PauseIcon, Pill, PlayIcon, RestartIcon } from '../../atoms'
 import { AudioLevelMeter } from '../../molecules'
 
-// Design: "Panggilan Aktif" card of "Agent – Panggilan Aktif".
+// Design: "Popup/Panggilan aktif", State=Expanded.
 
 export function ActiveCallCard({
   call,
@@ -18,6 +18,7 @@ export function ActiveCallCard({
   onEnd,
   pendingAction,
   holding = false,
+  topBar,
 }: {
   call: CallSession
   durationSeconds: number
@@ -29,6 +30,8 @@ export function ActiveCallCard({
   onEnd: () => void
   pendingAction?: string
   holding?: boolean
+  /** Drag handle and minimize button of the popup. */
+  topBar?: ReactNode
 }) {
   const { caller } = call
   const guest = caller.mode === 'GUEST'
@@ -44,68 +47,72 @@ export function ActiveCallCard({
   return (
     <section
       aria-labelledby="active-call-name"
-      className="relative isolate flex flex-col overflow-hidden rounded-3xl bg-orange p-4 shadow-card sm:p-6"
+      className="relative isolate max-h-[calc(100dvh-2rem)] overflow-x-hidden overflow-y-auto rounded-3xl bg-orange shadow-popup"
     >
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
         <div className="absolute -top-27.5 -right-12.5 size-62.5 rounded-full bg-[#fea86b]" />
         <div className="absolute -top-37.5 -right-47.5 size-62.5 rounded-full bg-orange" />
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="inline-flex h-6 items-center gap-1.5 rounded-full bg-white px-2.5 text-[11px] leading-3.75 font-bold">
-          <span aria-hidden="true" className={`size-2 rounded-full bg-[#e5484d] ${call.onHold ? '' : 'animate-pulse'}`} />
-          {call.onHold ? 'DITAHAN' : 'LIVE'}
-        </span>
-        <span className="text-[13px] leading-5 font-medium">{call.onHold ? 'Panggilan ditahan' : 'Panggilan aktif'}</span>
-        <button
-          type="button"
-          onClick={reconnect}
-          disabled={reconnecting || Boolean(pendingAction)}
-          title="Buat ulang sambungan suara jika audio putus atau terdengar terganggu"
-          className="ml-auto inline-flex h-7 items-center gap-1.5 rounded-full bg-white px-3 text-xs leading-4 font-bold transition-colors hover:bg-[#fff3ea] disabled:cursor-wait disabled:opacity-70"
-        >
-          <RestartIcon className={`size-3.5 ${reconnecting ? 'animate-spin' : ''}`} />
-          {reconnecting ? 'Menyambungkan…' : 'Sambung ulang'}
-        </button>
-      </div>
+      {topBar}
 
-      <p className="mt-3 text-5xl leading-14.5 font-bold tabular-nums" role="timer" aria-label="Durasi panggilan">
-        {formatClock(durationSeconds)}
-      </p>
-      <h2 id="active-call-name" className="text-xl leading-6.5 font-bold">
-        {caller.name}
-      </h2>
-      <p className="mt-0.5 text-[13px] leading-4.5">
-        {guest && !caller.identified
-          ? `Alasan menelepon: ${[categoryLabel(caller.category), caller.complaint].filter(Boolean).join(' · ')}`
-          : `${caller.maskedCif} · ${caller.maskedPhone}`}
-      </p>
-      <div className="mt-3 flex flex-wrap gap-1.5">
-        <Pill tone={guest ? 'purple' : 'whiteTeal'}>{CALLER_MODE_LABEL[caller.mode]}</Pill>
-        {guest && !caller.identified ? (
-          caller.emergency && <Pill tone="dark">Darurat</Pill>
-        ) : (
-          <Pill tone="dark">
-            {categoryLabel(caller.category)}
-            {caller.emergency ? ' · Darurat' : ''}
-          </Pill>
-        )}
-      </div>
+      <div className="flex flex-col p-4 sm:p-6">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="inline-flex h-6 items-center gap-1.5 rounded-full bg-white px-2.5 text-[11px] leading-3.75 font-bold">
+            <span aria-hidden="true" className={`size-2 rounded-full bg-[#e5484d] ${call.onHold ? '' : 'animate-pulse'}`} />
+            {call.onHold ? 'DITAHAN' : 'LIVE'}
+          </span>
+          <span className="text-[13px] leading-5 font-medium">{call.onHold ? 'Panggilan ditahan' : 'Panggilan aktif'}</span>
+          <button
+            type="button"
+            onClick={reconnect}
+            disabled={reconnecting || Boolean(pendingAction)}
+            title="Buat ulang sambungan suara jika audio putus atau terdengar terganggu"
+            className="ml-auto inline-flex h-7 items-center gap-1.5 rounded-full bg-white px-3 text-xs leading-4 font-bold transition-colors hover:bg-[#fff3ea] disabled:cursor-wait disabled:opacity-70"
+          >
+            <RestartIcon className={`size-3.5 ${reconnecting ? 'animate-spin' : ''}`} />
+            {reconnecting ? 'Menyambungkan…' : 'Sambung ulang'}
+          </button>
+        </div>
 
-      <CallAudioLevels call={call} audioReady={audioReady} />
+        <p className="mt-3 text-5xl leading-14.5 font-bold tabular-nums" role="timer" aria-label="Durasi panggilan">
+          {formatClock(durationSeconds)}
+        </p>
+        <h2 id="active-call-name" className="text-xl leading-6.5 font-bold">
+          {caller.name}
+        </h2>
+        <p className="mt-0.5 text-[13px] leading-4.5">
+          {guest && !caller.identified
+            ? `Alasan menelepon: ${[categoryLabel(caller.category), caller.complaint].filter(Boolean).join(' · ')}`
+            : `${caller.maskedCif} · ${caller.maskedPhone}`}
+        </p>
+        <div className="mt-3 flex flex-wrap gap-1.5">
+          <Pill tone={guest ? 'purple' : 'whiteTeal'}>{CALLER_MODE_LABEL[caller.mode]}</Pill>
+          {guest && !caller.identified ? (
+            caller.emergency && <Pill tone="dark">Darurat</Pill>
+          ) : (
+            <Pill tone="dark">
+              {categoryLabel(caller.category)}
+              {caller.emergency ? ' · Darurat' : ''}
+            </Pill>
+          )}
+        </div>
 
-      <div className="mt-4 grid grid-cols-2 gap-2 min-[420px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.25fr)] border-t border-[#ffb07a] pt-4">
-        <Button variant="white" size="md" onClick={onToggleMute} disabled={!audioReady || call.onHold} aria-pressed={call.muted} className="min-h-11 min-w-0 gap-1 px-2 text-[13px] whitespace-normal">
-          <MicMuteIcon className="size-4" />
-          {call.muted ? 'Bunyikan' : 'Bisukan'}
-        </Button>
-        <Button variant="white" size="md" onClick={onToggleHold} disabled={!audioReady || holding || Boolean(pendingAction)} aria-pressed={call.onHold} className="min-h-11 min-w-0 gap-1 px-2 text-[13px] whitespace-normal">
-          {call.onHold ? <PlayIcon className="size-4" /> : <PauseIcon className="size-4" />}
-          {holding ? 'Memproses…' : call.onHold ? 'Lanjutkan' : 'Tahan'}
-        </Button>
-        <Button variant="dark" size="md" onClick={onEnd} disabled={Boolean(pendingAction) || holding} className="col-span-2 min-h-11 min-w-0 px-2 whitespace-normal min-[420px]:col-span-1">
-          {pendingAction === 'end' ? 'Mengakhiri…' : 'Akhiri'}
-        </Button>
+        <CallAudioLevels call={call} audioReady={audioReady} />
+
+        <div className="mt-4 grid grid-cols-2 gap-2 min-[420px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.25fr)] border-t border-[#ffb07a] pt-4">
+          <Button variant="white" size="md" onClick={onToggleMute} disabled={!audioReady || call.onHold} aria-pressed={call.muted} className="min-h-11 min-w-0 gap-1.5 px-2! text-[13px] whitespace-normal">
+            <MicMuteIcon className="size-4 shrink-0" />
+            {call.muted ? 'Bunyikan' : 'Bisukan'}
+          </Button>
+          <Button variant="white" size="md" onClick={onToggleHold} disabled={!audioReady || holding || Boolean(pendingAction)} aria-pressed={call.onHold} className="min-h-11 min-w-0 gap-1.5 px-2! text-[13px] whitespace-normal">
+            {call.onHold ? <PlayIcon className="size-4 shrink-0" /> : <PauseIcon className="size-4 shrink-0" />}
+            {holding ? 'Memproses…' : call.onHold ? 'Lanjutkan' : 'Tahan'}
+          </Button>
+          <Button variant="dark" size="md" onClick={onEnd} disabled={Boolean(pendingAction) || holding} className="col-span-2 min-h-11 min-w-0 px-2 whitespace-normal min-[420px]:col-span-1">
+            {pendingAction === 'end' ? 'Mengakhiri…' : 'Akhiri'}
+          </Button>
+        </div>
       </div>
     </section>
   )

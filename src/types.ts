@@ -19,6 +19,8 @@ export type DebitCard = {
   id: string
   name: string
   maskedNumber: string
+  /** The account the card belongs to, e.g. "******8890". */
+  maskedAccountNumber?: string
   /** Colour of the mini card art. */
   art: 'orange' | 'teal' | 'purple'
   status: 'ACTIVE' | 'BLOCKED'

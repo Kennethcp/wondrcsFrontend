@@ -128,7 +128,7 @@ export function GuestVerificationCard({ call, onVerify, pending = false, disable
                 birth.state === 'valid' ? 'text-[#1b7a50]' : 'text-ink-soft'
               }`}
             >
-              {birth.state === 'valid' ? birth.readable : 'DD/MM/YYYY'}
+              {birth.state === 'valid' ? birth.readable : answers.birthDate ? 'DD/MM/YYYY' : ''}
             </span>
           </div>
         </Field>
@@ -136,6 +136,7 @@ export function GuestVerificationCard({ call, onVerify, pending = false, disable
           <TextInput
             id={`${id}-mother`}
             autoComplete="off"
+            placeholder="Nama lengkap ibu kandung"
             value={answers.motherName}
             onChange={set('motherName')}
             onBlur={() => touch('motherName')}
