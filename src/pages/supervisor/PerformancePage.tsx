@@ -12,48 +12,38 @@ import {
 } from '../../components/organisms/performance'
 import { PageTemplate, SplitTemplate } from '../../components/templates'
 import { downloadCsv } from '../../utilities/download'
-import { buildTeamReport, MY_PERIODS, type TeamCall } from '../../utilities/performance/agentPerformance'
+import { buildTeamReport, MY_PERIODS } from '../../utilities/performance/agentPerformance'
 import { reportCsv } from '../../utilities/performance/performance'
-import { hourMinute } from '../../utilities/time'
-import { compactDate } from '../../utilities/date'
-import type { PeriodKey, TeamAgent } from '../../types'
+import type { ApiTeamPerformanceReport } from '../../api/types'
+import type { PeriodKey } from '../../types'
 
 // Built from Dashboard - Copy.figcraft › "Supervisor – Performa Agent".
-// Computed from every handled call (GET /api/calls) and the follow-up tickets
-// that point at them (GET /api/tickets), like the agent's "Performa Saya".
+// Figures come from GET /api/dashboard/performance (utilities/performance/agentPerformance.ts).
 
 const PERIOD_OPTIONS = (Object.keys(MY_PERIODS) as PeriodKey[]).map((key) => ({ value: key, label: MY_PERIODS[key].label }))
 
 export function PerformancePage({
-  calls,
+  data,
   period,
   onPeriodChange,
-  roster,
-  loadedAt,
-  partial = false,
   notice,
   notify,
 }: {
-  /** Handled calls for the selected reporting window; undefined while loading. */
-  calls: readonly TeamCall[] | undefined
+  /** The backend's report for `period`; undefined while loading. */
+  data: ApiTeamPerformanceReport | undefined
   period: PeriodKey
   onPeriodChange: (period: PeriodKey) => void
-  /** Agents known from the wallboard roster (names and employee codes). */
-  roster: readonly TeamAgent[]
-  loadedAt: number
-  /** True when only the most recent part of the history could be read. */
-  partial?: boolean
   notice?: ReactNode
   notify: (message: string) => void
 }) {
-  const report = calls ? buildTeamReport(period, loadedAt, calls, roster) : null
+  const report = data ? buildTeamReport(data) : null
 
   return (
     <PageTemplate
       title="Performa agent"
       description={
         report
-          ? `${report.agents.length} agent aktif · ${report.rangeLabel} · diperbarui ${hourMinute(loadedAt)}`
+          ? `${report.agents.length} agent aktif · ${report.rangeLabel} · diperbarui ${report.updatedLabel}`
           : 'Ringkasan performa tim'
       }
       actions={
@@ -65,7 +55,7 @@ export function PerformancePage({
             disabled={!report}
             onClick={() => {
               if (!report) return
-              downloadCsv(`performa-tim-${period}-${compactDate(loadedAt)}.csv`, reportCsv(report))
+              downloadCsv(`performa-tim-${period}-${report.fileDate}.csv`, reportCsv(report))
               notify('Laporan tim diunduh (CSV)')
             }}
           >
@@ -76,11 +66,6 @@ export function PerformancePage({
       }
     >
       {notice}
-      {partial && (
-        <p role="status" className="rounded-2xl bg-[#f4f8cf] px-5 py-3.5 text-sm leading-5 font-medium">
-          Riwayat panggilan terlalu panjang untuk dimuat seluruhnya; angka periode terlama bisa lebih kecil dari sebenarnya.
-        </p>
-      )}
       {report && (
         <>
           <PerformanceKpis report={report} />

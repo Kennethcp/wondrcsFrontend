@@ -54,6 +54,17 @@ export function monthShort(ms: number, monthsBack = 0) {
   return MONTHS[(((d.getMonth() - monthsBack) % 12) + 12) % 12]
 }
 
+const WIB_MS = 7 * 3_600_000
+
+/**
+ * A backend instant as a browser-local time that reads the same as the clock in Jakarta, so the
+ * helpers above show WIB in every time zone. For display only: it is not the original instant.
+ */
+export function wibClock(iso: string) {
+  const d = new Date(Date.parse(iso) + WIB_MS)
+  return new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), d.getUTCHours(), d.getUTCMinutes()).getTime()
+}
+
 export function toIsoDate(input: string) {
   const d = input.replace(/\D/g, '')
   if (d.length !== 8) return null

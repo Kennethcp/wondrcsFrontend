@@ -13,7 +13,7 @@ export type AgentStats = {
   /** Share resolved on the call (first-contact resolution), 0–1. */
   fcr: number
   ahtSeconds: number
-  /** FCR % over the last four weeks, oldest first (this week last). */
+  /** FCR % over the last four periods with calls, oldest first (the current one last). */
   fcrTrend: number[]
 }
 
@@ -165,7 +165,7 @@ export function reportCsv(report: PerformanceReport) {
     ['Peringkat', 'Kode pegawai', 'Agent', 'Panggilan', 'Selesai langsung', '% selesai langsung', 'Butuh tiket', 'AHT'],
     ...ranking(report).map((a, i) => [
       String(i + 1),
-      a.agent.id,
+      a.agent.code ?? a.agent.id,
       a.agent.name,
       formatNumber(a.calls),
       formatNumber(a.resolved),

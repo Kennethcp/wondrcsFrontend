@@ -70,7 +70,7 @@ export function AgentConsolePage({ session, onLogout }: { session: Session; onLo
   const performancePeriod = url.option<PeriodKey>('period', ['today', 'week', 'month'], preferredPeriod)
   const setReportPeriod = useWorkspacePreferencesStore((state) => state.setReportPeriod)
   const setPerformancePeriod = (period: PeriodKey) => { setReportPeriod('AGENT', period); url.update({ period }) }
-  const performance = usePerformanceData(page === 'Performa', performancePeriod, now, session.staff.id)
+  const performance = usePerformanceData('AGENT', page === 'Performa', performancePeriod, now)
 
   const { call, status } = state
   const phase = call?.phase
@@ -140,8 +140,8 @@ export function AgentConsolePage({ session, onLogout }: { session: Session; onLo
       notify={notify}
     />
   } else if (page === 'Performa') {
-    content = <Suspense fallback={<LoadingSkeleton message="Memuat halaman performa…" layout="chart" />}><MyPerformancePage agent={agent} period={performancePeriod} onPeriodChange={setPerformancePeriod} calls={performance.data?.calls} loadedAt={performance.data?.loadedAt ?? now}
-      partial={performance.data?.partial} notice={<ResourceNotice resource={performance} what="data performa" layout="chart" />} notify={notify} /></Suspense>
+    content = <Suspense fallback={<LoadingSkeleton message="Memuat halaman performa…" layout="chart" />}><MyPerformancePage agent={agent} period={performancePeriod} onPeriodChange={setPerformancePeriod} data={performance.data}
+      notice={<ResourceNotice resource={performance} what="data performa" layout="chart" />} notify={notify} /></Suspense>
   } else if (call && phase === 'active') {
     content = <ActiveCallPage key={call.uuid} audioReady={audioReady} call={call} durationSeconds={callSeconds} tickets={state.tickets} pendingActions={pendingActions} actions={actions} notify={notify} />
   } else if (call && phase === 'wrapUp') {
