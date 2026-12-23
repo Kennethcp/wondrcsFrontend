@@ -4,6 +4,7 @@ import { toCallRecord } from '../../../api/mappers'
 import { getCall, getCallEvents, getRecording, getStaff } from '../../../api/endpoints'
 import { ApiError, UserFacingError } from '../../../api/http'
 import { useResource } from '../../../hooks/useResource'
+import { useCallLocationsStore } from '../../../stores/callLocationsStore'
 import { timeline } from '../../../utilities/api/staffApi'
 import { isRecordingAvailable } from '../../../utilities/audio/recordings'
 import { supervisorRoutes } from '../../../utilities/routing/workspaceRoutes'
@@ -14,7 +15,7 @@ import { longDate } from '../../../utilities/date'
 import { CALLER_MODE_LABEL, categoryLabel, verificationLabel } from '../../../utilities/labels'
 import { timeOfDay } from '../../../utilities/time'
 import { Button, Pill } from '../../atoms'
-import { DataItem, Modal, ResourceNotice, Timeline } from '../../molecules'
+import { DataItem, LocationDetails, Modal, ResourceNotice, Timeline } from '../../molecules'
 
 const ENDED_BY = { AGENT: 'Agent CS', CALLER: 'Nasabah', SYSTEM: 'Sistem' }
 
@@ -54,6 +55,23 @@ function RelatedRecording({ callId }: { callId: string }) {
           Lihat rekaman
         </Link>
       )}
+    </section>
+  )
+}
+
+/** The map when this browser received the location; otherwise why a shared location cannot be shown. */
+function SharedLocation({ callId, own, shared }: { callId: string; own: boolean; shared: boolean }) {
+  const saved = useCallLocationsStore((state) => state.locations[callId])
+  const location = own ? saved : undefined
+  if (!location && !shared) return null
+  return (
+    <section className="mt-6 flex flex-col gap-4 border-t border-hairline pt-5" aria-label="Lokasi nasabah">
+      <h3 className="text-base font-bold">Lokasi nasabah</h3>
+      {location
+        ? <LocationDetails location={location} />
+        : <p className="text-sm text-ink-soft">{own
+          ? 'Nasabah membagikan lokasi, tetapi titiknya sudah tidak tersimpan di browser ini.'
+          : 'Nasabah membagikan lokasi. Titiknya hanya dapat dilihat oleh Agent yang menjawab panggilan.'}</p>}
     </section>
   )
 }
@@ -132,6 +150,8 @@ export function CallHistoryDetail({ callId, call: knownCall, agents, agentId, on
             </>
           )}
         </section>
+
+        <SharedLocation callId={callId} own={agentId !== undefined} shared={events.data?.some((event) => event.code === 'LOCATION_SHARED') ?? false} />
 
         {mayLoadEvents && <section className="mt-6 flex flex-col gap-4 border-t border-hairline pt-5" aria-label="Timeline panggilan">
           <h3 className="text-base font-bold">Timeline panggilan</h3>

@@ -2,11 +2,13 @@ import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { io } from 'socket.io-client'
 import { useStore } from 'zustand'
 import { createAgentWorkspaceStore } from '../stores/agentWorkspaceStore'
+import { useCallLocationsStore } from '../stores/callLocationsStore'
 import { listRecentCalls } from '../api/endpoints'
 import { apiOrigin, currentAuthToken, errorMessage, UserFacingError } from '../api/http'
 import { isHistoryCall, toCallRecord } from '../api/mappers'
 import { VoiceEngine, type RealtimeSession } from '../utilities/audio/backend'
 import { humanize } from '../utilities/labels'
+import { toCallLocation } from '../utilities/location'
 import { initialsOf } from '../utilities/people'
 import { ticketFilterStatuses, type TicketFilter } from '../utilities/tickets'
 import { pushAudioLevels, resetAudioLevels } from './useAudioLevels'
@@ -274,6 +276,10 @@ export function useAgentConsole(session: Session, ticketsNeeded = true, now = Da
     await engine.connectCallSocket(apiOrigin(), realtime, (socket) => {
       socket.on('call_state', onCallState)
       socket.on('disconnect', () => setAudioReady(false))
+      socket.on('caller_location', (payload: unknown) => {
+        const location = toCallLocation(payload)
+        if (location) useCallLocationsStore.getState().saveLocation(agentId, uuid, location)
+      })
       socket.on('consent_recorded', ({ decision }: { decision: 'GIVEN' | 'DECLINED' }) => {
         patchCall(uuid, { consent: decision === 'GIVEN' ? 'agreed' : 'declined', consentAt: Date.now() })
       })

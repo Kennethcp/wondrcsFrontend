@@ -101,6 +101,7 @@ const CALL_EVENT_LABEL: Record<string, string> = {
   TICKET_CREATED: 'Tiket dibuat',
   ACTION_CARD_PUSHED: 'Kartu aksi dikirim ke nasabah',
   NOTES_SAVED: 'Catatan disimpan',
+  LOCATION_SHARED: 'Lokasi dibagikan nasabah',
   MEDIA_CONNECTED: 'Audio tersambung',
   MEDIA_DISCONNECTED: 'Audio terputus',
   MEDIA_RECONNECTED: 'Audio tersambung kembali',

@@ -18,6 +18,7 @@ Satu aplikasi, tiga workspace. Workspace yang terbuka ditentukan oleh peran akun
 - **Verifikasi tamu:** 3 kesempatan, dicocokkan ke Core Banking.
 - **Aksi protektif:** blokir kartu debit instan dan laporkan fraud.
 - **Catatan dan timeline panggilan:** catatan agent, riwayat kejadian panggilan, dan Mini-Ticket yang bisa dibuat saat panggilan maupun saat wrap-up.
+- **Lokasi nasabah:** peta OpenStreetMap, perkiraan daerah, dan akurasi saat nasabah membagikan lokasi, juga di detail riwayat Agent yang menjawab. API tidak mengembalikan koordinat lewat REST, jadi titik untuk riwayat disimpan di browser Agent dan dihapus saat logout.
 - **Riwayat panggilan:** 15 panggilan terbaru secara default, filter bulan, kategori dan hasil, pilihan jumlah tampilan, dan detail setiap panggilan. Beranda menampilkan enam riwayat panggilan hari ini dengan Call UUID dan status yang sejajar.
 - **Halaman lain:** Tiket follow-up (ubah status, catatan publik atau internal) dan Performa pribadi (bisa diekspor ke CSV).
 

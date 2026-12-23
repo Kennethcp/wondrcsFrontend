@@ -1,6 +1,7 @@
 export { ActiveCallCard } from './ActiveCallCard'
 export { BlockCardModal } from './BlockCardModal'
 export { BlockResultModal } from './BlockResultModal'
+export { CallerLocationCard } from './CallerLocationCard'
 export { CallTimelineCard } from './CallTimelineCard'
 export { ConsentCard } from './ConsentCard'
 export { Customer360Card } from './Customer360Card'

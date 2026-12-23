@@ -3,6 +3,7 @@ import {
   ActiveCallCard,
   BlockCardModal,
   BlockResultModal,
+  CallerLocationCard,
   CallTimelineCard,
   ConsentCard,
   Customer360Card,
@@ -69,6 +70,7 @@ export function ActiveCallPage({ audioReady, call, durationSeconds, tickets, pen
               onEnd={actions.end}
             />
             <ConsentCard call={call} />
+            <CallerLocationCard callUuid={call.uuid} />
             <CallTimelineCard call={call} loading={detailsLoading} />
           </>
         }

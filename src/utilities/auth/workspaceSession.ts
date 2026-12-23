@@ -10,6 +10,7 @@ import { apiOrigin, setAuthToken, setTokenRefresher } from '../../api/http'
 import { apiFetch } from '../api/apiFetch'
 import type { Session } from '../api/staffApi'
 import { useAuthStore } from '../../stores/authStore'
+import { useCallLocationsStore } from '../../stores/callLocationsStore'
 
 const key = 'callcs.workspace-session'
 const lockName = 'callcs.session-refresh'
@@ -45,6 +46,9 @@ function read(): Session | null {
 function write(session: Session | null, replaceWorkspace = false) {
   setAuthToken(session?.token ?? null)
   useAuthStore.getState().setSession(session, replaceWorkspace)
+  // Customer locations belong to the agent who took the calls, for as long as they are signed in.
+  const { staffId, clearLocations } = useCallLocationsStore.getState()
+  if (staffId !== null && staffId !== session?.staff.id) clearLocations()
   try {
     if (session) localStorage.setItem(key, JSON.stringify(session))
     else localStorage.removeItem(key)
