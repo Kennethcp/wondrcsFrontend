@@ -246,7 +246,7 @@ Sebelumnya, riwayat Supervisor memuat seluruh halaman panggilan dan daftar Agent
 | Supervisor | Riwayat | Daftar panggilan dan Agent sesuai kebutuhan, tanpa polling REST berkala. Saat filter Terlewat, Gagal tersambung, atau Terlewat / gagal dipilih, dua request callback dengan `pageSize=1` mengambil jumlah panggilan hari ini dengan dan tanpa tiket. |
 | Supervisor | Fraud Watchlist | Riwayat diperiksa per 15 panggilan, event kandidat dibaca paralel maksimal empat. SSE untuk realtime dan rekonsiliasi batch terbaru setiap 30 detik hanya saat halaman aktif. |
 | Supervisor | QA & Rekaman | 10 rekaman per halaman; detail dan event sesuai pilihan rekaman. |
-| Admin | Manajemen Staf | 20 staf per halaman; request ketika halaman dibuka, halaman berganti, atau perubahan data perlu dimuat ulang. |
+| Admin | Manajemen Staf | 20 staf per halaman; request ketika halaman dibuka, halaman atau filter peran berganti, pencarian berhenti diketik selama 300 ms, atau perubahan data perlu dimuat ulang. |
 
 Polling melewati jadwal berikutnya apabila request sebelumnya masih berjalan. Koneksi WebSocket Agent dan SSE alert Supervisor tetap aktif untuk fungsi realtime. Percobaan koneksi ulang SSE menggunakan jeda yang meningkat bertahap dari 5 detik hingga maksimal 60 detik apabila layanan terus gagal.
 

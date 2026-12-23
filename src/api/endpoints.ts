@@ -127,6 +127,16 @@ export const addTicketNote = (ticketNumber: string, message: string, isPublic: b
 export const listStaff = (page: number, signal?: AbortSignal, role?: ApiStaffRole, pageSize = 20, q?: string) =>
   api<ApiPage<ApiStaff>>('/api/staff', { query: { page, pageSize, role, q }, signal })
 
+/**
+ * Staff directory search. The backend matches names and emails in any case but employee codes only
+ * as stored ("DEV-AGENT-01"), so a search without results is tried once more in capitals.
+ */
+export async function searchStaff({ page, role, q }: { page: number; role?: ApiStaffRole; q?: string }, signal?: AbortSignal) {
+  const result = await listStaff(page, signal, role, undefined, q || undefined)
+  const capitals = q?.toUpperCase()
+  return result.total === 0 && capitals && capitals !== q ? listStaff(page, signal, role, undefined, capitals) : result
+}
+
 export const getStaff = (id: number, signal?: AbortSignal) =>
   api<ApiStaff>('/api/staff/:id', { params: { id }, signal })
 

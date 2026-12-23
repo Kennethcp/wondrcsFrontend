@@ -34,6 +34,7 @@ Satu aplikasi, tiga workspace. Workspace yang terbuka ditentukan oleh peran akun
 ### Admin (`/admin/staf`)
 
 - **Kelola staf:** buat, ubah, dan nonaktifkan akun Agent, Supervisor, dan Admin, serta paksa agent offline.
+- **Cari staf:** pencarian nama, email, atau kode agent di seluruh data lewat API, dengan filter peran dan pagination.
 
 ## Teknologi
 

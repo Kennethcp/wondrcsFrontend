@@ -22,6 +22,7 @@ export {
   PlayIcon,
   RestartIcon,
   SpeakerIcon,
+  SearchIcon,
   StarIcon,
   WifiIcon,
 } from './icons'

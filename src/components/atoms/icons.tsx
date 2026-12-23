@@ -157,6 +157,16 @@ export function DownloadIcon(props: IconProps) {
   )
 }
 
+/** @param props - SVG display and accessibility attributes for the search icon. */
+export function SearchIcon(props: IconProps) {
+  return (
+    <StrokeIcon {...props}>
+      <circle cx="11" cy="11" r="7" />
+      <path d="m20 20-4-4" />
+    </StrokeIcon>
+  )
+}
+
 /** @param props - SVG display and accessibility attributes for the star icon. */
 export function StarIcon(props: IconProps) {
   return (
