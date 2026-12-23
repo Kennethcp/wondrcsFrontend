@@ -130,7 +130,7 @@ Logika dan helper global menurut tanggung jawab, termasuk subfolder `api`, `auth
 | tones | Pemetaan kategori, mode, dan status tiket ke warna Pill |
 | tickets | Kategori tiket default untuk tiap alasan telepon |
 | supervisor | Aturan wallboard: SLA antrean (60 detik darurat, 5 menit standar), status lantai, dan deteksi pelanggaran |
-| performance/agentPerformance | Laporan performa dihitung di browser dari panggilan agent atau tim, plus ekspor CSV |
+| performance/agentPerformance | Menyusun laporan performa dari API backend: persentase, perbandingan, dan label WIB, plus ekspor CSV |
 | performance/performance | Tipe dan helper laporan performa (delta, kategori, peringkat) dan ringkasan periode |
 | format, time | Format angka dan persen, serta format jam, tanggal, dan rentang waktu |
 | people | Inisial, warna avatar, dan penyamaran nomor HP dan CIF |

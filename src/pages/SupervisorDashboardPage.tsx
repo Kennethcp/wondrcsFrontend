@@ -4,7 +4,6 @@ import { useWorkspaceSearch } from '../hooks/useWorkspaceSearch'
 import { usePerformanceData } from '../hooks/usePerformanceData'
 import type { PeriodKey } from '../types'
 import { useWorkspacePreferencesStore } from '../stores/workspacePreferencesStore'
-import { person } from '../utilities/people'
 import { LoadingSkeleton, ResourceNotice, Toast } from '../components/molecules'
 import { SupervisorHeader, type SupervisorNavItem } from '../components/organisms/supervisor'
 import { ConsoleTemplate } from '../components/templates'
@@ -42,7 +41,7 @@ export function SupervisorDashboardPage({ name, token, onSignOut }: { name: stri
   const performancePeriod = url.option<PeriodKey>('period', ['today', 'week', 'month'], preferredPeriod)
   const setReportPeriod = useWorkspacePreferencesStore((state) => state.setReportPeriod)
   const setPerformancePeriod = (period: PeriodKey) => { setReportPeriod('SUPERVISOR', period); url.update({ period }) }
-  const performance = usePerformanceData(page === 'Performa', performancePeriod, now)
+  const performance = usePerformanceData('TEAM', page === 'Performa', performancePeriod, now)
 
   const snap = live.snapshot.data
   const queue = snap ? toQueuedCalls(snap.snapshot, snap.receivedAt) : []
@@ -54,10 +53,7 @@ export function SupervisorDashboardPage({ name, token, onSignOut }: { name: stri
       <Suspense fallback={<LoadingSkeleton message="Memuat halaman performa…" layout="chart" />}><PerformancePage
         period={performancePeriod}
         onPeriodChange={setPerformancePeriod}
-        calls={performance.data?.calls}
-        roster={(snap?.snapshot.agents.roster ?? []).map((agent) => person(agent.id, agent.fullName, agent.employeeCode))}
-        loadedAt={performance.data?.loadedAt ?? now}
-        partial={performance.data?.partial}
+        data={performance.data}
         notice={<ResourceNotice resource={performance} what="data performa tim" layout="chart" />}
         notify={notify}
       /></Suspense>

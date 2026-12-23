@@ -17,7 +17,7 @@ export function useSupervisorLive(page: keyof typeof supervisorRoutes, reviewRec
   const wallboard = page === 'Wallboard'
   const recovery = page === 'Riwayat' && reviewRecovery
   const ticketBoard = page === 'Tiket & SLA'
-  const needsSnapshot = wallboard || ticketBoard || page === 'Performa'
+  const needsSnapshot = wallboard || ticketBoard
   const snapshot = useResource(
     needsSnapshot ? 'snapshot' : null,
     async (signal) => ({

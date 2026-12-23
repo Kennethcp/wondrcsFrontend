@@ -149,6 +149,33 @@ export type ApiCallbackItem = {
   ticketNumber: string | null
 }
 
+/** Handled calls: `resolved` on the call, or `withTicket` (cancelled tickets do not count). They add up to `calls`. */
+export type ApiCallCounts = { calls: number; resolved: number; withTicket: number }
+export type ApiCallTotals = ApiCallCounts & { averageHandleSec: number | null }
+export type ApiCallCountsFrom = ApiCallCounts & { from: string }
+
+/** ENDED calls of one Asia/Jakarta day, week (from Monday) or month, up to `to`. */
+export type ApiPerformanceReport = {
+  period: 'today' | 'week' | 'month'
+  from: string
+  /** When the report was made. */
+  to: string
+  totals: ApiCallTotals
+  /** The same elapsed span of the period before. */
+  previous: ApiCallTotals & { from: string; to: string }
+  /** Per hour (today), day (week) or 7 days from the 1st (month), up to `to`; empty ones included. */
+  volume: ApiCallCountsFrom[]
+  /** The last four periods, oldest first; the last one is this period so far. */
+  trend: ApiCallCountsFrom[]
+  /** Highest ticket share first. */
+  categories: (ApiCallCounts & { callReason: ApiCallReason })[]
+}
+
+export type ApiTeamPerformanceReport = ApiPerformanceReport & {
+  /** Everyone who handled a call this period. */
+  agents: (ApiCallTotals & { id: number; fullName: string; employeeCode: string; trend: ApiCallCountsFrom[] })[]
+}
+
 export type ApiRecording = {
   callUuid: string
   agentId: number | null

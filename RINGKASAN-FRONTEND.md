@@ -109,7 +109,7 @@ Agent bisa **Terima** atau **Tolak**. Kalau tidak dijawab, panggilan kembali ke 
 
 ### 2.8 Performa
 
-- Performa pribadi agent per periode, dihitung di browser dari panggilan milik agent (`GET /api/calls`) dan tiket yang terkait (`GET /api/tickets`).
+- Performa pribadi agent per periode. Angkanya dihitung backend (`GET /api/staff/me/performance`) dengan batas hari, minggu, dan bulan WIB. Tiket yang dibatalkan tidak dihitung.
 - Isi halaman:
   - KPI;
   - volume panggilan;
@@ -117,7 +117,7 @@ Agent bisa **Terima** atau **Tolak**. Kalau tidak dijawab, panggilan kembali ke 
   - tren penyelesaian di panggilan pertama (FCR);
   - distribusi per kategori.
 - Data bisa diekspor ke CSV dengan format yang bisa langsung dibuka di Excel.
-- Data mulai dimuat di latar belakang beberapa detik setelah console terbuka, jadi halaman ini terasa cepat saat dibuka.
+- Data dimuat saat halaman dibuka, satu request per periode.
 
 ## 3. Supervisor Dashboard
 
@@ -126,7 +126,7 @@ Navigasi: **Wallboard**, **Performa**, **Fraud Watchlist**, **Recovery**, **Tike
 | Halaman | Isi | Sumber data |
 |---|---|---|
 | Wallboard | Antrean darurat dan standar, pelanggaran SLA, KPI lantai CS, grid status agent. Grid bisa difilter per status, dan ada tombol **Paksa offline** dengan dialog konfirmasi. | Snapshot dashboard, diperbarui tiap 5 detik |
-| Performa | Tren tim, distribusi kategori, dan peringkat agent | Riwayat panggilan seluruh tim |
+| Performa | Tren tim, distribusi kategori, dan peringkat agent | `/api/dashboard/performance` |
 | Fraud Watchlist | Alert verifikasi gagal 3 kali dan laporan fraud | Stream real-time (SSE) `/api/dashboard/stream` |
 | Recovery | Panggilan tidak terjawab dan gagal tersambung untuk ditelepon balik | `/api/dashboard/callbacks` |
 | Tiket & SLA | Papan tiket terbuka dan tiket yang melewati SLA, serta dialog untuk menugaskan tiket ke staf | `/api/tickets`, diperbarui tiap 30 detik |
@@ -184,7 +184,7 @@ React 19 dengan React Compiler, TypeScript, Vite 8, Tailwind CSS v4, React Route
 | `hooks/useAudioLevels.ts` | Level suara live tanpa me-render ulang seluruh console |
 | `hooks/useResource.ts` | Memuat data dengan pembatalan request, polling, dan prefetch |
 | `utilities/audio/backend.ts` | Voice engine WebRTC (mediasoup), meter level, dan statistik koneksi |
-| `utilities/performance/agentPerformance.ts`, `utilities/performance/performance.ts` | Perhitungan performa agent dan tim |
+| `utilities/performance/agentPerformance.ts`, `utilities/performance/performance.ts` | Persentase, perbandingan, label, dan CSV dari laporan performa backend |
 | `utilities/labels.ts` | Label bahasa Indonesia untuk kode enum backend |
 
 ## 7. Performa aplikasi
@@ -192,7 +192,7 @@ React 19 dengan React Compiler, TypeScript, Vite 8, Tailwind CSS v4, React Route
 - **Code splitting per peran:** kode Agent, Supervisor, dan Admin dipisah. Agent tidak mengunduh kode Supervisor, dan sebaliknya.
 - **mediasoup-client dimuat saat dibutuhkan:** library WebRTC (±228 kB) baru diunduh saat panggilan pertama dimulai. Halaman login hanya memuat ±297 kB.
 - **Warmup dev server:** halaman diproses sejak `npm run dev` berjalan, jadi pembukaan pertama lebih cepat.
-- **Riwayat dimuat paralel:** riwayat panggilan untuk halaman Performa diambil 4 halaman sekaligus dan berhenti saat sudah melewati periode yang dibutuhkan.
+- **Performa dihitung di backend:** halaman Performa memuat satu laporan ringkas per periode, bukan riwayat panggilan.
 
 ## 8. Pengujian
 
