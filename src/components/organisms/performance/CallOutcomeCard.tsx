@@ -25,9 +25,8 @@ export function CallOutcomeCard({ report }: { report: PerformanceSummary }) {
               </PieChart>
             </ResponsiveContainer>
           </div>
-          <figcaption className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+          <figcaption className="pointer-events-none absolute inset-0 flex items-center justify-center">
             <span className="text-[31px] leading-9.5 font-semibold tabular-nums">{formatPercent(totals.fcr)}</span>
-            <span className="text-xs leading-4 text-ink-soft">selesai langsung</span>
           </figcaption>
         </figure>
         <dl className="flex min-w-0 flex-col gap-4 sm:min-w-40">
