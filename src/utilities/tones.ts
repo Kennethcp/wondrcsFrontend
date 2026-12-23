@@ -1,5 +1,5 @@
 import type { PillTone } from '../components/atoms'
-import type { CallCategory, CallRecord, CallerMode, TicketStatus } from '../types'
+import type { CallCategory, CallRecord, CallerMode, TicketStatus, TimelineTone } from '../types'
 
 export const CATEGORY_TONE: Record<CallCategory, PillTone> = {
   CARD_REPLACEMENT: 'orange',
@@ -28,3 +28,36 @@ export const TICKET_STATUS: Record<TicketStatus, { label: string; tone: PillTone
   COMPLETED: { label: 'Selesai', tone: 'mint' },
   CANCELLED: { label: 'Dibatalkan', tone: 'gray' },
 }
+
+/** Blue: information. Orange: waiting or interrupted. Teal: connected or verified. Purple: recording and tickets. Red: failed or a security action. Olive: finished. */
+const CALL_EVENT_TONE: Partial<Record<string, TimelineTone>> = {
+  CREATED: 'blue',
+  LOCATION_SHARED: 'blue',
+  RINGING: 'orange',
+  HOLD_STARTED: 'orange',
+  MEDIA_DISCONNECTED: 'orange',
+  SIGNALING_DISCONNECTED: 'orange',
+  RECONNECTED: 'orange',
+  RECORDING_CONSENT_DECLINED: 'orange',
+  ANSWERED: 'teal',
+  VERIFIED: 'teal',
+  HOLD_ENDED: 'teal',
+  MEDIA_CONNECTED: 'teal',
+  MEDIA_RECONNECTED: 'teal',
+  SIGNALING_RECONNECTED: 'teal',
+  RECORDING_CONSENT_GIVEN: 'purple',
+  RECORDING_STARTED: 'purple',
+  RECORDING_STOPPED: 'purple',
+  TICKET_CREATED: 'purple',
+  REJECTED: 'red',
+  RING_TIMEOUT: 'red',
+  MISSED: 'red',
+  FAILED: 'red',
+  VERIFICATION_FAILED: 'red',
+  CARD_BLOCKED: 'red',
+  FRAUD_REPORTED: 'red',
+  ENDED: 'olive',
+}
+
+/** Timeline colour of a call event; cancelled and unknown events stay grey. */
+export const callEventTone = (code: string): TimelineTone => CALL_EVENT_TONE[code] ?? 'gray'

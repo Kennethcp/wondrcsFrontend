@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { compactDate, dayLabel, toIsoDate } from '../utilities/date'
 import { initialsOf } from '../utilities/people'
+import { timeline } from '../utilities/api/staffApi'
 import { isOpenTicket } from '../utilities/tickets'
 import { formatClock, secondsSince } from '../utilities/time'
 import { checkBirthDate } from '../utilities/validation'
@@ -42,4 +43,10 @@ it('mempertahankan format tanggal dan validasi kalender', () => {
   expect(toIsoDate('29/02/2024')).toBe('2024-02-29')
   expect(toIsoDate('29/02/2023')).toBeNull()
   expect(checkBirthDate('20/12/2026')).toMatchObject({ state: 'invalid' })
+})
+
+it('mewarnai titik timeline sesuai arti event dan memakai abu-abu untuk event yang tidak dikenal', () => {
+  const toneOf = (type: string) => timeline({ type, detail: null, occurredAt: '2026-12-19T05:00:00.000Z' } as Parameters<typeof timeline>[0]).tone
+  expect(['CREATED', 'RINGING', 'ANSWERED', 'RECORDING_STARTED', 'CARD_BLOCKED', 'ENDED', 'EVENT_BARU'].map(toneOf))
+    .toEqual(['blue', 'orange', 'teal', 'purple', 'red', 'olive', 'gray'])
 })

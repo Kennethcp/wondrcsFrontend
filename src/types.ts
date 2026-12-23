@@ -64,7 +64,7 @@ export type Caller = {
   coreBanking?: GuestAnswers
 }
 
-export type TimelineTone = 'orange' | 'teal' | 'red' | 'purple' | 'gray' | 'olive'
+export type TimelineTone = 'orange' | 'teal' | 'red' | 'purple' | 'blue' | 'gray' | 'olive'
 
 export type TimelineEvent = {
   at: number

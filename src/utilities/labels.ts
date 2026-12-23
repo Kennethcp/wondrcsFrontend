@@ -86,6 +86,8 @@ const CALL_EVENT_LABEL: Record<string, string> = {
   CALL_MISSED: 'Panggilan tidak terjawab',
   CALL_FAILED: 'Panggilan gagal',
   CALL_CANCELLED: 'Panggilan dibatalkan',
+  HOLD_STARTED: 'Panggilan ditahan',
+  HOLD_ENDED: 'Panggilan dilanjutkan',
   CALL_HELD: 'Panggilan ditahan',
   CALL_RESUMED: 'Panggilan dilanjutkan',
   RECORDING_CONSENT_GIVEN: 'Nasabah setuju direkam',

@@ -40,7 +40,7 @@ function RelatedRecording({ callId }: { callId: string }) {
   const recordingSearch = new URLSearchParams(typeof state?.recordingSearch === 'string' ? state.recordingSearch : '')
   recordingSearch.set('callUuid', callId)
   return (
-    <section className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-hairline px-4 py-3" aria-label="Rekaman terkait">
+    <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-hairline px-4 py-3" aria-label="Rekaman terkait">
       <div className="min-w-0 flex-1">
         <h3 className="text-sm font-bold">Rekaman terkait</h3>
         <ResourceNotice resource={recording} what="ketersediaan rekaman" layout="compact" />
@@ -65,7 +65,7 @@ function SharedLocation({ callId, own, shared }: { callId: string; own: boolean;
   const location = own ? saved : undefined
   if (!location && !shared) return null
   return (
-    <section className="mt-6 flex flex-col gap-4 border-t border-hairline pt-5" aria-label="Lokasi nasabah">
+    <section className="flex flex-col gap-4 border-t border-hairline pt-6" aria-label="Lokasi nasabah">
       <h3 className="text-base font-bold">Lokasi nasabah</h3>
       {location
         ? <LocationDetails location={location} />
@@ -100,8 +100,8 @@ export function CallHistoryDetail({ callId, call: knownCall, agents, agentId, on
 
   return (
     <Modal open onClose={onClose} labelledBy={id} className="max-w-3xl">
-      <div className="max-h-[85dvh] overflow-y-auto p-5 sm:p-7">
-        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-hairline pb-5">
+      <div className="relative flex max-h-[85dvh] flex-col">
+        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-hairline px-5 pt-5 pb-4 sm:px-7 sm:pt-6">
           <div className="min-w-0">
             <h2 id={id} className="text-xl font-bold">Detail panggilan</h2>
             <p className="mt-1 break-all font-mono text-xs text-ink-soft">{callId}</p>
@@ -109,57 +109,67 @@ export function CallHistoryDetail({ callId, call: knownCall, agents, agentId, on
           <Button onClick={onClose} data-autofocus size="sm">Tutup</Button>
         </div>
 
-        {call && result && <div className="mt-5 rounded-2xl bg-surface p-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="min-w-0">
-              <p className="text-sm font-bold">{call.name}</p>
-              <p className="mt-1 text-xs text-ink-soft">{call.detail}</p>
-            </div>
-            <Pill tone={result.tone} dot>{result.label}</Pill>
-          </div>
-          <dl className="mt-4 grid grid-cols-2 gap-4 border-t border-hairline pt-4 sm:grid-cols-3">
-            {call.agent !== undefined && <DataItem label="Agent CS" value={call.agent?.name ?? 'Belum ditugaskan'} />}
-            <DataItem label="Tanggal" value={longDate(call.at)} />
-            <DataItem label="Waktu" value={timeOfDay(call.at)} />
-            <DataItem label="Durasi" value={callDurationLabel(call)} />
-            <DataItem label="Mode penelepon" value={CALLER_MODE_LABEL[call.mode]} />
-            <DataItem label="Kategori" value={categoryLabel(call.category)} />
-            <DataItem label="Verifikasi" value={verificationLabel(call.verification)} />
-          </dl>
-        </div>}
-
-        {agents !== undefined && agentId === undefined && <RelatedRecording callId={callId} />}
-
-        <section className="mt-6 flex flex-col gap-4" aria-label="Informasi panggilan">
-          <h3 className="text-base font-bold">Informasi panggilan</h3>
-          <ResourceNotice resource={detail} what="detail panggilan" />
-          {detail.data && (
-            <>
-              <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <DataItem label="Masuk antrean" value={dateTime(detail.data.queuedAt)} />
-                <DataItem label="Dijawab" value={dateTime(detail.data.answeredAt)} />
-                <DataItem label="Berakhir" value={dateTime(detail.data.endedAt)} />
-                <DataItem label="Diakhiri oleh" value={detail.data.endedBy ? ENDED_BY[detail.data.endedBy] : '—'} />
-                <DataItem label="Waktu verifikasi" value={dateTime(detail.data.verifiedAt)} />
-                <DataItem label="Percobaan verifikasi gagal" value={detail.data.failedVerifications} />
-              </dl>
-              <div className="rounded-2xl bg-surface p-4">
-                <h4 className="text-sm font-bold">Catatan Agent</h4>
-                <p className="mt-2 whitespace-pre-wrap break-words text-sm text-ink-soft">{detail.data.agentNotes?.trim() || 'Belum ada catatan.'}</p>
+        {/* Only the content scrolls. The right and bottom margins keep the scrollbar clear of the rounded corners. */}
+        <div
+          role="region"
+          aria-label="Isi detail panggilan"
+          tabIndex={0}
+          className="mr-2 mb-4 min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-y-contain rounded-lg pt-5 pr-3 pb-6 pl-5 [scrollbar-width:thin] focus-visible:ring-2 focus-visible:ring-orange focus-visible:outline-none focus-visible:ring-inset sm:pr-5 sm:pl-7"
+        >
+          {call && result && <div className="rounded-2xl bg-surface p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="min-w-0">
+                <p className="text-sm font-bold">{call.name}</p>
+                <p className="mt-1 text-xs text-ink-soft">{call.detail}</p>
               </div>
-            </>
-          )}
-        </section>
+              <Pill tone={result.tone} dot>{result.label}</Pill>
+            </div>
+            <dl className="mt-4 grid grid-cols-2 gap-4 border-t border-hairline pt-4 sm:grid-cols-3 [&_dd]:whitespace-normal [&_dd]:break-words">
+              {call.agent !== undefined && <DataItem label="Agent CS" value={call.agent?.name ?? 'Belum ditugaskan'} />}
+              <DataItem label="Tanggal" value={longDate(call.at)} />
+              <DataItem label="Waktu" value={timeOfDay(call.at)} />
+              <DataItem label="Durasi" value={callDurationLabel(call)} />
+              <DataItem label="Mode penelepon" value={CALLER_MODE_LABEL[call.mode]} />
+              <DataItem label="Kategori" value={categoryLabel(call.category)} />
+              <DataItem label="Verifikasi" value={verificationLabel(call.verification)} />
+            </dl>
+          </div>}
 
-        <SharedLocation callId={callId} own={agentId !== undefined} shared={events.data?.some((event) => event.code === 'LOCATION_SHARED') ?? false} />
+          {agents !== undefined && agentId === undefined && <RelatedRecording callId={callId} />}
 
-        {mayLoadEvents && <section className="mt-6 flex flex-col gap-4 border-t border-hairline pt-5" aria-label="Timeline panggilan">
-          <h3 className="text-base font-bold">Timeline panggilan</h3>
-          <ResourceNotice resource={events} what="timeline panggilan" />
-          {events.data && (events.data.length
-            ? <Timeline events={events.data} label="Riwayat event panggilan" />
-            : <p className="text-sm text-ink-soft">Belum ada event panggilan.</p>)}
-        </section>}
+          <section className="flex flex-col gap-4" aria-label="Informasi panggilan">
+            <h3 className="text-base font-bold">Informasi panggilan</h3>
+            <ResourceNotice resource={detail} what="detail panggilan" />
+            {detail.data && (
+              <>
+                <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 [&_dd]:whitespace-normal [&_dd]:break-words">
+                  <DataItem label="Masuk antrean" value={dateTime(detail.data.queuedAt)} />
+                  <DataItem label="Dijawab" value={dateTime(detail.data.answeredAt)} />
+                  <DataItem label="Berakhir" value={dateTime(detail.data.endedAt)} />
+                  <DataItem label="Diakhiri oleh" value={detail.data.endedBy ? ENDED_BY[detail.data.endedBy] : '—'} />
+                  <DataItem label="Waktu verifikasi" value={dateTime(detail.data.verifiedAt)} />
+                  <DataItem label="Percobaan verifikasi gagal" value={detail.data.failedVerifications} />
+                </dl>
+                <div className="rounded-2xl bg-surface p-4">
+                  <h4 className="text-sm font-bold">Catatan Agent</h4>
+                  <p className="mt-2 whitespace-pre-wrap break-words text-sm text-ink-soft">{detail.data.agentNotes?.trim() || 'Belum ada catatan.'}</p>
+                </div>
+              </>
+            )}
+          </section>
+
+          <SharedLocation callId={callId} own={agentId !== undefined} shared={events.data?.some((event) => event.code === 'LOCATION_SHARED') ?? false} />
+
+          {mayLoadEvents && <section className="flex flex-col gap-4 border-t border-hairline pt-6" aria-label="Timeline panggilan">
+            <h3 className="text-base font-bold">Timeline panggilan</h3>
+            <ResourceNotice resource={events} what="timeline panggilan" />
+            {events.data && (events.data.length
+              ? <Timeline events={events.data} label="Riwayat event panggilan" />
+              : <p className="text-sm text-ink-soft">Belum ada event panggilan.</p>)}
+          </section>}
+        </div>
+        {/* Fades the last visible line instead of cutting it; right-6 leaves the scrollbar uncovered. */}
+        <div aria-hidden="true" className="pointer-events-none absolute right-6 bottom-4 left-5 h-8 bg-linear-to-t from-white to-transparent sm:left-7" />
       </div>
     </Modal>
   )

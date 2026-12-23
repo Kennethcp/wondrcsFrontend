@@ -21,6 +21,7 @@ const MARKER: Record<TimelineTone, string> = {
   red: 'bg-[#e5484d]',
   purple: 'bg-purple',
   orange: 'bg-orange',
+  blue: 'bg-[#3b82f6]',
   gray: 'bg-ink-soft',
   olive: 'bg-[#6b7410]',
 }
