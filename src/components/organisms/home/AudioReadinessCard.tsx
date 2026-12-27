@@ -1,6 +1,7 @@
 import { useEffect, useState, type ComponentType, type ReactNode, type SVGProps } from 'react'
 import { playHoldMusicOnce, useAudioDevices, useMicTest } from '../../../hooks/useAudioDevices'
-import { Button, Card, Heading, MicIcon, Pill, SpeakerIcon, WifiIcon, type PillTone } from '../../atoms'
+import { useNotificationPermission } from '../../../hooks/useIncomingCallAlert'
+import { BellIcon, Button, Card, Heading, MicIcon, Pill, SpeakerIcon, WifiIcon, type PillTone } from '../../atoms'
 import { AudioLevelMeter } from '../../molecules'
 
 /** Level (0–100) a mic test must reach to count as "suara terdengar". */
@@ -13,11 +14,14 @@ function DeviceRow({
   label,
   device,
   check,
+  action,
 }: {
   icon: ComponentType<SVGProps<SVGSVGElement>>
   label: string
   device: ReactNode
   check: Check
+  /** Replaces the status when the agent has something to do first. */
+  action?: ReactNode
 }) {
   return (
     <li className="flex min-w-0 items-center gap-2 rounded-2xl bg-surface px-3.5 py-3">
@@ -30,9 +34,11 @@ function DeviceRow({
           {device}
         </p>
       </div>
-      <Pill tone={check.tone} dot>
-        {check.text}
-      </Pill>
+      {action ?? (
+        <Pill tone={check.tone} dot>
+          {check.text}
+        </Pill>
+      )}
     </li>
   )
 }
@@ -40,6 +46,7 @@ function DeviceRow({
 /** Beranda › "Kesiapan audio": the mic and speaker the browser will use, mic access, network, and quick tests. */
 export function AudioReadinessCard() {
   const { devices, refresh } = useAudioDevices()
+  const { permission: notifications, request: requestNotifications } = useNotificationPermission()
   const mic = useMicTest(() => void refresh())
   const [playback, setPlayback] = useState<ReturnType<typeof playHoldMusicOnce> | null>(null)
 
@@ -68,6 +75,10 @@ export function AudioReadinessCard() {
 
   const netCheck: Check = devices.online ? { tone: 'good', text: 'Online' } : { tone: 'red', text: 'Offline' }
 
+  const notificationCheck: Check = notifications === 'granted'
+    ? { tone: 'good', text: 'Aktif' }
+    : { tone: 'red', text: notifications === 'denied' ? 'Diblokir' : 'Tidak didukung' }
+
   const micStatus = mic.testing
     ? mic.level >= HEARD
       ? 'Suara terdengar'
@@ -89,11 +100,26 @@ export function AudioReadinessCard() {
         <DeviceRow icon={MicIcon} label="Mikrofon" device={micName} check={micCheck} />
         <DeviceRow icon={SpeakerIcon} label="Speaker / headset" device={speakerName} check={speakerCheck} />
         <DeviceRow icon={WifiIcon} label="Koneksi internet" device={devices.online ? 'Terhubung' : 'Tidak terhubung'} check={netCheck} />
+        <DeviceRow
+          icon={BellIcon}
+          label="Notifikasi"
+          device="Panggilan"
+          check={notificationCheck}
+          action={notifications === 'default' && (
+            <Button size="xs" onClick={() => void requestNotifications()} aria-label="Aktifkan notifikasi panggilan">Aktifkan</Button>
+          ) || undefined}
+        />
       </ul>
 
       {devices.permission === 'denied' && (
         <p role="alert" className="rounded-2xl bg-[#fde8e8] px-4 py-3 text-xs leading-4.5 text-[#b42318]">
           Akses mikrofon diblokir. Klik ikon gembok di address bar, izinkan Mikrofon, lalu muat ulang halaman.
+        </p>
+      )}
+
+      {notifications === 'denied' && (
+        <p className="text-xs leading-4.5 text-ink-soft">
+          Notifikasi diblokir. Klik ikon gembok di address bar, izinkan Notifikasi, lalu muat ulang halaman.
         </p>
       )}
 

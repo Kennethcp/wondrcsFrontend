@@ -15,7 +15,9 @@ import { AvailabilityBar, CallBanner, Header, type NavItem } from '../components
 import { ConsoleTemplate } from '../components/templates'
 import type { Session } from '../utilities/api/staffApi'
 import { RING_SECONDS, WRAP_UP_SECONDS, useAgentConsole } from '../hooks/useAgentConsole'
+import { useIncomingCallAlert } from '../hooks/useIncomingCallAlert'
 import { useNow } from '../hooks/useNow'
+import { CALLER_MODE_LABEL, categoryLabel } from '../utilities/labels'
 import { formatClock, secondsSince, timeOfDay } from '../utilities/time'
 import { initialsOf } from '../utilities/people'
 import { isOpenTicket, type TicketFilter } from '../utilities/tickets'
@@ -84,6 +86,9 @@ export function AgentConsolePage({ session, onLogout }: { session: Session; onLo
   const statusSeconds = secondsSince(state.statusSince, now)
   const ringElapsed = call ? secondsSince(call.ringAt, now) : 0
   const ringLeft = Math.max(0, RING_SECONDS - ringElapsed)
+  // Silent as soon as the agent answers or rejects, without waiting for the server.
+  const ringing = phase === 'ringing' && call && ringLeft > 0 && !pendingActions.has('call-action') ? call : null
+  useIncomingCallAlert(ringing?.uuid ?? null, ringing ? `${categoryLabel(ringing.caller.category)} · ${CALLER_MODE_LABEL[ringing.caller.mode]}` : '')
   const callSeconds = call?.answeredAt ? secondsSince(call.answeredAt, call.endedAt ?? now) : 0
   const wrapLeft = call?.endedAt ? Math.max(0, WRAP_UP_SECONDS - secondsSince(call.endedAt, now)) : WRAP_UP_SECONDS
 

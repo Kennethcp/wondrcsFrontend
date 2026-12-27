@@ -1,11 +1,10 @@
-// The hold melody: what the customer hears while the agent holds the call,
-// and what the Beranda speaker test plays so the agent knows how it sounds.
+// The melody of the Beranda speaker test.
 
 const NOTES = [261.63, 329.63, 392, 523.25, 440, 392, 329.63, 293.66]
 const NOTE_SECONDS = 0.5
 export const HOLD_MUSIC_SECONDS = NOTES.length * NOTE_SECONDS
 
-/** One pass of the melody (4 s), soft attack and release on each note. Loop it for hold. */
+/** One pass of the melody (4 s), soft attack and release on each note. */
 export function createHoldMusicBuffer(context: BaseAudioContext): AudioBuffer {
   const buffer = context.createBuffer(1, Math.round(context.sampleRate * HOLD_MUSIC_SECONDS), context.sampleRate)
   const samples = buffer.getChannelData(0)

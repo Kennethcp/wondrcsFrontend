@@ -111,6 +111,7 @@ State dan pemuatan data.
 | useTeamCallHistory | Menghitung riwayat panggilan tim per hari atau minggu |
 | useAudioDevices | Membaca mic dan speaker, izin mikrofon, jaringan, tes mic, dan tes speaker |
 | useAudioLevels | Level suara panggilan (0–100) di luar state React agar hanya meter yang ter-render ulang |
+| useIncomingCallAlert | Nada dering, judul tab, dan notifikasi browser selama panggilan berdering |
 | useNow | Waktu sekarang yang diperbarui tiap detik |
 | usePlayback | Jam pemutaran rekaman tiruan. **Tidak dipakai saat ini** |
 | useSupervisorDashboard | Reducer lama untuk supervisor dari data contoh. **Tidak dipakai saat ini** |
@@ -136,7 +137,8 @@ Logika dan helper global menurut tanggung jawab, termasuk subfolder `api`, `auth
 | people | Inisial, warna avatar, dan penyamaran nomor HP dan CIF |
 | transactions | Judul dan nominal transaksi nasabah untuk ditampilkan, mis. "Transfer ke Rina Sari" dan "−Rp87.500" |
 | validation | Masker dan validasi tanggal lahir DD/MM/YYYY |
-| audio/holdMusic | Melodi musik tunggu, dipakai untuk tes speaker |
+| audio/holdMusic | Melodi untuk tes speaker |
+| audio/ringtone | Nada dering panggilan masuk |
 | audio/waveform | Profil kerasnya rekaman untuk pemutar QA |
 | download | Menyimpan CSV dengan BOM agar terbaca di Excel |
 

@@ -42,7 +42,7 @@ Navigasi: **Halaman Utama**, **Riwayat**, **Ticket**, **Performa**. Di bagian at
 |---|---|
 | Siap menerima panggilan | Status agent dan ajakan untuk mulai menerima panggilan |
 | Hari ini | Ringkasan panggilan selesai, rata-rata durasi, dan tiket yang dibuat hari ini |
-| Kesiapan audio | Mikrofon dan speaker yang dipakai browser, izin mikrofon, kondisi jaringan, tes mikrofon dengan meter level, dan tes speaker yang memutar musik tunggu |
+| Kesiapan audio | Mikrofon dan speaker yang dipakai browser, izin mikrofon, kondisi jaringan, tes mikrofon dengan meter level, tes speaker, dan izin notifikasi panggilan |
 | Panggilan terakhir | Daftar panggilan terbaru milik agent |
 | Tiket follow-up | Tiket yang masih perlu ditindaklanjuti |
 
@@ -55,6 +55,8 @@ Saat ada panggilan, muncul popup berisi:
 - mode penelepon: nasabah login atau tamu;
 - lama nasabah menunggu di antrean;
 - **alasan menelepon** yang dipilih nasabah di aplikasi, beserta konteks transaksi atau kartu kalau ada.
+
+Selama berdering, ada **nada dering**, judul tab berubah menjadi "Panggilan masuk", dan **notifikasi browser** muncul kalau agent sedang membuka tab atau aplikasi lain. Izin notifikasi diaktifkan dari kartu Kesiapan audio. Notifikasi hanya memuat alasan dan mode penelepon, tanpa nama nasabah.
 
 Agent bisa **Terima** atau **Tolak**. Kalau tidak dijawab, panggilan kembali ke antrean.
 
