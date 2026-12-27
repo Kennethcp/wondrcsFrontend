@@ -134,9 +134,11 @@ export function AgentConsolePage({ session, onLogout }: { session: Session; onLo
       staffId={session.staff.id}
       tickets={ticketPageItems}
       filter={ticketFilter}
-      onFilterChange={(filter) => url.update({ status: filter, page: null })}
+      onFilterChange={(filter) => url.update({ status: filter, page: null, ticket: null })}
+      selectedId={url.text('ticket')}
+      onSelect={(id) => url.update({ ticket: id })}
       pageInfo={ticketList}
-      onPageChange={(page) => url.update({ page })}
+      onPageChange={(page) => url.update({ page, ticket: null })}
       loading={ticketsLoading}
       unavailable={Boolean(ticketResource.error) && !ticketList}
       notice={ticketResource.error ? <ResourceNotice resource={ticketResource} what="daftar tiket" /> : undefined}

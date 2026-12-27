@@ -7,6 +7,9 @@ export const agentRoutes = {
   Performa: '/agent/performa',
 } as const
 
+/** The Ticket page with this ticket open. */
+export const agentTicketPath = (id: string) => `${agentRoutes.Ticket}?ticket=${encodeURIComponent(id)}`
+
 export const supervisorRoutes = {
   Wallboard: '/supervisor',
   Riwayat: '/supervisor/riwayat',

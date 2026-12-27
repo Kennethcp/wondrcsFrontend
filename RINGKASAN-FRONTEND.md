@@ -44,7 +44,7 @@ Navigasi: **Halaman Utama**, **Riwayat**, **Ticket**, **Performa**. Di bagian at
 | Hari ini | Ringkasan panggilan selesai, rata-rata durasi, dan tiket yang dibuat hari ini |
 | Kesiapan audio | Mikrofon dan speaker yang dipakai browser, izin mikrofon, kondisi jaringan, tes mikrofon dengan meter level, tes speaker, dan izin notifikasi panggilan |
 | Panggilan terakhir | Daftar panggilan terbaru milik agent |
-| Tiket follow-up | Tiket yang masih perlu ditindaklanjuti |
+| Tiket follow-up | Tiket yang masih perlu ditindaklanjuti; menekan salah satunya membuka tiket itu di halaman Ticket |
 
 ### 2.3 Panggilan masuk (screen-pop)
 

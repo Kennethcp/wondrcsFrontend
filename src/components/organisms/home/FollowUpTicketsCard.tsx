@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import type { Ticket } from '../../../types'
+import { agentTicketPath } from '../../../utilities/routing/workspaceRoutes'
 import { Button, Card, Heading, Pill } from '../../atoms'
 import { LoadingSkeleton, TicketItem } from '../../molecules'
 
@@ -14,7 +15,7 @@ export function FollowUpTicketsCard({ tickets, loading = false, unavailable = fa
       {loading && <LoadingSkeleton message="Memuat tiket follow-up…" layout={tickets.length ? "compact" : "rows"} />}
       <ul className="flex flex-col gap-3" aria-busy={loading}>
         {tickets.slice(0, 3).map((ticket) => (
-          <TicketItem key={ticket.id} ticket={ticket} />
+          <TicketItem key={ticket.id} ticket={ticket} to={agentTicketPath(ticket.id)} />
         ))}
       </ul>
       {!loading && !unavailable && tickets.length === 0 && <p className="text-sm text-ink-soft">Belum ada tiket follow-up.</p>}

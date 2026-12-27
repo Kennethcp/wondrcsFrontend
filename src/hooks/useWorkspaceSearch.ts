@@ -19,5 +19,5 @@ export function useWorkspaceSearch() {
     }
     if (next.toString() !== params.toString()) setParams(next, { replace: true })
   }
-  return { option, page, update }
+  return { text: (key: string) => params.get(key), option, page, update }
 }

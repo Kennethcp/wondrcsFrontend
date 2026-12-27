@@ -102,7 +102,8 @@ it('menampilkan menu supervisor, riwayat semua halaman, filter Agent dan detail 
     <MemoryRouter initialEntries={['/supervisor/riwayat']}><App /><CurrentUrl /></MemoryRouter>,
     { container: testContainer },
   )
-  expect(await screen.findByRole('heading', { name: 'Riwayat panggilan' })).toBeVisible()
+  // The first render also loads the Supervisor workspace code, which can take over the default 1 s.
+  expect(await screen.findByRole('heading', { name: 'Riwayat panggilan' }, { timeout: 4000 })).toBeVisible()
   expect(screen.getByRole('link', { name: 'Riwayat' })).toHaveAttribute('aria-current', 'page')
   await screen.findByText('Menampilkan 15 panggilan yang sudah dimuat')
   await waitFor(() => expect(staffPages).toEqual([1]))

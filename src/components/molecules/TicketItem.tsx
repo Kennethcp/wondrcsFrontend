@@ -1,3 +1,4 @@
+import { Link } from 'react-router'
 import { categoryLabel } from '../../utilities/labels'
 import { isOpenTicket } from '../../utilities/tickets'
 import { TICKET_STATUS } from '../../utilities/tones'
@@ -8,8 +9,9 @@ import { Pill } from '../atoms'
  * Compact ticket summary.
  * `stacked`: ID + status, then "category · customer" (Beranda).
  * `inline`: ID and category on the left, status on the right (Panggilan aktif).
+ * `to` makes the stacked card a link.
  */
-export function TicketItem({ ticket, layout = 'stacked' }: { ticket: Ticket; layout?: 'stacked' | 'inline' }) {
+export function TicketItem({ ticket, layout = 'stacked', to }: { ticket: Ticket; layout?: 'stacked' | 'inline'; to?: string }) {
   const isOpen = isOpenTicket(ticket)
   const status = ticket.sla && isOpen && layout === 'stacked' ? { label: ticket.sla, tone: 'red' as const } : TICKET_STATUS[ticket.status]
 
@@ -24,15 +26,22 @@ export function TicketItem({ ticket, layout = 'stacked' }: { ticket: Ticket; lay
       </li>
     )
   }
-  return (
-    <li className="flex flex-col gap-1 rounded-2xl bg-surface p-4">
-      <div className="flex items-center justify-between gap-2">
+  const card = 'flex flex-col gap-1 rounded-2xl bg-surface p-4'
+  const content = (
+    <>
+      <span className="flex items-center justify-between gap-2">
         <span className="text-sm leading-5 font-bold">{ticket.id}</span>
         <Pill tone={status.tone}>{status.label}</Pill>
-      </div>
-      <p className="truncate text-xs leading-4 text-ink-soft">
+      </span>
+      <span className="truncate text-xs leading-4 text-ink-soft">
         {categoryLabel(ticket.category)} · {ticket.customer}
-      </p>
+      </span>
+    </>
+  )
+  if (!to) return <li className={card}>{content}</li>
+  return (
+    <li>
+      <Link to={to} className={`${card} transition-colors hover:bg-field focus-visible:ring-2 focus-visible:ring-orange focus-visible:outline-none`}>{content}</Link>
     </li>
   )
 }
