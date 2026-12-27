@@ -67,7 +67,7 @@ export function CallHistoryFilters({
     { value: 'ISSUES' as const, label: 'Terlewat / gagal' },
   ] : OUTCOME_OPTIONS
   return (
-    <div className="flex flex-wrap items-center gap-3">
+    <div className="flex flex-wrap items-end gap-3">
       <TextInput
         type="search"
         aria-label="Cari riwayat"
@@ -79,19 +79,20 @@ export function CallHistoryFilters({
       <div className="min-w-0 max-w-full overflow-x-auto">
         <SegmentedControl options={supervisorOptions} value={outcome} onChange={onOutcomeChange} label="Filter hasil" size="lg" />
       </div>
-      <Select aria-label="Filter kategori" value={category} onChange={(e) => onCategoryChange(e.target.value as CategoryFilter)}>
-        <option value="all">Semua kategori</option>
-        {CATEGORIES.map((c) => (
-          <option key={c} value={c}>
-            {CALL_CATEGORY_LABEL[c]}
-          </option>
-        ))}
-      </Select>
       <div className="flex w-full flex-wrap items-end gap-3 sm:w-auto">
+        <label className="flex min-w-0 flex-1 basis-32 flex-col gap-1 text-xs font-medium text-ink-soft sm:flex-initial sm:basis-auto">
+          Filter kategori
+          <Select value={category} onChange={(e) => onCategoryChange(e.target.value as CategoryFilter)}>
+            <option value="all">Semua kategori</option>
+            {CATEGORIES.map((c) => (
+              <option key={c} value={c}>{CALL_CATEGORY_LABEL[c]}</option>
+            ))}
+          </Select>
+        </label>
         {agentOptions && (
           <label className="flex min-w-0 flex-1 basis-32 flex-col gap-1 text-xs font-medium text-ink-soft sm:flex-initial sm:basis-auto">
             Filter Agent
-            <Select value={agent} onFocus={onAgentFocus} onChange={(e) => onAgentChange(e.target.value)} className="min-w-0 max-w-full sm:min-w-40">
+            <Select value={agent} onFocus={onAgentFocus} onChange={(e) => onAgentChange(e.target.value)}>
               <option value="">Semua Agent</option>
               {agentOptions.map(({ value, label }) => (
                 <option key={value} value={value}>{label}</option>
@@ -101,7 +102,7 @@ export function CallHistoryFilters({
         )}
         <label className="flex min-w-0 flex-1 basis-32 flex-col gap-1 text-xs font-medium text-ink-soft sm:flex-initial sm:basis-auto">
           Filter bulan
-          <Select value={month} onFocus={onMonthFocus} onChange={(e) => onMonthChange(e.target.value)} className="min-w-0 max-w-full sm:min-w-40">
+          <Select value={month} onFocus={onMonthFocus} onChange={(e) => onMonthChange(e.target.value)}>
             <option value="">Semua bulan</option>
             {monthOptions.map(({ value, label }) => (
               <option key={value} value={value}>{label}</option>

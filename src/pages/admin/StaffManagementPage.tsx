@@ -208,7 +208,7 @@ export function StaffManagementPage({ currentStaffId }: { currentStaffId: number
                 <Field label="Email staf" htmlFor={`${id}-email`} error={fieldError('email')}><TextInput {...fieldProps('email')} type="email" required maxLength={150} /></Field>
               </div>
               <Field label="Peran" htmlFor={`${id}-role`}>
-                <Select id={`${id}-role`} value={role} disabled={action?.kind === 'edit'} title={action?.kind === 'edit' ? 'Peran tidak dapat diubah setelah akun dibuat' : undefined} onChange={(event) => setRole(event.target.value as ApiStaffRole)} className="h-12 disabled:cursor-not-allowed disabled:bg-field">
+                <Select id={`${id}-role`} value={role} disabled={action?.kind === 'edit'} title={action?.kind === 'edit' ? 'Peran tidak dapat diubah setelah akun dibuat' : undefined} onChange={(event) => setRole(event.target.value as ApiStaffRole)} shape="field">
                   {roles.map((value) => <option key={value} value={value}>{STAFF_ROLE_LABEL[value]}</option>)}
                 </Select>
               </Field>
