@@ -2,23 +2,26 @@ import { MAX_VERIFY_ATTEMPTS } from '../../../hooks/useAgentConsole'
 import type { CallSession } from '../../../types'
 import { CheckMark, Divider, Heading, Pill } from '../../atoms'
 import { ChecklistItem } from '../../molecules'
+import type { GuestGoal } from './AdditionalVerificationCard'
 
 const DENIED = ['Buka blokir kartu', 'Transfer dana', 'Ganti nomor HP']
 
 type GuestScopeCardProps = {
   call: CallSession
-  /** The additional verification for blocking a card is open. */
-  blocking: boolean
+  /** The action the open additional verification is for. */
+  goal: GuestGoal | null
   onBlockCard: () => void
   onReportFraud: () => void
   onCreateTicket: () => void
   disabled?: boolean
 }
 
-export function GuestScopeCard({ call, blocking, onBlockCard, onReportFraud, onCreateTicket, disabled = false }: GuestScopeCardProps) {
+export function GuestScopeCard({ call, goal, onBlockCard, onReportFraud, onCreateTicket, disabled = false }: GuestScopeCardProps) {
+  // The server opens both card and fraud actions only after the transaction check.
+  const extra = !call.transactionCheckPassed
   const allowed = [
-    { label: 'Blokir kartu instan', onSelect: onBlockCard, selected: blocking, done: Boolean(call.lastBlock), extra: true },
-    { label: 'Laporkan fraud', onSelect: onReportFraud, selected: false, done: call.fraudReported, extra: false },
+    { label: 'Blokir kartu instan', onSelect: onBlockCard, selected: goal === 'block', done: Boolean(call.lastBlock), extra },
+    { label: 'Laporkan fraud', onSelect: onReportFraud, selected: goal === 'fraud', done: call.fraudReported, extra },
     { label: 'Buat Mini-Ticket', onSelect: onCreateTicket, selected: false, done: call.ticketIds.length > 0, extra: false },
   ]
   const locked = !call.verified && call.attempts.length >= MAX_VERIFY_ATTEMPTS

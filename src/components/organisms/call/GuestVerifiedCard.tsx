@@ -6,7 +6,8 @@ import { Card, CheckIcon, Heading, Pill } from '../../atoms'
 // Design: "Card/Identitas terverifikasi" of "Tamu · 2 Blokir kartu → Verifikasi tambahan".
 
 export function GuestVerifiedCard({ call }: { call: CallSession }) {
-  const attempt = Math.min(call.attempts.filter((item) => !item.ok).length + 1, MAX_VERIFY_ATTEMPTS)
+  // Unknown after a page reload: the server's count also holds failures of the transaction check that came later.
+  const attempt = call.attempts.findIndex((item) => item.ok) + 1
   const verifiedAt = call.timeline.findLast((event) => event.code === 'VERIFIED')?.at
   return (
     <Card labelledBy="guest-verified-title" className="sm:px-8">
@@ -17,8 +18,11 @@ export function GuestVerifiedCard({ call }: { call: CallSession }) {
         <div className="min-w-0 flex-1 basis-50">
           <Heading id="guest-verified-title" size="lg">Identitas tamu terverifikasi</Heading>
           <p className="mt-0.5 text-[13px] leading-5 text-ink-soft">
-            {['Nomor HP, tanggal lahir, dan nama ibu kandung cocok', `percobaan ${attempt} dari ${MAX_VERIFY_ATTEMPTS}`, verifiedAt && timeOfDay(verifiedAt)].filter(Boolean).join(' · ')}
+            {['Nomor HP, tanggal lahir, dan nama ibu kandung cocok', attempt > 0 && `percobaan ${attempt} dari ${MAX_VERIFY_ATTEMPTS}`, verifiedAt && timeOfDay(verifiedAt)].filter(Boolean).join(' · ')}
           </p>
+          {call.transactionCheckPassed && (
+            <p className="mt-0.5 text-[13px] leading-5 font-medium text-[#1b7a50]">Transaksi terakhir cocok · blokir kartu dan laporan fraud terbuka</p>
+          )}
         </div>
         <Pill tone="good" size="md">Terverifikasi</Pill>
       </div>

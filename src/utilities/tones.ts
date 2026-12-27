@@ -33,6 +33,7 @@ export const TICKET_STATUS: Record<TicketStatus, { label: string; tone: PillTone
 const CALL_EVENT_TONE: Partial<Record<string, TimelineTone>> = {
   CREATED: 'blue',
   LOCATION_SHARED: 'blue',
+  TRANSACTIONS_VIEWED: 'blue',
   RINGING: 'orange',
   HOLD_STARTED: 'orange',
   MEDIA_DISCONNECTED: 'orange',
@@ -41,6 +42,7 @@ const CALL_EVENT_TONE: Partial<Record<string, TimelineTone>> = {
   RECORDING_CONSENT_DECLINED: 'orange',
   ANSWERED: 'teal',
   VERIFIED: 'teal',
+  TRANSACTIONS_CONFIRMED: 'teal',
   HOLD_ENDED: 'teal',
   MEDIA_CONNECTED: 'teal',
   MEDIA_RECONNECTED: 'teal',

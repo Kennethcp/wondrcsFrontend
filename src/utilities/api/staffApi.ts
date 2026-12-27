@@ -28,6 +28,8 @@ export type StaffCall = {
   status: 'QUEUED' | 'RINGING' | 'ONGOING' | 'ENDED' | 'MISSED' | 'CANCELLED' | 'FAILED'
   verificationStatus: 'LOGGED_IN' | 'VERIFIED' | 'FAILED' | 'UNVERIFIED'
   failedVerifications: number
+  /** A guest's recent transactions were confirmed. Always false for logged-in callers, who do not need it. */
+  transactionCheckPassed?: boolean
   queuedAt: string
   answeredAt: string | null
   endedAt: string | null
@@ -44,7 +46,7 @@ export type Incoming = {
   ringExpiresAt: string
 }
 export type CustomerDto = { id: number; cif: string; fullName: string; phone: string | null }
-export type Card = { id: number; cardType: string; maskedNumber: string; status: string; maskedAccountNumber?: string }
+export type Card = { id: number; cardType: string; maskedNumber: string; status: string }
 export type Blocked = { blockRef: string; blockedAt: string; reason: BlockReason }
 export type CallEvent = { type: string; detail: string | null; occurredAt: string }
 export type TicketDto = {

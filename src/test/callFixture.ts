@@ -23,6 +23,7 @@ export const call: CallSession = {
   timeline: [],
   attempts: [],
   verified: false,
+  transactionCheckPassed: false,
   cards: [],
   fraudReported: false,
   actionCardPushed: false,

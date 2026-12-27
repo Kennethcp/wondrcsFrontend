@@ -79,7 +79,11 @@ Agent bisa **Terima** atau **Tolak**. Kalau tidak dijawab, panggilan kembali ke 
   - Ada 3 kesempatan. Setelah 3 kali gagal, form terkunci.
   - Setelah terverifikasi, nama dan nomor HP nasabah diambil dari data customer.
   - Kartu **Cakupan aksi tamu** menjelaskan aksi yang boleh dan tidak boleh dilakukan untuk tamu. Setelah terverifikasi, aksi yang diizinkan dijalankan dari kartu ini.
-  - **Blokir kartu tamu** butuh **verifikasi tambahan**: 4 digit terakhir nomor rekening *atau* nomor kartu. Pencocokan berjalan di frontend terhadap data kartu yang disamarkan, karena API belum punya endpoint-nya. Daftar transaksi terakhir masih data contoh dan tidak menentukan hasil.
+  - **Blokir kartu dan laporan fraud untuk tamu** butuh **verifikasi tambahan** dari API:
+    1. Agent mengirim nomor rekening *atau* 4 digit terakhir kartu (`POST /api/calls/{uuid}/transaction-check`).
+    2. Jika cocok, muncul maksimal 10 transaksi terakhir (90 hari). Agent mencentang yang disebutkan nasabah, minimal 2 (batas ini aturan di frontend), lalu memilih cocok atau tidak cocok (`…/transaction-check/decision`).
+    3. Jika cocok, daftar kartu dan laporan fraud terbuka sampai panggilan selesai.
+  - Nomor atau transaksi yang tidak cocok memakai 3 kesempatan yang sama dengan verifikasi identitas. Daftar transaksi tidak pernah disimpan di browser.
 
 **Aksi protektif**
 - **Blokir kartu debit** dengan alasan Hilang, Dicuri, Fraud, atau Lainnya. Hasilnya berupa nomor referensi blokir.

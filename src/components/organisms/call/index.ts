@@ -1,5 +1,5 @@
 export { ActiveCallPopup } from './ActiveCallPopup'
-export { AdditionalVerificationCard, AdditionalVerificationLocked } from './AdditionalVerificationCard'
+export { AdditionalVerificationCard, AdditionalVerificationLocked, type GuestGoal } from './AdditionalVerificationCard'
 export { BlockCardModal } from './BlockCardModal'
 export { BlockResultModal } from './BlockResultModal'
 export { CallerLocationCard } from './CallerLocationCard'

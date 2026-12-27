@@ -14,7 +14,7 @@ import { ticketFilterStatuses, type TicketFilter } from '../utilities/tickets'
 import { pushAudioLevels, resetAudioLevels } from './useAudioLevels'
 import { useResource } from './useResource'
 import { request, timeline, toAgentTicket, type Availability, type Blocked, type CallEvent, type Card, type CustomerDto, type Incoming, type Page, type Session, type Staff, type StaffCall, type TicketDto } from '../utilities/api/staffApi'
-import type { AgentStatus, BlockReason, CallRecord, CallSession, DebitCard, GuestAnswers, TicketCategory, TicketStatus } from '../types'
+import type { AgentStatus, BlockReason, CallRecord, CallSession, DebitCard, GuestAnswers, TicketCategory, TicketStatus, TransactionCheck, TransactionDecision, TransactionQuery, VerifyAttempt } from '../types'
 
 export const RING_SECONDS = 30
 export const WRAP_UP_SECONDS = 30
@@ -24,7 +24,14 @@ export const BLOCK_REASON_LABEL: Record<BlockReason, string> = {
 }
 export type NewTicket = { category: TicketCategory; subject: string; publicNote: string; internalNote: string }
 
-const verified = (call: StaffCall) => call.verificationStatus === 'LOGGED_IN' || call.verificationStatus === 'VERIFIED'
+const verified = (call: Pick<StaffCall, 'verificationStatus'>) => call.verificationStatus === 'LOGGED_IN' || call.verificationStatus === 'VERIFIED'
+/** Cards and fraud reports: a guest also needs the transaction check, otherwise the server answers 409. */
+const protectiveOpen = (call: CallSession) => call.verified && (call.caller.mode !== 'GUEST' || call.transactionCheckPassed)
+/** The attempts with failures added up to the server's count, which identity and transaction checks share. */
+function withFailures(attempts: VerifyAttempt[], failures: number): VerifyAttempt[] {
+  const missing = Math.max(0, failures - attempts.filter((item) => !item.ok).length)
+  return [...attempts, ...Array.from({ length: missing }, () => ({ ok: false }))]
+}
 const statusFor = (availability: Availability): AgentStatus =>
   availability === 'AWAY' ? 'away' : availability === 'OFFLINE' ? 'offline' : 'available'
 const time = (date: string | null) => date ? Date.parse(date) : undefined
@@ -52,7 +59,6 @@ const cardFor = (card: Card): DebitCard => ({
   id: String(card.id),
   name: CARD_TYPE_LABEL[card.cardType] ?? card.cardType,
   maskedNumber: card.maskedNumber,
-  maskedAccountNumber: card.maskedAccountNumber,
   art: 'orange',
   status: card.status === 'BLOCKED' ? 'BLOCKED' : 'ACTIVE',
 })
@@ -74,8 +80,9 @@ function callFor(call: StaffCall, incoming?: Incoming): CallSession {
     },
     ringAt: (time(incoming?.ringExpiresAt ?? null) ?? Date.now() + RING_SECONDS * 1000) - RING_SECONDS * 1000,
     answeredAt: time(call.answeredAt), endedAt: time(call.endedAt), verified: verified(call),
+    transactionCheckPassed: call.transactionCheckPassed ?? false,
     muted: false, onHold: false, consent: 'pending', timeline: [], cards: [],
-    attempts: Array.from({ length: call.failedVerifications }, () => ({ ok: false })),
+    attempts: withFailures([], call.failedVerifications),
     fraudReported: false, actionCardPushed: false, notes: call.agentNotes ?? '', ticketIds: [],
   }
 }
@@ -199,23 +206,25 @@ export function useAgentConsole(session: Session, ticketsNeeded = true, now = Da
       patchCall(uuid, { cardsLoadStatus: 'error' })
     }
   }
+  async function loadTimeline(uuid: string, route: string) {
+    const events = await request<CallEvent[]>(`${route}/events`, token)
+    const consent = events.findLast((event) => event.type === 'RECORDING_CONSENT_GIVEN' || event.type === 'RECORDING_CONSENT_DECLINED')
+    patchCall(uuid, {
+      timeline: events.map(timeline),
+      ...(consent ? { consent: consent.type.endsWith('GIVEN') ? 'agreed' : 'declined', consentAt: Date.parse(consent.occurredAt) } : {}),
+      fraudReported: events.some((event) => event.type === 'FRAUD_REPORTED'),
+    })
+  }
   async function loadCallDetails(dto: StaffCall, verifiedPhone = dto.guestPhone) {
     const route = `/api/calls/${encodeURIComponent(dto.uuid)}`
+    const active = currentCall()
     const results = await Promise.allSettled([
-      request<CallEvent[]>(`${route}/events`, token),
-      verified(dto) && dto.status === 'ONGOING' ? loadCallerCards(dto.uuid, route) : Promise.resolve(),
+      loadTimeline(dto.uuid, route),
+      active?.uuid === dto.uuid && protectiveOpen(active) && dto.status === 'ONGOING' ? loadCallerCards(dto.uuid, route) : Promise.resolve(),
       request<Page<TicketDto>>(`/api/tickets?pageSize=100&callUuid=${encodeURIComponent(dto.uuid)}`, token),
       identifyGuest(dto, verifiedPhone),
     ] as const)
-    const [events, , linkedTickets] = results
-    if (events.status === 'fulfilled') {
-      const consent = events.value.findLast((event) => event.type === 'RECORDING_CONSENT_GIVEN' || event.type === 'RECORDING_CONSENT_DECLINED')
-      patchCall(dto.uuid, {
-        timeline: events.value.map(timeline),
-        ...(consent ? { consent: consent.type.endsWith('GIVEN') ? 'agreed' : 'declined', consentAt: Date.parse(consent.occurredAt) } : {}),
-        fraudReported: events.value.some((event) => event.type === 'FRAUD_REPORTED'),
-      })
-    }
+    const [, , linkedTickets] = results
     if (linkedTickets.status === 'fulfilled' && currentCall()?.uuid === dto.uuid) {
       const related = linkedTickets.value.items.map(toAgentTicket)
       patchCall(dto.uuid, { ticketIds: related.map((ticket) => ticket.id) })
@@ -242,6 +251,8 @@ export function useAgentConsole(session: Session, ticketsNeeded = true, now = Da
     patchCall(dto.uuid, {
       phase: dto.status === 'ENDED' ? 'wrapUp' : 'active', answeredAt: time(dto.answeredAt),
       endedAt: time(dto.endedAt), verified: verified(dto),
+      transactionCheckPassed: dto.transactionCheckPassed ?? active.transactionCheckPassed,
+      attempts: withFailures(active.attempts, dto.failedVerifications),
       quality: dto.candidateType ?? undefined,
       ...(dto.agentNotes === active.notes && dto.agentNotes ? { notesSavedAt: Date.now() } : {}),
     })
@@ -339,6 +350,26 @@ export function useAgentConsole(session: Session, ticketsNeeded = true, now = Da
     if (!active) return Promise.resolve(false)
     return run('call-action', () => operation(active, `/api/calls/${encodeURIComponent(active.uuid)}`), action)
   }
+  /**
+   * One step of a guest's transaction check. After a 409 the server knows more than this page, e.g. when the
+   * answer to an earlier step never arrived, so take over its state before showing the error.
+   */
+  async function transactionStep<T extends Pick<StaffCall, 'verificationStatus'> & { attemptsLeft: number }>(active: CallSession, route: string, path: string, body: unknown) {
+    try {
+      const result = await request<T>(`${route}/${path}`, token, 'POST', body)
+      patchCall(active.uuid, {
+        verified: verified(result),
+        attempts: withFailures(currentCall()?.attempts ?? active.attempts, MAX_VERIFY_ATTEMPTS - result.attemptsLeft),
+      })
+      return result
+    } catch (cause) {
+      if (cause instanceof Error && 'status' in cause && cause.status === 409) {
+        const dto = await request<StaffCall>(route, token).catch(() => null)
+        if (dto) onCallState(dto)
+      }
+      throw cause
+    }
+  }
   async function updateAvailability(next: AgentStatus) {
     const staff = await request<Staff>('/api/staff/me/availability', token, 'PUT', { availability: next.toUpperCase() })
     if (staff.agent) setAgent(staff.agent.availability, staff.agent.statusChangedAt)
@@ -354,7 +385,7 @@ export function useAgentConsole(session: Session, ticketsNeeded = true, now = Da
     setStatus: (next: AgentStatus) => run('availability', () => updateAvailability(next), 'setStatus'),
     answer: () => callAction('answer', async (active, route) => {
       const dto = await request<StaffCall & { session: RealtimeSession }>(`${route}/answer`, token, 'POST')
-      updateCall({ ...active, phase: 'active', answeredAt: time(dto.answeredAt), verified: verified(dto) })
+      updateCall({ ...active, phase: 'active', answeredAt: time(dto.answeredAt), verified: verified(dto), transactionCheckPassed: dto.transactionCheckPassed ?? false })
       await Promise.all([run('audio', () => attachVoice(active.uuid, dto.session)), run('details', () => loadCallDetails(dto))])
     }),
     reject: () => callAction('reject', async (active, route) => {
@@ -363,7 +394,7 @@ export function useAgentConsole(session: Session, ticketsNeeded = true, now = Da
     }),
     reloadCards: () => run('cards', async () => {
       const active = currentCall()
-      if (active?.verified && active.phase === 'active') await loadCallerCards(active.uuid, `/api/calls/${encodeURIComponent(active.uuid)}`)
+      if (active && protectiveOpen(active) && active.phase === 'active') await loadCallerCards(active.uuid, `/api/calls/${encodeURIComponent(active.uuid)}`)
     }),
     reconnectAudio: () => callAction('reconnectAudio', async (active, route) => {
       const data = await request<{ session: RealtimeSession }>(`${route}/session`, token, 'POST')
@@ -390,18 +421,32 @@ export function useAgentConsole(session: Session, ticketsNeeded = true, now = Da
       const result = await request<{ match: boolean; attemptsLeft: number }>(`${route}/verify`, token, 'POST', {
         phone: answers.phone.replace(/\D/g, ''), birthDate, motherMaidenName: answers.motherName.trim(),
       })
-      patchCall(active.uuid, { verified: result.match, cardsLoadStatus: result.match ? 'loading' : undefined, attempts: [...active.attempts, { ok: result.match, reason: result.match ? undefined : 'Data verifikasi tidak cocok.' }] })
-      try {
-        const dto = await request<StaffCall>(route, token)
-        await loadCallDetails(dto, result.match ? answers.phone : dto.guestPhone)
-      } catch (error) {
-        const latest = currentCall()
-        if (latest?.uuid === active.uuid && latest.cardsLoadStatus === 'loading') {
-          patchCall(active.uuid, { cardsLoadStatus: 'error' })
-        }
-        throw error
-      }
+      const attempts = withFailures(currentCall()?.attempts ?? active.attempts, MAX_VERIFY_ATTEMPTS - result.attemptsLeft)
+      patchCall(active.uuid, { verified: result.match, attempts: result.match ? [...attempts, { ok: true }] : attempts })
+      const dto = await request<StaffCall>(route, token)
+      await loadCallDetails(dto, result.match ? answers.phone : dto.guestPhone)
     }),
+    /** Step 1 for a guest: an account number or card digits show their recent transactions, for the caller of this function only. */
+    checkTransactions: async (query: TransactionQuery): Promise<TransactionCheck | undefined> => {
+      let result: TransactionCheck | undefined
+      await callAction('checkTransactions', async (active, route) => {
+        result = await transactionStep<TransactionCheck & Pick<StaffCall, 'verificationStatus'>>(active, route, 'transaction-check', query)
+        void run('timeline', () => loadTimeline(active.uuid, route))
+      })
+      return result
+    },
+    /** Step 2: `true` opens cards and fraud reports for the rest of the call, `false` uses an attempt. */
+    decideTransactions: async (confirmed: boolean): Promise<TransactionDecision | undefined> => {
+      let result: TransactionDecision | undefined
+      await callAction('decideTransactions', async (active, route) => {
+        const decision = await transactionStep<TransactionDecision & Pick<StaffCall, 'verificationStatus'>>(active, route, 'transaction-check/decision', { confirmed })
+        result = decision
+        patchCall(active.uuid, { transactionCheckPassed: decision.transactionCheckPassed })
+        void run('timeline', () => loadTimeline(active.uuid, route))
+        if (decision.transactionCheckPassed) void run('cards', () => loadCallerCards(active.uuid, route))
+      })
+      return result
+    },
     block: (cardId: string, reason: BlockReason) => callAction('block', async (active, route) => {
       const card = active.cards.find((item) => item.id === cardId)
       if (!card) throw new UserFacingError('Kartu tidak ditemukan di data nasabah ini. Muat ulang daftar kartu, lalu coba lagi.')

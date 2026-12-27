@@ -19,8 +19,6 @@ export type DebitCard = {
   id: string
   name: string
   maskedNumber: string
-  /** The account the card belongs to, e.g. "******8890". */
-  maskedAccountNumber?: string
   /** Colour of the mini card art. */
   art: 'orange' | 'teal' | 'purple'
   status: 'ACTIVE' | 'BLOCKED'
@@ -75,7 +73,23 @@ export type TimelineEvent = {
   tone: TimelineTone
 }
 
-export type VerifyAttempt = { ok: boolean; reason?: string }
+export type VerifyAttempt = { ok: boolean }
+
+/** What a guest reads out to look up their transactions: exactly one of the two. */
+export type TransactionQuery = { accountNumber: string } | { cardLast4: string }
+
+export type Transaction = {
+  occurredAt: string
+  amount: number
+  direction: 'DEBIT' | 'CREDIT'
+  /** TRANSFER, QRIS, CARD_PAYMENT, CASH_WITHDRAWAL, BILL_PAYMENT, SALARY, or one this app does not know yet. */
+  type: string
+  counterparty: string | null
+}
+
+/** Lookup result. The transactions must never be stored: they only live in the card that shows them. */
+export type TransactionCheck = { match: boolean; attemptsLeft: number; transactions: Transaction[] | null }
+export type TransactionDecision = { transactionCheckPassed: boolean; attemptsLeft: number }
 
 export type BlockResult = {
   cardId: string
@@ -103,6 +117,8 @@ export type CallSession = {
   timeline: TimelineEvent[]
   attempts: VerifyAttempt[]
   verified: boolean
+  /** A guest's recent transactions were confirmed: cards and fraud reports are open. Always false for logged-in callers. */
+  transactionCheckPassed: boolean
   cards: DebitCard[]
   cardsLoadStatus?: 'loading' | 'ready' | 'error'
   lastBlock?: BlockResult

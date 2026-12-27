@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import {
   ActiveCallPopup,
   AdditionalVerificationCard,
@@ -17,6 +17,7 @@ import {
   NotesCard,
   OpenTicketsCard,
   ReportFraudModal,
+  type GuestGoal,
   type MiniTicketDefaults,
 } from '../components/organisms/call'
 import { CallTemplate } from '../components/templates'
@@ -41,11 +42,15 @@ export function ActiveCallPage({ audioReady, call, durationSeconds, tickets, pen
   const [blockTarget, setBlockTarget] = useState<DebitCard | null>(null)
   const [showBlockResult, setShowBlockResult] = useState(false)
   const [reportingFraud, setReportingFraud] = useState(false)
-  /** A guest asked to block a card: they first prove it is theirs. Open at once when that is why they called. */
-  const [guestBlocking, setGuestBlocking] = useState(call.caller.category === 'BLOCK_CARD')
+  /** What a guest asked for, waiting for the transaction check. Open at once when that is why they called. */
+  const [requestedGoal, setGuestGoal] = useState<GuestGoal | null>(
+    call.caller.category === 'BLOCK_CARD' ? 'block' : call.caller.category === 'FRAUD_REPORT' ? 'fraud' : null,
+  )
+  const cardsRef = useRef<HTMLDivElement>(null)
   const [ticketDefaults, setTicketDefaults] = useState<MiniTicketDefaults | null>(null)
 
   const guest = call.caller.mode === 'GUEST'
+  const guestGoal = call.transactionCheckPassed ? null : requestedGoal
   const pendingCallAction = pendingActions.get('call-action')
   const detailsLoading = pendingActions.has('details') || pendingActions.has('recover') || pendingCallAction === 'answer' || pendingCallAction === 'verify'
   const openTickets = tickets.filter(
@@ -57,6 +62,24 @@ export function ActiveCallPage({ audioReady, call, durationSeconds, tickets, pen
 
   const openTicketDrawer = (defaults?: MiniTicketDefaults) =>
     setTicketDefaults(defaults ?? { category: TICKET_CATEGORY_FOR[call.caller.category], subject: '' })
+
+  /** The guest's cards are on the page once the check passed: go to them, or start with the only one that can be blocked. */
+  const blockGuestCard = () => {
+    if (!call.transactionCheckPassed) return setGuestGoal('block')
+    const active = call.cards.filter((card) => card.status === 'ACTIVE')
+    if (active.length === 1) setBlockTarget(active[0])
+    else cardsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }
+
+  const cardsCard = (
+    <DebitCardsCard
+      call={call}
+      onBlock={setBlockTarget}
+      onReportFraud={() => setReportingFraud(true)}
+      onRetry={actions.reloadCards}
+      disabled={Boolean(pendingCallAction)}
+    />
+  )
 
   return (
     <>
@@ -77,28 +100,34 @@ export function ActiveCallPage({ audioReady, call, durationSeconds, tickets, pen
           ) : guest ? (
             <>
               <GuestVerifiedCard call={call} />
-              {guestBlocking ? (
+              {guestGoal ? (
                 <AdditionalVerificationCard
                   call={call}
-                  onCancel={() => setGuestBlocking(false)}
-                  onBlock={setBlockTarget}
-                  onRetry={actions.reloadCards}
+                  goal={guestGoal}
+                  onCancel={() => setGuestGoal(null)}
+                  onCheck={actions.checkTransactions}
+                  onDecide={async (confirmed) => {
+                    const decision = await actions.decideTransactions(confirmed)
+                    if (decision?.transactionCheckPassed) {
+                      notify('Transaksi cocok. Blokir kartu dan laporan fraud sudah terbuka.')
+                      if (guestGoal === 'fraud') setReportingFraud(true)
+                    }
+                    return decision
+                  }}
+                  pendingAction={pendingCallAction}
                   disabled={Boolean(pendingCallAction)}
                 />
               ) : (
-                <Customer360Card call={call} loading={detailsLoading} />
+                <>
+                  {call.transactionCheckPassed && <div ref={cardsRef}>{cardsCard}</div>}
+                  <Customer360Card call={call} loading={detailsLoading} />
+                </>
               )}
             </>
           ) : (
             <>
               <Customer360Card call={call} loading={detailsLoading} />
-              <DebitCardsCard
-                call={call}
-                onBlock={setBlockTarget}
-                onReportFraud={() => setReportingFraud(true)}
-                onRetry={actions.reloadCards}
-                disabled={Boolean(pendingCallAction)}
-              />
+              {cardsCard}
             </>
           )
         }
@@ -107,9 +136,9 @@ export function ActiveCallPage({ audioReady, call, durationSeconds, tickets, pen
             {guest ? (
               <GuestScopeCard
                 call={call}
-                blocking={guestBlocking}
-                onBlockCard={() => setGuestBlocking(true)}
-                onReportFraud={() => setReportingFraud(true)}
+                goal={guestGoal}
+                onBlockCard={blockGuestCard}
+                onReportFraud={() => call.transactionCheckPassed ? setReportingFraud(true) : setGuestGoal('fraud')}
                 onCreateTicket={() => openTicketDrawer()}
                 disabled={Boolean(pendingCallAction)}
               />
@@ -150,7 +179,6 @@ export function ActiveCallPage({ audioReady, call, durationSeconds, tickets, pen
         onConfirm={async (reason) => {
           if (!blockTarget || !await actions.block(blockTarget.id, reason)) return
           setBlockTarget(null)
-          setGuestBlocking(false)
           setShowBlockResult(true)
         }}
       />

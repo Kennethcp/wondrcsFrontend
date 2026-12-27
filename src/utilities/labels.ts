@@ -98,6 +98,8 @@ const CALL_EVENT_LABEL: Record<string, string> = {
   VERIFICATION_ATTEMPT: 'Percobaan verifikasi',
   VERIFIED: 'Verifikasi berhasil',
   VERIFICATION_FAILED: 'Verifikasi gagal',
+  TRANSACTIONS_VIEWED: 'Transaksi nasabah ditampilkan',
+  TRANSACTIONS_CONFIRMED: 'Transaksi nasabah cocok',
   CARD_BLOCKED: 'Kartu diblokir',
   FRAUD_REPORTED: 'Fraud dilaporkan',
   TICKET_CREATED: 'Tiket dibuat',

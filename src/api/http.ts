@@ -141,6 +141,8 @@ const MESSAGES: Record<string, string> = {
   VERIFICATION_NOT_REQUIRED: 'Nasabah ini sudah terverifikasi, jadi tidak perlu diverifikasi lagi.',
   VERIFICATION_LIMIT_REACHED: 'Kesempatan verifikasi sudah habis setelah 3 kali percobaan.',
   CALLER_NOT_VERIFIED: 'Verifikasi identitas nasabah dulu sebelum melakukan tindakan ini.',
+  TRANSACTION_CHECK_REQUIRED: 'Cocokkan transaksi terakhir nasabah dulu sebelum melakukan tindakan ini.',
+  TRANSACTIONS_NOT_VIEWED: 'Daftar transaksi perlu dimuat lagi. Cocokkan nomor rekening atau kartu nasabah sekali lagi.',
   INVALID_CONSENT_INPUT: 'Jawaban persetujuan rekaman tidak dikenali.',
   CONSENT_ALREADY_RECORDED: 'Persetujuan rekaman sudah tercatat sebelumnya.',
   // Tickets

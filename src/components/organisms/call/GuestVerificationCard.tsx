@@ -18,7 +18,6 @@ export function GuestVerificationCard({ call, onVerify, pending = false, disable
   const current = Math.min(used + 1, MAX_VERIFY_ATTEMPTS)
   const left = MAX_VERIFY_ATTEMPTS - used
   const lastFailedIndex = call.attempts.findLastIndex((a) => !a.ok)
-  const lastFailed = lastFailedIndex >= 0 ? call.attempts[lastFailedIndex] : undefined
   const birth = checkBirthDate(answers.birthDate)
   const phoneError = validateText(answers.phone.replace(/\D/g, ''), 'Nomor HP', 20)
   const nameError = validateText(answers.motherName, 'Nama ibu kandung', 100)
@@ -74,7 +73,7 @@ export function GuestVerificationCard({ call, onVerify, pending = false, disable
         </div>
       </div>
 
-      {lastFailed && (
+      {lastFailedIndex >= 0 && (
         <div role="alert" className="rounded-2xl bg-[#fde8e8] px-4 py-3 text-[13px] leading-4.5 text-[#b42318]">
           <p className="font-bold">
             {locked ? `${MAX_VERIFY_ATTEMPTS} kali gagal — verifikasi gagal` : `Percobaan ${lastFailedIndex + 1} gagal`}
@@ -82,7 +81,7 @@ export function GuestVerificationCard({ call, onVerify, pending = false, disable
           <p className="mt-0.5">
             {locked
               ? 'Aksi protektif terkunci. Alert sudah dikirim ke Security & Fraud Watchlist Supervisor.'
-              : `${lastFailed.reason} dengan Core Banking. Minta nasabah mengulang.`}
+              : 'Data verifikasi tidak cocok dengan Core Banking. Minta nasabah mengulang.'}
           </p>
         </div>
       )}
