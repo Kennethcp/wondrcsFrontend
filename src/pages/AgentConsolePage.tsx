@@ -16,6 +16,7 @@ import { ConsoleTemplate } from '../components/templates'
 import type { Session } from '../utilities/api/staffApi'
 import { RING_SECONDS, WRAP_UP_SECONDS, useAgentConsole } from '../hooks/useAgentConsole'
 import { useIncomingCallAlert } from '../hooks/useIncomingCallAlert'
+import { useDebouncedValue } from '../hooks/useDebouncedValue'
 import { useNow } from '../hooks/useNow'
 import { CALLER_MODE_LABEL, categoryLabel } from '../utilities/labels'
 import { formatClock, secondsSince, timeOfDay } from '../utilities/time'
@@ -49,7 +50,11 @@ export function AgentConsolePage({ session, onLogout }: { session: Session; onLo
   const url = useWorkspaceSearch()
   const ticketFilter = url.option<TicketFilter>('status', ['all', 'open', 'CREATED', 'IN_PROGRESS', 'WAITING_CUSTOMER', 'COMPLETED', 'CANCELLED'], 'open')
   const ticketPage = url.page()
-  const { state, historyResource, historyPartial, historyTotal, ticketsLoading, ticketResource, ticketPageItems, ticketList, pendingActions, actions, error, clearError, audioReady } = useAgentConsole(session, page === 'Halaman Utama' || page === 'Ticket', now, page === 'Ticket' ? ticketFilter : 'all', page === 'Ticket' ? ticketPage : 1)
+  // Kept out of the URL because it can be a customer's name; cleared on leaving, so a ticket opened from Beranda is not filtered out.
+  const [ticketQuery, setTicketQuery] = useState('')
+  if (page !== 'Ticket' && ticketQuery) setTicketQuery('')
+  const ticketSearch = useDebouncedValue(ticketQuery.trim())
+  const { state, historyResource, historyPartial, historyTotal, ticketsLoading, ticketResource, ticketPageItems, ticketList, pendingActions, actions, error, clearError, audioReady } = useAgentConsole(session, page === 'Halaman Utama' || page === 'Ticket', now, page === 'Ticket' ? ticketFilter : 'mine', page === 'Ticket' ? ticketPage : 1, page === 'Ticket' ? ticketSearch : '')
   const search = useHistorySearch({
     filters: page === 'Riwayat' && historyResource.data ? historyFilters ?? DEFAULT_HISTORY_QUERY : null,
     base: state.history, baseComplete: !historyPartial, agentId: session.staff.id,
@@ -135,6 +140,8 @@ export function AgentConsolePage({ session, onLogout }: { session: Session; onLo
       tickets={ticketPageItems}
       filter={ticketFilter}
       onFilterChange={(filter) => url.update({ status: filter, page: null, ticket: null })}
+      query={ticketQuery}
+      onQueryChange={(query) => { setTicketQuery(query); url.update({ page: null, ticket: null }) }}
       selectedId={url.text('ticket')}
       onSelect={(id) => url.update({ ticket: id })}
       pageInfo={ticketList}

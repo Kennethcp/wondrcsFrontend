@@ -14,7 +14,7 @@ export function TodaySummaryCard({ summary, shift, historyLoading = false, histo
         <KpiTile label="Total panggilan" value={historyError ? '—' : String(summary.total)} />
         <KpiTile label="Panggilan selesai" value={historyError ? '—' : String(summary.completed)} />
         <KpiTile label="AHT" value={historyError ? '—' : summary.aht} />
-        <KpiTile label="Tiket dibuat" value={summary.ticketsCreated === null ? '…' : `${summary.ticketsPartial ? '≥' : ''}${summary.ticketsCreated}`} />
+        <KpiTile label="Tiket baru saya" value={summary.ticketsCreated === null ? '…' : `${summary.ticketsPartial ? '≥' : ''}${summary.ticketsCreated}`} />
       </dl>}
     </Card>
   )

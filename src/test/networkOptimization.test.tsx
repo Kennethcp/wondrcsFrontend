@@ -1,4 +1,4 @@
-import { act, fireEvent, render, renderHook, screen } from '@testing-library/react/pure'
+import { act, fireEvent, render, renderHook, screen, within } from '@testing-library/react/pure'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, expect, it, vi, type MockInstance } from 'vitest'
 import { useResource } from '../hooks/useResource'
@@ -384,7 +384,7 @@ it('filter status tiket Agent meminta hanya satu halaman yang sesuai dan menggun
   await tick()
   const ticketRequests = () => fetchMock.mock.calls.map(([input]) => new URL(String(input), window.location.origin)).filter((url) => url.pathname === '/api/tickets')
   expect(ticketRequests()).toHaveLength(1)
-  expect(ticketRequests()[0].searchParams.get('pageSize')).toBe('15')
+  expect(ticketRequests()[0].searchParams.get('pageSize')).toBe('6')
   expect(ticketRequests()[0].searchParams.getAll('status')).toEqual(['CREATED', 'IN_PROGRESS', 'WAITING_CUSTOMER'])
 
   fireEvent.click(screen.getByRole('radio', { name: 'Selesai' }))
@@ -392,7 +392,7 @@ it('filter status tiket Agent meminta hanya satu halaman yang sesuai dan menggun
   expect(ticketRequests()).toHaveLength(2)
   expect(ticketRequests()[1].searchParams.getAll('status')).toEqual(['COMPLETED'])
   expect(ticketRequests()[1].searchParams.get('page')).toBe('1')
-  fireEvent.click(screen.getByRole('button', { name: 'Berikutnya' }))
+  fireEvent.click(within(screen.getByRole('navigation', { name: 'Halaman daftar tiket' })).getByRole('button', { name: 'Berikutnya' }))
   await tick()
   expect(ticketRequests()).toHaveLength(3)
   expect(ticketRequests()[2].searchParams.get('page')).toBe('2')

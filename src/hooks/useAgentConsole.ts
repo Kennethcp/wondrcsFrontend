@@ -10,7 +10,7 @@ import { VoiceEngine, type RealtimeSession } from '../utilities/audio/backend'
 import { humanize } from '../utilities/labels'
 import { toCallLocation } from '../utilities/location'
 import { initialsOf } from '../utilities/people'
-import { ticketFilterStatuses, type TicketFilter } from '../utilities/tickets'
+import { ticketFilterStatuses, type TicketScope } from '../utilities/tickets'
 import { pushAudioLevels, resetAudioLevels } from './useAudioLevels'
 import { useResource } from './useResource'
 import { request, timeline, toAgentTicket, type Availability, type Blocked, type CallEvent, type Card, type CustomerDto, type Incoming, type Page, type Session, type Staff, type StaffCall, type TicketDto } from '../utilities/api/staffApi'
@@ -89,7 +89,7 @@ function callFor(call: StaffCall, incoming?: Incoming): CallSession {
   }
 }
 
-export function useAgentConsole(session: Session, ticketsNeeded = true, now = Date.now(), ticketFilter: TicketFilter = 'all', ticketPage = 1) {
+export function useAgentConsole(session: Session, ticketsNeeded = true, now = Date.now(), ticketFilter: TicketScope = 'mine', ticketPage = 1, ticketQuery = '') {
   const [workspace] = useState(() => createAgentWorkspaceStore(session.staff))
   const availability = useStore(workspace, (state) => state.availability)
   const statusSince = useStore(workspace, (state) => state.statusSince)
@@ -124,13 +124,17 @@ export function useAgentConsole(session: Session, ticketsNeeded = true, now = Da
   }, [agentId, source?.records, historyUpdates])
   const [tickets, setTickets] = useState<ReturnType<typeof toAgentTicket>[]>([])
   const [ticketListing, setTicketListing] = useState<{ key: string; ids: string[]; total: number; page: number; pageSize: number }>()
-  const ticketListKey = `${agentId}:${ticketFilter}:${ticketPage}`
-  const ticketResource = useResource(ticketsNeeded ? ticketListKey : null, loadTickets)
+  // The Ticket page shows 6 at a time; Beranda ("mine") counts today's tickets from one larger page.
+  const ticketPageSize = ticketFilter === 'mine' ? 15 : 6
+  // Without the page: the current page stays on screen until the next one has loaded.
+  const ticketListKey = `${agentId}:${ticketFilter}:${ticketQuery}`
+  const ticketResource = useResource(ticketsNeeded ? `${ticketListKey}:${ticketPage}` : null, loadTickets)
   const ticketsLoading = ticketResource.loading
   const ticketList = ticketListing?.key === ticketListKey ? ticketListing : undefined
   const ticketPageItems = (ticketList?.ids ?? []).flatMap((id) => {
     const ticket = tickets.find((item) => item.id === id)
-    return ticket ? [ticket] : []
+    // Leaves the list as soon as its detail shows that a Supervisor moved it to someone else.
+    return ticket && (ticketFilter === 'all' || ticket.assignedTo === undefined || ticket.assignedTo?.id === agentId) ? [ticket] : []
   })
   const [pendingActions, setPendingActions] = useState<ReadonlyMap<string, string>>(() => new Map())
   const [error, setError] = useState<string | null>(null)
@@ -152,7 +156,9 @@ export function useAgentConsole(session: Session, ticketsNeeded = true, now = Da
   }
   async function loadTickets(signal: AbortSignal) {
     try {
-      const query = new URLSearchParams({ page: String(ticketPage), pageSize: '15' })
+      const query = new URLSearchParams({ page: String(ticketPage), pageSize: String(ticketPageSize) })
+      if (ticketFilter !== 'all') query.set('assignedTo', 'me')
+      if (ticketQuery) query.set('q', ticketQuery)
       for (const status of ticketFilterStatuses(ticketFilter) ?? []) query.append('status', status)
       const data = await request<Page<TicketDto> & { page?: number; pageSize?: number }>(`/api/tickets?${query}`, token, 'GET', undefined, signal)
       if (signal.aborted) return
@@ -163,7 +169,7 @@ export function useAgentConsole(session: Session, ticketsNeeded = true, now = Da
         }
         return [...records.values()]
       })
-      setTicketListing({ key: ticketListKey, ids: data.items.map((item) => item.ticketNumber), total: data.total, page: data.page ?? ticketPage, pageSize: data.pageSize ?? 15 })
+      setTicketListing({ key: ticketListKey, ids: data.items.map((item) => item.ticketNumber), total: data.total, page: data.page ?? ticketPage, pageSize: data.pageSize ?? ticketPageSize })
     } catch (cause) {
       if (!signal.aborted) setError(errorMessage(cause))
       throw cause
@@ -522,7 +528,8 @@ export function useAgentConsole(session: Session, ticketsNeeded = true, now = Da
           return
         }
         mergeTicket(await request<TicketDto>(route, token, 'PATCH', { status, ...details }))
-        if (ticketFilter !== 'all' && !ticketFilterStatuses(ticketFilter)?.includes(status)) {
+        const statuses = ticketFilterStatuses(ticketFilter)
+        if (statuses && !statuses.includes(status)) {
           setTicketListing((listing) => listing && listing.key === ticketListKey && listing.ids.includes(id)
             ? { ...listing, total: Math.max(0, listing.total - 1), ids: listing.ids.filter((ticketId) => ticketId !== id) }
             : listing)

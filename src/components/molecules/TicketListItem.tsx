@@ -5,7 +5,7 @@ import type { Ticket } from '../../types'
 import { Pill } from '../atoms'
 
 /** Selectable ticket in the Ticket page list. */
-export function TicketListItem({ ticket: t, active, onSelect }: { ticket: Ticket; active: boolean; onSelect: () => void }) {
+export function TicketListItem({ ticket: t, owner, active, onSelect }: { ticket: Ticket; owner?: string; active: boolean; onSelect: () => void }) {
   const isOpen = isOpenTicket(t)
   const s = TICKET_STATUS[t.status]
   return (
@@ -26,6 +26,7 @@ export function TicketListItem({ ticket: t, active, onSelect }: { ticket: Ticket
         <span className="truncate text-xs leading-4 text-ink-soft">
           {categoryLabel(t.category)} · {t.customer}
         </span>
+        {owner && <span className="truncate text-xs leading-4 text-ink-soft">Penanggung jawab: <span className="font-bold text-ink">{owner}</span></span>}
       </button>
     </li>
   )

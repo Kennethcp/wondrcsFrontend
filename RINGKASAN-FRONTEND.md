@@ -44,7 +44,7 @@ Navigasi: **Halaman Utama**, **Riwayat**, **Ticket**, **Performa**. Di bagian at
 | Hari ini | Ringkasan panggilan selesai, rata-rata durasi, dan tiket yang dibuat hari ini |
 | Kesiapan audio | Mikrofon dan speaker yang dipakai browser, izin mikrofon, kondisi jaringan, tes mikrofon dengan meter level, tes speaker, dan izin notifikasi panggilan |
 | Panggilan terakhir | Daftar panggilan terbaru milik agent |
-| Tiket follow-up | Tiket yang masih perlu ditindaklanjuti; menekan salah satunya membuka tiket itu di halaman Ticket |
+| Tiket follow-up | Tiket milik agent yang masih perlu ditindaklanjuti; menekan salah satunya membuka tiket itu di halaman Ticket |
 
 ### 2.3 Panggilan masuk (screen-pop)
 
@@ -110,7 +110,8 @@ Agent bisa **Terima** atau **Tolak**. Kalau tidak dijawab, panggilan kembali ke 
 
 ### 2.7 Ticket
 
-- Daftar tiket follow-up dan detailnya.
+- Daftar tiket follow-up yang **ditugaskan ke agent itu sendiri** dan detailnya. Filter **Semua** menampilkan tiket dari semua agent beserta penanggung jawabnya. Daftar dibagi 6 tiket per halaman, dengan tombol pindah halaman di atas dan di bawah daftar.
+- Pencarian berdasarkan nomor tiket, judul, atau nama nasabah. Pencarian dilakukan di server, jadi mencakup semua halaman.
 - Status tiket bisa diubah: Dibuat → Diproses ⇄ Menunggu nasabah → Selesai / Dibatalkan.
 - Saat menyelesaikan tiket atau meminta konfirmasi nasabah, muncul dialog untuk mengisi catatan.
 - Catatan tiket bisa **publik** (terlihat nasabah) atau **internal** (hanya staf).

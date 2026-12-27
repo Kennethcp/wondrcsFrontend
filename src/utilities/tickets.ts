@@ -16,10 +16,14 @@ export function isOpenTicket(ticket: Pick<Ticket, 'status'>) {
 }
 
 
+/** "all" is every ticket of every agent; the others only hold the signed-in agent's tickets. */
 export type TicketFilter = 'all' | 'open' | TicketStatus
 
-export function ticketFilterStatuses(filter: TicketFilter): TicketStatus[] | undefined {
-  if (filter === 'all') return undefined
+/** What the agent console loads; "mine" is the agent's tickets in any status. */
+export type TicketScope = TicketFilter | 'mine'
+
+export function ticketFilterStatuses(filter: TicketScope): TicketStatus[] | undefined {
+  if (filter === 'all' || filter === 'mine') return undefined
   if (filter === 'open') return ['CREATED', 'IN_PROGRESS', 'WAITING_CUSTOMER']
   return [filter]
 }
