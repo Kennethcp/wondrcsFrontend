@@ -13,13 +13,13 @@ const record = (callReason: string) => toCallRecord({
 })
 
 it('menampilkan alasan transaksi gagal di riwayat dan panggilan masuk', () => {
-  render(<RecentCallsCard calls={[record('FAILED_TRANSACTION')]} onOpenHistory={() => {}} />)
+  render(<RecentCallsCard onOpenCall={() => {}} calls={[record('FAILED_TRANSACTION')]} onOpenHistory={() => {}} />)
   expect(screen.getByText('Transaksi gagal')).toBeVisible()
   render(<IncomingCallModal caller={{ ...call.caller, category: 'FAILED_TRANSACTION' }} secondsLeft={20} waitSeconds={0} onAnswer={() => {}} onReject={() => {}} />)
   expect(screen.getAllByText('Transaksi gagal')).toHaveLength(3)
 })
 
 it('tetap tampil saat backend mengirim alasan yang belum dikenal', () => {
-  render(<RecentCallsCard calls={[record('ALASAN_BARU')]} onOpenHistory={() => {}} />)
+  render(<RecentCallsCard onOpenCall={() => {}} calls={[record('ALASAN_BARU')]} onOpenHistory={() => {}} />)
   expect(screen.getByText('Alasan baru')).toBeVisible()
 })

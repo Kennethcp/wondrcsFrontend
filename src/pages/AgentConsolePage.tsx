@@ -163,6 +163,7 @@ export function AgentConsolePage({ session, onLogout }: { session: Session; onLo
   } else {
     content = (
       <HomePage
+        agentId={session.staff.id}
         greeting={`${greetingFor(new Date(now))}, ${agent.name.split(' ')[0]}`}
         status={status}
         statusSeconds={statusSeconds}

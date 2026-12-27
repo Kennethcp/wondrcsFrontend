@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import {
   AudioReadinessCard,
   FollowUpTicketsCard,
@@ -7,12 +7,14 @@ import {
   TodaySummaryCard,
   type TodaySummary,
 } from '../components/organisms/home'
+import { CallHistoryDetail } from '../components/organisms/history'
 import { HomeTemplate } from '../components/templates'
 import type { AgentStatus, CallRecord, Ticket } from '../types'
 
 // Design: "Agent – Beranda (Setelah Login)".
 
 type HomePageProps = {
+  agentId: number
   greeting: string
   status: AgentStatus
   statusSeconds: number
@@ -34,6 +36,7 @@ type HomePageProps = {
 }
 
 export function HomePage({
+  agentId,
   greeting,
   status,
   statusSeconds,
@@ -53,25 +56,38 @@ export function HomePage({
   onOpenHistory,
   onOpenTickets,
 }: HomePageProps) {
+  // Closes by itself when a call is answered, because the active call page replaces this one.
+  const [openCallId, setOpenCallId] = useState<string | null>(null)
   return (
-    <HomeTemplate
-      hero={
-        <ReadyHeroCard
-          greeting={greeting}
-          status={status}
-          statusSeconds={statusSeconds}
-          statusSince={statusSince}
-          statusPending={statusPending}
-          testingAudio={testingAudio}
-          onTestAudio={onTestAudio}
-          onToggleBreak={onToggleBreak}
+    <>
+      <HomeTemplate
+        hero={
+          <ReadyHeroCard
+            greeting={greeting}
+            status={status}
+            statusSeconds={statusSeconds}
+            statusSince={statusSince}
+            statusPending={statusPending}
+            testingAudio={testingAudio}
+            onTestAudio={onTestAudio}
+            onToggleBreak={onToggleBreak}
+          />
+        }
+        queues={null}
+        today={<TodaySummaryCard summary={summary} shift="—" historyLoading={historyLoading} historyError={historyError} />}
+        history={<RecentCallsCard calls={recentCalls} loading={historyLoading} unavailable={historyError} onOpenCall={setOpenCallId} onOpenHistory={onOpenHistory} />}
+        tickets={<FollowUpTicketsCard tickets={tickets} loading={ticketsLoading} unavailable={ticketsError} notice={ticketNotice} onOpenTickets={onOpenTickets} />}
+        readiness={<AudioReadinessCard />}
+      />
+      {openCallId && (
+        <CallHistoryDetail
+          key={openCallId}
+          callId={openCallId}
+          call={recentCalls.find((call) => call.id === openCallId)}
+          agentId={agentId}
+          onClose={() => setOpenCallId(null)}
         />
-      }
-      queues={null}
-      today={<TodaySummaryCard summary={summary} shift="—" historyLoading={historyLoading} historyError={historyError} />}
-      history={<RecentCallsCard calls={recentCalls} loading={historyLoading} unavailable={historyError} onOpenHistory={onOpenHistory} />}
-      tickets={<FollowUpTicketsCard tickets={tickets} loading={ticketsLoading} unavailable={ticketsError} notice={ticketNotice} onOpenTickets={onOpenTickets} />}
-      readiness={<AudioReadinessCard />}
-    />
+      )}
+    </>
   )
 }

@@ -41,9 +41,9 @@ Navigasi: **Halaman Utama**, **Riwayat**, **Ticket**, **Performa**. Di bagian at
 | Kartu | Isi |
 |---|---|
 | Siap menerima panggilan | Status agent dan ajakan untuk mulai menerima panggilan |
-| Hari ini | Ringkasan panggilan selesai, rata-rata durasi, dan tiket yang dibuat hari ini |
+| Hari ini | Ringkasan panggilan selesai, rata-rata durasi, dan tiket baru milik agent hari ini |
 | Kesiapan audio | Mikrofon dan speaker yang dipakai browser, izin mikrofon, kondisi jaringan, tes mikrofon dengan meter level, tes speaker, dan izin notifikasi panggilan |
-| Panggilan terakhir | Daftar panggilan terbaru milik agent |
+| Panggilan terakhir | Enam panggilan terbaru hari ini milik agent; menekan salah satunya membuka detail panggilan |
 | Tiket follow-up | Tiket milik agent yang masih perlu ditindaklanjuti; menekan salah satunya membuka tiket itu di halaman Ticket |
 
 ### 2.3 Panggilan masuk (screen-pop)

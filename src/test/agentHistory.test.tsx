@@ -86,6 +86,15 @@ it('menyamakan riwayat agent di beranda dan riwayat dari semua halaman serta pem
   expect(within(recent).queryByText('OTHER-0')).not.toBeInTheDocument()
   expect(within(recent).queryByText('CALL-ONGOING')).not.toBeInTheDocument()
 
+  // A row opens the call's detail over Beranda.
+  const row = within(within(recent).getByText('CALL-PAGE-2').closest('li')!).getByRole('button', { name: /Lihat detail panggilan/ })
+  await user.click(row)
+  const detail = within(screen.getByRole('dialog', { name: 'Detail panggilan' }))
+  expect(detail.getByText('CALL-PAGE-2')).toBeVisible()
+  await user.click(detail.getByRole('button', { name: 'Tutup' }))
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  expect(row).toHaveFocus()
+
   const status = screen.getByRole('region', { name: 'Status ketersediaan' })
   expect(within(status).getByText('Panggilan hari ini').parentElement).toHaveTextContent('6')
   expect(within(status).getByText('AHT').parentElement).toHaveTextContent('01:01')
