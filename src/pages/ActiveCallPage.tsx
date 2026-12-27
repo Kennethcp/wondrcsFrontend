@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { Button, Card, Heading } from '../components/atoms'
 import {
   ActiveCallPopup,
   AdditionalVerificationCard,
@@ -39,6 +40,7 @@ type ActiveCallPageProps = {
 }
 
 export function ActiveCallPage({ audioReady, call, durationSeconds, tickets, pendingActions = new Map(), actions, notify }: ActiveCallPageProps) {
+  const [identityRequested, setIdentityRequested] = useState(false)
   const [blockTarget, setBlockTarget] = useState<DebitCard | null>(null)
   const [showBlockResult, setShowBlockResult] = useState(false)
   const [reportingFraud, setReportingFraud] = useState(false)
@@ -50,6 +52,9 @@ export function ActiveCallPage({ audioReady, call, durationSeconds, tickets, pen
   const [ticketDefaults, setTicketDefaults] = useState<MiniTicketDefaults | null>(null)
 
   const guest = call.caller.mode === 'GUEST'
+  const category = call.caller.category
+  const protectiveCall = category === 'BLOCK_CARD' || category === 'FRAUD_REPORT'
+  const identityNeeded = identityRequested || protectiveCall || call.attempts.length > 0
   const guestGoal = call.transactionCheckPassed ? null : requestedGoal
   const pendingCallAction = pendingActions.get('call-action')
   const detailsLoading = pendingActions.has('details') || pendingActions.has('recover') || pendingCallAction === 'answer' || pendingCallAction === 'verify'
@@ -94,8 +99,24 @@ export function ActiveCallPage({ audioReady, call, durationSeconds, tickets, pen
         middle={
           guest && !call.verified ? (
             <>
-              <GuestVerificationCard call={call} onVerify={actions.verify} pending={pendingCallAction === 'verify'} disabled={Boolean(pendingCallAction)} />
-              <AdditionalVerificationLocked />
+              {identityNeeded ? (
+                <GuestVerificationCard call={call} onVerify={actions.verify} pending={pendingCallAction === 'verify'} disabled={Boolean(pendingCallAction)} />
+              ) : (
+                <Card className="gap-3 pt-5" labelledBy="guest-guidance-title">
+                  <Heading id="guest-guidance-title">
+                    {category === 'LOGIN_ISSUE' ? 'Kendala login wondr' : 'Bantuan umum'}
+                  </Heading>
+                  <p className="text-sm text-ink-soft">
+                    {category === 'LOGIN_ISSUE'
+                      ? 'Berikan panduan login umum. Untuk pemulihan akses, arahkan ke kanal resmi wondr dan jangan meminta kata sandi, PIN, atau OTP.'
+                      : 'Jawab pertanyaan tentang informasi publik. Verifikasi identitas sebelum membuka atau menyampaikan informasi khusus nasabah.'}
+                  </p>
+                  <Button variant="outline" onClick={() => setIdentityRequested(true)} disabled={Boolean(pendingCallAction)}>
+                    Mulai verifikasi identitas
+                  </Button>
+                </Card>
+              )}
+              {protectiveCall && <AdditionalVerificationLocked />}
             </>
           ) : guest ? (
             <>
@@ -133,6 +154,21 @@ export function ActiveCallPage({ audioReady, call, durationSeconds, tickets, pen
         }
         right={
           <>
+            {guest && protectiveCall && !call.verified && (
+              <Card className="gap-3 pt-5" labelledBy="protective-intake-title">
+                <Heading id="protective-intake-title">
+                  {category === 'FRAUD_REPORT' ? 'Laporan awal penipuan' : 'Permintaan blokir kartu'}
+                </Heading>
+                <p className="text-sm text-ink-soft">
+                  {category === 'FRAUD_REPORT'
+                    ? 'Catat kronologi awal dan teruskan ke tim fraud melalui jalur resmi meski identitas belum terverifikasi. Verifikasi sebelum menyampaikan detail rekening.'
+                    : 'Prioritaskan kartu hilang atau dicuri. Jika verifikasi tidak dapat diselesaikan, eskalasikan segera melalui prosedur resmi penanganan kartu hilang.'}
+                </p>
+                <a href="#notes-title" className="text-sm font-semibold text-teal underline">
+                  Buka Catatan agent
+                </a>
+              </Card>
+            )}
             {guest ? (
               <GuestScopeCard
                 call={call}

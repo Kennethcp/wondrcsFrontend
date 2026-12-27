@@ -40,10 +40,19 @@ beforeEach(() => {
 })
 afterEach(cleanup)
 
-it('mengunci verifikasi tambahan dan aksi tamu sebelum identitas terverifikasi', () => {
-  renderPage(call)
+it.each(['GENERAL', 'LOGIN_ISSUE'] as const)('menawarkan verifikasi sesuai kebutuhan untuk %s', async (category) => {
+  renderPage({ ...call, caller: { ...call.caller, category } })
+  expect(screen.queryByRole('heading', { name: 'Verifikasi identitas tamu' })).not.toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: 'Mulai verifikasi identitas' }))
+  expect(screen.getByRole('heading', { name: 'Verifikasi identitas tamu' })).toBeVisible()
+  expect(screen.queryByRole('heading', { name: 'Verifikasi tambahan' })).not.toBeInTheDocument()
+})
+
+it.each(['BLOCK_CARD', 'FRAUD_REPORT'] as const)('menyediakan pencatatan awal dan mengunci aksi protektif untuk %s', (category) => {
+  renderPage({ ...call, caller: { ...call.caller, category } })
   expect(screen.getByRole('heading', { name: 'Verifikasi identitas tamu' })).toBeVisible()
   expect(screen.getByText('Terkunci', { exact: true })).toBeVisible()
+  expect(screen.getByRole('link', { name: 'Buka Catatan agent' })).toHaveAttribute('href', '#notes-title')
   expect(screen.queryByRole('button', { name: 'Blokir kartu instan' })).not.toBeInTheDocument()
 })
 
