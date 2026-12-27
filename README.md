@@ -14,7 +14,7 @@ Satu aplikasi, tiga workspace. Workspace yang terbuka ditentukan oleh peran akun
 
 - **Status ketersediaan:** Tersedia, Istirahat, Offline. Status Dalam panggilan dan Wrap-up (30 detik) diatur sistem.
 - **Panggilan masuk:** screen-pop dengan hitung mundur 30 detik, prioritas darurat, mode penelepon (nasabah login atau tamu), dan lama menunggu.
-- **Panggilan aktif:** audio WebRTC langsung di browser, bisukan, tahan (dengan musik tunggu), sambungkan ulang audio, dan meter level suara agent dan nasabah. Kontrolnya berupa pop-up mengambang yang bisa digeser, dikecilkan, dan dibesarkan.
+- **Panggilan aktif:** audio WebRTC langsung di browser, bisukan, tahan (diputus di server dan tercatat di timeline), sambungkan ulang audio, dan meter level suara agent dan nasabah. Kontrolnya berupa pop-up mengambang yang bisa digeser, dikecilkan, dan dibesarkan.
 - **Verifikasi tamu:** 3 kesempatan, dicocokkan ke Core Banking. Untuk blokir kartu dan laporan fraud, tamu juga harus lolos cek transaksi: agent mengirim nomor rekening atau 4 digit terakhir kartu (salah satu), API mengembalikan transaksi terakhir, lalu agent menandai cocok atau tidak. Nomor atau transaksi yang tidak cocok memakai kesempatan yang sama.
 - **Aksi protektif:** blokir kartu debit instan dan laporkan fraud.
 - **Catatan dan timeline panggilan:** catatan agent, riwayat kejadian panggilan, dan Mini-Ticket yang bisa dibuat saat panggilan maupun saat wrap-up.

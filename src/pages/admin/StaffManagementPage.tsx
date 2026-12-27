@@ -17,9 +17,9 @@ type Action =
   | { kind: 'edit' | 'deactivate' | 'offline'; member: ApiStaff }
 
 const roles: ApiStaffRole[] = ['AGENT', 'SUPERVISOR', 'ADMIN']
-type StaffDraft = { fullName: string; email: string; employeeCode: string; password: string }
+type StaffDraft = { fullName: string; email: string; password: string }
 const NOTICE_MS = 4000
-const EMPTY_DRAFT: StaffDraft = { fullName: '', email: '', employeeCode: '', password: '' }
+const EMPTY_DRAFT: StaffDraft = { fullName: '', email: '', password: '' }
 
 export function StaffManagementPage({ currentStaffId }: { currentStaffId: number }) {
   const [action, setAction] = useState<Action | null>(null)
@@ -68,7 +68,6 @@ export function StaffManagementPage({ currentStaffId }: { currentStaffId: number
   const errors: Record<keyof StaffDraft, string | undefined> = {
     fullName: validateText(draft.fullName, 'Nama lengkap', 100),
     email: validateStaffEmail(draft.email),
-    employeeCode: role === 'AGENT' ? validateText(draft.employeeCode, 'Kode agent', 20) : undefined,
     password: validateStaffPassword(draft.password, action?.kind === 'create'),
   }
   const invalid = isProfile && Object.values(errors).some(Boolean)
@@ -87,7 +86,7 @@ export function StaffManagementPage({ currentStaffId }: { currentStaffId: number
     setNotice('')
     const member = 'member' in next ? next.member : undefined
     setRole(member?.role ?? 'AGENT')
-    setDraft({ fullName: member?.fullName ?? '', email: member?.email ?? '', employeeCode: member?.agent?.employeeCode ?? '', password: '' })
+    setDraft({ fullName: member?.fullName ?? '', email: member?.email ?? '', password: '' })
     setTouched({})
     setReactivate(false)
     setShowPassword(false)
@@ -104,16 +103,17 @@ export function StaffManagementPage({ currentStaffId }: { currentStaffId: number
     const { password } = draft
     const fullName = draft.fullName.trim()
     const email = draft.email.trim()
-    const employeeCode = draft.employeeCode.trim()
     setError('')
     if (invalid) return
 
     saving.current = true
     setPending(true)
     try {
-      const profile = { fullName, email, ...(role === 'AGENT' ? { employeeCode } : {}) }
+      const profile = { fullName, email }
+      let saved = 'Perubahan staf berhasil disimpan.'
       if (action.kind === 'create') {
-        await createStaff({ ...profile, role, password })
+        const created = await createStaff({ ...profile, role, password })
+        if (created.agent) saved = `Akun berhasil dibuat. Kode agent: ${created.agent.employeeCode}`
       } else if (action.kind === 'edit') {
         await updateStaff(action.member.id, {
           ...profile,
@@ -125,7 +125,7 @@ export function StaffManagementPage({ currentStaffId }: { currentStaffId: number
       } else {
         await forceAgentOffline(action.member.id, action.member.agent?.availability === 'BUSY')
       }
-      setNotice('Perubahan staf berhasil disimpan.')
+      setNotice(saved)
       setAction(null)
       staff.reload()
     } catch (cause) {
@@ -212,7 +212,7 @@ export function StaffManagementPage({ currentStaffId }: { currentStaffId: number
                   {roles.map((value) => <option key={value} value={value}>{STAFF_ROLE_LABEL[value]}</option>)}
                 </Select>
               </Field>
-              {role === 'AGENT' && <Field label="Kode agent" htmlFor={`${id}-employeeCode`} error={fieldError('employeeCode')}><TextInput {...fieldProps('employeeCode')} required maxLength={20} /></Field>}
+              {role === 'AGENT' && <Field label="Kode agent" htmlFor={`${id}-employeeCode`}><TextInput id={`${id}-employeeCode`} value={member?.agent?.employeeCode ?? ''} placeholder="Dibuat otomatis oleh sistem" disabled /></Field>}
               <div className="sm:col-span-2">
                 <Field label={action?.kind === 'create' ? 'Password' : 'Password baru (opsional)'} htmlFor={`${id}-password`} error={fieldError('password')}>
                   <div className="relative">

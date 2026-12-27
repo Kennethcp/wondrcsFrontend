@@ -3,8 +3,6 @@
 import type { Device } from "mediasoup-client";
 import type { Consumer, Producer, RtpCapabilities, Transport, TransportOptions, RtpParameters, IceParameters } from "mediasoup-client/types";
 import { io, type Socket } from "socket.io-client";
-import { createHoldMusicBuffer } from "./holdMusic";
-import { UserFacingError } from "../../api/http";
 
 export type SignalingAck<T = unknown> = { ok: true; data: T } | { ok: false; error: { code: string; message: string } };
 
@@ -68,8 +66,7 @@ export class VoiceEngine {
   private meterTimer: ReturnType<typeof setInterval> | null = null;
   private consuming = false;
   private mediaStarted = false;
-  private holdAudio: { context: AudioContext; track: MediaStreamTrack } | null = null;
-  private changingHold = false;
+  private onHold = false;
   muted = false;
 
   private readonly cb: VoiceEngineCallbacks
@@ -161,8 +158,10 @@ export class VoiceEngine {
         audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
       });
       const track = this.localStream.getAudioTracks()[0]!;
+      track.enabled = !this.onHold;
       this.producer = await sendT.produce({ track, stopTracks: false });
       this.muted = false;
+      this.setHold(this.onHold);
       this.cb.onLog("Microphone active", { device: track.label || "Default Mic" });
 
       this.startMeters();
@@ -197,7 +196,7 @@ export class VoiceEngine {
       audio.autoplay = true;
       audio.srcObject = remoteStream;
       document.body.appendChild(audio);
-      audio.muted = Boolean(this.holdAudio);
+      audio.muted = this.onHold;
       this.audioEl = audio;
       await audio.play().catch((err) => this.cb.onLog("Click anywhere if browser paused autoplay", String(err)));
 
@@ -223,62 +222,21 @@ export class VoiceEngine {
     await this.reportCandidateType();
   }
 
-  async toggleHold(): Promise<boolean> {
-    const producer = this.producer;
-    const microphone = this.localStream?.getAudioTracks()[0];
-    if (!producer || !microphone || producer.closed) throw new UserFacingError("Audio panggilan belum tersambung. Tunggu sebentar atau tekan Sambung ulang.");
-    if (this.changingHold) return Boolean(this.holdAudio);
-
-    this.changingHold = true;
-    try {
-      if (this.holdAudio) {
-        if (this.muted) producer.pause();
-        try {
-          await producer.replaceTrack({ track: microphone });
-        } catch (error) {
-          if (!producer.closed) producer.resume();
-          throw error;
-        }
-        this.stopHoldAudio();
-        if (this.audioEl) this.audioEl.muted = false;
-        return false;
-      }
-
-      const context = new AudioContext();
-      const destination = context.createMediaStreamDestination();
-      const track = destination.stream.getAudioTracks()[0]!;
-      try {
-        const source = context.createBufferSource();
-        source.buffer = createHoldMusicBuffer(context);
-        source.loop = true;
-        source.connect(destination);
-        source.start();
-        await context.resume();
-        await producer.replaceTrack({ track });
-        if (producer.closed) throw new UserFacingError("Panggilan ini sudah berakhir.");
-        this.holdAudio = { context, track };
-        producer.resume();
-        if (this.audioEl) this.audioEl.muted = true;
-        return true;
-      } catch (error) {
-        track.stop();
-        void context.close().catch(() => undefined);
-        throw error;
-      }
-    } finally {
-      this.changingHold = false;
-    }
-  }
-
-  private stopHoldAudio(): void {
-    const audio = this.holdAudio;
-    this.holdAudio = null;
-    audio?.track.stop();
-    void audio?.context.close().catch(() => undefined);
+  /**
+   * The server stops the audio between both sides (POST /api/calls/{uuid}/hold), but keeps recording. This side
+   * stops sending the microphone too, so what the agent says during a hold is neither heard nor recorded.
+   * Also applies to audio that connects later, e.g. after "Sambung ulang".
+   */
+  setHold(onHold: boolean): void {
+    this.onHold = onHold;
+    if (this.audioEl) this.audioEl.muted = onHold;
+    if (!this.producer || this.producer.closed) return;
+    if (onHold || this.muted) this.producer.pause();
+    else this.producer.resume();
   }
 
   toggleMute(): boolean {
-    if (!this.producer || this.holdAudio || this.changingHold) return this.muted;
+    if (!this.producer || this.onHold) return this.muted;
     this.muted = !this.muted;
     if (this.muted) this.producer.pause();
     else this.producer.resume();
@@ -400,7 +358,6 @@ export class VoiceEngine {
     this.remoteAnalyser = null;
     this.consumer?.close();
     this.producer?.close();
-    this.stopHoldAudio();
     this.sendTransport?.close();
     this.recvTransport?.close();
     this.localStream?.getTracks().forEach((t) => t.stop());
@@ -411,6 +368,7 @@ export class VoiceEngine {
     this.consuming = false;
     this.mediaStarted = false;
     this.muted = false;
+    this.onHold = false;
     this.cb.onLevels?.(0, 0);
     this.cb.onMediaState?.("IDLE");
   }

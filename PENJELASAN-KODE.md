@@ -136,7 +136,7 @@ Logika dan helper global menurut tanggung jawab, termasuk subfolder `api`, `auth
 | people | Inisial, warna avatar, dan penyamaran nomor HP dan CIF |
 | transactions | Judul dan nominal transaksi nasabah untuk ditampilkan, mis. "Transfer ke Rina Sari" dan "−Rp87.500" |
 | validation | Masker dan validasi tanggal lahir DD/MM/YYYY |
-| audio/holdMusic | Melodi musik tunggu, dipakai saat tahan dan tes speaker |
+| audio/holdMusic | Melodi musik tunggu, dipakai untuk tes speaker |
 | audio/waveform | Profil kerasnya rekaman untuk pemutar QA |
 | download | Menyimpan CSV dengan BOM agar terbaca di Excel |
 

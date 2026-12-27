@@ -65,7 +65,7 @@ Agent bisa **Terima** atau **Tolak**. Kalau tidak dijawab, panggilan kembali ke 
 - Suara berjalan lewat WebRTC langsung di browser, terhubung ke SFU mediasoup. Signaling memakai Socket.IO.
 - Kontrol yang tersedia:
   - **Bisukan**;
-  - **Tahan / Lanjutkan** dengan ikon pause/play; nasabah mendengar musik tunggu saat ditahan;
+  - **Tahan / Lanjutkan** dengan ikon pause/play (`POST /api/calls/{uuid}/hold` dan `/resume`); suara kedua pihak berhenti, kejadiannya tercatat di timeline, dan status tahan tetap ada setelah halaman dimuat ulang;
   - **Sambung ulang** untuk memperbarui sesi audio kalau suara putus (`POST /api/calls/{uuid}/session`).
 - Meter level suara agent dan nasabah tampil secara real-time.
 

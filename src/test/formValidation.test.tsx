@@ -68,7 +68,7 @@ it('Admin memvalidasi form sesuai peran dan mengirim payload staf yang sama', as
   await user.type(screen.getByLabelText('Password'), '1234')
   expect(screen.getByText('Password minimal 8 karakter.')).toBeVisible()
   await user.type(screen.getByLabelText('Password'), '5678')
-  expect(submit).toBeDisabled() // Agent still needs employee code.
+  expect(submit).toBeEnabled() // The server generates the employee code.
   await user.selectOptions(screen.getByLabelText('Peran'), 'SUPERVISOR')
   expect(submit).toBeEnabled()
   await user.click(submit)

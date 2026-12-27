@@ -32,16 +32,16 @@ export function isHistoryCall(call: Pick<ApiStaffCall, 'status'>) {
   return call.status === 'ENDED' || call.status === 'MISSED' || call.status === 'FAILED' || call.status === 'CANCELLED'
 }
 
-/** One line of the agent's call history. The call list carries no customer name for logged-in callers. */
-export function toCallRecord(call: Pick<ApiStaffCall, 'uuid' | 'callerType' | 'guestName' | 'guestPhone' | 'status' | 'verificationStatus' | 'answeredAt' | 'queuedAt' | 'durationSec'> & { callReason: CallRecord['category'] }, callerName?: string): CallRecord {
+/** One line of the call history. The customer is known for logged-in callers and verified guests. */
+export function toCallRecord(call: Pick<ApiStaffCall, 'uuid' | 'callerType' | 'guestName' | 'guestPhone' | 'status' | 'verificationStatus' | 'answeredAt' | 'queuedAt' | 'durationSec' | 'customer'> & { callReason: CallRecord['category'] }, callerName?: string): CallRecord {
   const guest = call.callerType === 'GUEST'
   const verification = VERIFICATION[call.verificationStatus] ?? 'UNVERIFIED'
   const guestState = verification === 'VERIFIED' ? 'terverifikasi' : verification === 'FAILED' ? '· verifikasi gagal' : ''
   return {
     id: call.uuid,
     at: ms(call.answeredAt ?? call.queuedAt),
-    name: callerName || (guest ? (call.guestName ?? 'Tamu') : 'Nasabah wondr'),
-    detail: guest ? `${maskPhone(call.guestPhone) ?? 'Tanpa nomor'} · Tamu ${guestState}`.trim() : 'Nasabah login',
+    name: callerName || call.customer?.fullName || (guest ? (call.guestName ?? 'Tamu') : 'Nasabah wondr'),
+    detail: guest ? `${maskPhone(call.guestPhone) ?? 'Tanpa nomor'} · Tamu ${guestState}`.trim() : [maskCif(call.customer?.cif), 'Nasabah login'].filter(Boolean).join(' · '),
     mode: call.callerType,
     category: call.callReason,
     outcome: call.status === 'ENDED' ? 'COMPLETED' : call.status === 'FAILED' || call.status === 'CANCELLED' ? call.status : 'MISSED',

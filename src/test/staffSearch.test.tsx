@@ -78,3 +78,23 @@ it('tidak menawarkan penonaktifan akun sendiri', async () => {
   expect(screen.queryByRole('button', { name: 'Nonaktifkan Admin Uji' })).toBeNull()
   expect(screen.getByRole('button', { name: 'Nonaktifkan Supervisor Uji' })).toBeEnabled()
 })
+
+it('membuat akun agent tanpa mengisi kode, lalu menampilkan kode dari sistem', async () => {
+  const user = await open()
+  const listing = vi.mocked(globalThis.fetch).getMockImplementation()!
+  let body: unknown
+  vi.mocked(globalThis.fetch).mockImplementation(async (input, init) => {
+    if (init?.method !== 'POST') return listing(input, init)
+    body = JSON.parse(String(init.body))
+    return Response.json({ success: true, data: member(90, 'Agent Baru', 'AGENT', 'AGT-000090') })
+  })
+  await user.click(screen.getByRole('button', { name: 'Tambah akun' }))
+  const dialog = within(screen.getByRole('dialog'))
+  expect(dialog.getByLabelText('Kode agent')).toBeDisabled()
+  await user.type(dialog.getByLabelText('Nama lengkap'), 'Agent Baru')
+  await user.type(dialog.getByLabelText('Email staf'), 'baru@dev.local')
+  await user.type(dialog.getByLabelText('Password'), 'Rahasia-uji-123')
+  await user.click(dialog.getByRole('button', { name: 'Simpan' }))
+  expect(await screen.findByText('Akun berhasil dibuat. Kode agent: AGT-000090')).toBeVisible()
+  expect(body).toEqual({ fullName: 'Agent Baru', email: 'baru@dev.local', role: 'AGENT', password: 'Rahasia-uji-123' })
+})

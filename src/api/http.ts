@@ -138,6 +138,9 @@ const MESSAGES: Record<string, string> = {
   INVALID_CALL_TRANSITION: 'Status panggilan sudah berubah, jadi tindakan ini tidak bisa dilakukan.',
   AGENT_NOT_ASSIGNED: 'Panggilan ini tidak lagi ditangani oleh Anda.',
   CALL_NOT_ONGOING: 'Panggilan sudah berakhir, jadi tindakan ini tidak bisa dilakukan lagi.',
+  CALL_ALREADY_ON_HOLD: 'Panggilan ini sudah ditahan.',
+  CALL_NOT_ON_HOLD: 'Panggilan ini sedang tidak ditahan.',
+  CALL_ALREADY_ENDED: 'Panggilan ini sudah berakhir.',
   VERIFICATION_NOT_REQUIRED: 'Nasabah ini sudah terverifikasi, jadi tidak perlu diverifikasi lagi.',
   VERIFICATION_LIMIT_REACHED: 'Kesempatan verifikasi sudah habis setelah 3 kali percobaan.',
   CALLER_NOT_VERIFIED: 'Verifikasi identitas nasabah dulu sebelum melakukan tindakan ini.',
@@ -153,7 +156,7 @@ const MESSAGES: Record<string, string> = {
   TICKET_NUMBER_TAKEN: 'Nomor tiket bentrok dengan tiket lain. Coba simpan sekali lagi.',
   // Staff and customers
   INVALID_STAFF_INPUT: 'Data staf belum lengkap atau formatnya belum sesuai.',
-  DUPLICATE_STAFF: 'Email atau kode agent ini sudah dipakai staf lain.',
+  DUPLICATE_STAFF: 'Email ini sudah dipakai staf lain.',
   INVALID_STAFF_STATE: 'Status agent tidak bisa diubah saat ini, misalnya karena sedang dalam panggilan.',
   NOT_AN_AGENT: 'Staf ini bukan agent, jadi tidak punya status ketersediaan.',
   INVALID_CUSTOMER_INPUT: 'Data nasabah belum lengkap atau formatnya belum sesuai.',

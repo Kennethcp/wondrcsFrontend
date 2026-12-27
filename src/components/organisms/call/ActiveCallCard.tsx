@@ -57,18 +57,18 @@ export function ActiveCallCard({
       {topBar}
 
       <div className="flex flex-col p-4 sm:p-6">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex h-6 items-center gap-1.5 rounded-full bg-white px-2.5 text-[11px] leading-3.75 font-bold">
+        <div className="flex items-center gap-2">
+          <span className="inline-flex h-6 shrink-0 items-center gap-1.5 rounded-full bg-white px-2.5 text-[11px] leading-3.75 font-bold">
             <span aria-hidden="true" className={`size-2 rounded-full bg-[#e5484d] ${call.onHold ? '' : 'animate-pulse'}`} />
             {call.onHold ? 'DITAHAN' : 'LIVE'}
           </span>
-          <span className="text-[13px] leading-5 font-medium">{call.onHold ? 'Panggilan ditahan' : 'Panggilan aktif'}</span>
+          <span className="min-w-0 truncate text-[13px] leading-5 font-medium max-[420px]:sr-only">{call.onHold ? 'Panggilan ditahan' : 'Panggilan aktif'}</span>
           <button
             type="button"
             onClick={reconnect}
             disabled={reconnecting || Boolean(pendingAction)}
             title="Buat ulang sambungan suara jika audio putus atau terdengar terganggu"
-            className="ml-auto inline-flex h-7 items-center gap-1.5 rounded-full bg-white px-3 text-xs leading-4 font-bold transition-colors hover:bg-[#fff3ea] disabled:cursor-wait disabled:opacity-70"
+            className="ml-auto inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full bg-white px-3 text-xs leading-4 font-bold transition-colors hover:bg-[#fff3ea] disabled:cursor-wait disabled:opacity-70"
           >
             <RestartIcon className={`size-3.5 ${reconnecting ? 'animate-spin' : ''}`} />
             {reconnecting ? 'Menyambungkan…' : 'Sambung ulang'}
@@ -105,9 +105,12 @@ export function ActiveCallCard({
             <MicMuteIcon className="size-4 shrink-0" />
             {call.muted ? 'Bunyikan' : 'Bisukan'}
           </Button>
-          <Button variant="white" size="md" onClick={onToggleHold} disabled={!audioReady || holding || Boolean(pendingAction)} aria-pressed={call.onHold} className="min-h-11 min-w-0 gap-1.5 px-2! text-[13px] whitespace-normal">
-            {call.onHold ? <PlayIcon className="size-4 shrink-0" /> : <PauseIcon className="size-4 shrink-0" />}
-            {holding ? 'Memproses…' : call.onHold ? 'Lanjutkan' : 'Tahan'}
+          <Button variant="white" size="md" onClick={onToggleHold} disabled={!audioReady || holding || Boolean(pendingAction)} aria-pressed={call.onHold} aria-busy={holding} className="min-h-11 min-w-0 gap-1.5 px-2! text-[13px] whitespace-normal">
+            {/* While waiting only the icon changes: a longer label does not fit next to it. */}
+            {holding ? (
+              <span aria-hidden="true" className="size-4 shrink-0 animate-spin rounded-full border-2 border-current border-r-transparent" />
+            ) : call.onHold ? <PlayIcon className="size-4 shrink-0" /> : <PauseIcon className="size-4 shrink-0" />}
+            {call.onHold ? 'Lanjutkan' : 'Tahan'}
           </Button>
           <Button variant="dark" size="md" onClick={onEnd} disabled={Boolean(pendingAction) || holding} className="col-span-2 min-h-11 min-w-0 px-2 whitespace-normal min-[420px]:col-span-1">
             {pendingAction === 'end' ? 'Mengakhiri…' : 'Akhiri'}

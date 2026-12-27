@@ -22,6 +22,7 @@ export type StaffCall = {
   callerType: CallerMode
   /** Set once the caller is known: logged in, or a guest after a successful verification. */
   customerId: number | null
+  customer?: CustomerDto | null
   guestName: string | null
   guestPhone: string | null
   callReason: CallCategory
@@ -36,6 +37,7 @@ export type StaffCall = {
   durationSec: number | null
   agentNotes: string | null
   candidateType: string | null
+  onHoldSince?: string | null
 }
 export type Incoming = {
   call: StaffCall

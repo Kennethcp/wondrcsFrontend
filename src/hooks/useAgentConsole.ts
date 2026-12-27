@@ -48,7 +48,7 @@ function contextDetail(context: Incoming['context']) {
     .filter(Boolean)
     .join(' · ')
 }
-const nameFor = (call: StaffCall, customer?: Incoming['customer']) =>
+const nameFor = (call: StaffCall, customer?: { fullName: string } | null) =>
   customer?.fullName ?? call.guestName ?? (call.callerType === 'GUEST' ? 'Tamu' : 'Nasabah wondr')
 const CARD_TYPE_LABEL: Partial<Record<string, string>> = {
   DEBIT: 'Kartu debit',
@@ -64,15 +64,17 @@ const cardFor = (card: Card): DebitCard => ({
 })
 
 function callFor(call: StaffCall, incoming?: Incoming): CallSession {
-  const name = nameFor(call, incoming?.customer)
+  // A verified guest is filled in by identifyGuest, which also keeps the name they called with.
+  const customer = incoming?.customer ?? (call.callerType === 'GUEST' ? null : call.customer)
+  const name = nameFor(call, customer)
   const emergency = incoming?.priority ?? ['BLOCK_CARD', 'FRAUD_REPORT'].includes(call.callReason)
   return {
     uuid: call.uuid, phase: call.status === 'RINGING' ? 'ringing' : call.status === 'ONGOING' ? 'active' : 'wrapUp',
     caller: {
       name, initials: initialsOf(name, 'first-two'),
       mode: call.callerType, category: call.callReason, emergency,
-      maskedPhone: incoming?.customer?.phone ?? call.guestPhone ?? '—',
-      maskedCif: incoming?.customer?.cif ? `•••• ${incoming.customer.cif.slice(-4)}` : undefined,
+      maskedPhone: customer?.phone ?? call.guestPhone ?? '—',
+      maskedCif: customer?.cif ? `•••• ${customer.cif.slice(-4)}` : undefined,
       queue: emergency ? 'Darurat' : 'Standar',
       queueWaitSeconds: Math.max(0, Math.floor(((time(incoming?.ringExpiresAt ?? null) ?? Date.now()) - (incoming ? RING_SECONDS * 1000 : 0) - Date.parse(call.queuedAt)) / 1000)),
       complaint: contextDetail(incoming?.context),
@@ -81,7 +83,7 @@ function callFor(call: StaffCall, incoming?: Incoming): CallSession {
     ringAt: (time(incoming?.ringExpiresAt ?? null) ?? Date.now() + RING_SECONDS * 1000) - RING_SECONDS * 1000,
     answeredAt: time(call.answeredAt), endedAt: time(call.endedAt), verified: verified(call),
     transactionCheckPassed: call.transactionCheckPassed ?? false,
-    muted: false, onHold: false, consent: 'pending', timeline: [], cards: [],
+    muted: false, onHold: Boolean(call.onHoldSince), consent: 'pending', timeline: [], cards: [],
     attempts: withFailures([], call.failedVerifications),
     fraudReported: false, actionCardPushed: false, notes: call.agentNotes ?? '', ticketIds: [],
   }
@@ -168,18 +170,19 @@ export function useAgentConsole(session: Session, ticketsNeeded = true, now = Da
     }
   }
   /**
-   * A verified guest is linked to a customer (`customerId`). The call carries no name or phone for it,
-   * so look the customer up by the phone that matched Core Banking and take their name and number.
+   * A verified guest is linked to a customer: show that customer's name and number. When the call does
+   * not carry the customer, look them up by the phone that matched Core Banking.
    * Best effort: if it fails, the call keeps showing the guest's own details.
    */
   async function identifyGuest(dto: StaffCall, phone: string | null) {
     const active = currentCall()
     const digits = phone?.replace(/\D/g, '')
     if (!active || active.uuid !== dto.uuid || active.caller.identified) return
-    if (dto.callerType !== 'GUEST' || !verified(dto) || dto.customerId === null || !digits) return
+    if (dto.callerType !== 'GUEST' || !verified(dto) || dto.customerId === null) return
+    if (!dto.customer && !digits) return
     try {
-      const page = await request<Page<CustomerDto>>(`/api/customers?q=${encodeURIComponent(digits)}&pageSize=20`, token)
-      const customer = page.items.find((item) => item.id === dto.customerId)
+      const customer = dto.customer ?? (await request<Page<CustomerDto>>(`/api/customers?q=${encodeURIComponent(digits!)}&pageSize=20`, token))
+        .items.find((item) => item.id === dto.customerId)
       const latest = currentCall()
       if (!customer || latest?.uuid !== dto.uuid || latest.caller.identified) return
       patchCall(dto.uuid, {
@@ -189,7 +192,7 @@ export function useAgentConsole(session: Session, ticketsNeeded = true, now = Da
           guestName: latest.caller.name,
           name: customer.fullName,
           initials: initialsOf(customer.fullName, 'first-two'),
-          maskedPhone: customer.phone ?? digits,
+          maskedPhone: customer.phone ?? digits ?? latest.caller.maskedPhone,
           maskedCif: `•••• ${customer.cif.slice(-4)}`,
         },
       })
@@ -277,6 +280,11 @@ export function useAgentConsole(session: Session, ticketsNeeded = true, now = Da
       })
     }
   }
+  function applyHold(uuid: string, onHold: boolean) {
+    if (currentCall()?.uuid !== uuid) return
+    voice.current?.setHold(onHold)
+    patchCall(uuid, { onHold })
+  }
   async function attachVoice(uuid: string, realtime: RealtimeSession) {
     const engine = voice.current ?? new VoiceEngine({
       onLog: () => {},
@@ -292,16 +300,19 @@ export function useAgentConsole(session: Session, ticketsNeeded = true, now = Da
         const location = toCallLocation(payload)
         if (location) useCallLocationsStore.getState().saveLocation(agentId, uuid, location)
       })
+      socket.on('hold_state', ({ onHold }: { onHold: boolean }) => applyHold(uuid, onHold))
       socket.on('consent_recorded', ({ decision }: { decision: 'GIVEN' | 'DECLINED' }) => {
         patchCall(uuid, { consent: decision === 'GIVEN' ? 'agreed' : 'declined', consentAt: Date.now() })
       })
     })
     const active = currentCall()
     if (active?.uuid !== uuid || active.phase !== 'active') return
+    // A held call stays held when its audio is reconnected.
+    engine.setHold(active.onHold)
     await engine.startMedia(realtime, 'all')
     const latest = currentCall()
     if (latest?.uuid === uuid && latest.phase === 'active' && voice.current === engine) {
-      patchCall(uuid, { muted: false, onHold: false })
+      patchCall(uuid, { muted: false })
       setAudioReady(true)
     }
   }
@@ -404,8 +415,22 @@ export function useAgentConsole(session: Session, ticketsNeeded = true, now = Da
       const active = currentCall()
       const engine = voice.current
       if (!active || active.phase !== 'active' || !engine || !audioReady) return
-      const onHold = await engine.toggleHold()
-      if (voice.current === engine && currentCall()?.phase === 'active') patchCall(active.uuid, { onHold })
+      const route = `/api/calls/${encodeURIComponent(active.uuid)}`
+      const onHold = !active.onHold
+      // Silence this side before asking the server; open it again only once the server has resumed.
+      if (onHold) engine.setHold(true)
+      try {
+        await request(`${route}/${onHold ? 'hold' : 'resume'}`, token, 'POST')
+        applyHold(active.uuid, onHold)
+      } catch (cause) {
+        // After a 409 the call was already in another state than this page showed: follow the server.
+        const conflict = cause instanceof Error && 'status' in cause && cause.status === 409
+        const dto = conflict ? await request<StaffCall>(route, token).catch(() => null) : null
+        const actual = dto ? Boolean(dto.onHoldSince) : active.onHold
+        applyHold(active.uuid, actual)
+        if (actual !== onHold) throw cause
+      }
+      void run('timeline', () => loadTimeline(active.uuid, route))
     }),
     toggleMute: () => {
       const active = currentCall()

@@ -37,6 +37,8 @@ export type ApiStaffCall = {
   uuid: string
   callerType: ApiCallerType
   customerId: number | null
+  /** Who the caller is, once known: logged in, or a guest after verification. */
+  customer?: { fullName: string; phone: string | null; cif: string } | null
   deviceId: string
   guestName: string | null
   guestPhone: string | null

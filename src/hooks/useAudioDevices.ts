@@ -159,7 +159,7 @@ export function useMicTest(onDone?: () => void) {
 }
 
 /**
- * Plays the hold melody once on the default speaker: the same sound the customer hears on "Tahan".
+ * Plays the hold melody once on the default speaker, long enough to judge the volume.
  * `done` resolves when it ends or is stopped.
  */
 export function playHoldMusicOnce(onLevel: (level: number) => void): { done: Promise<void>; stop: () => void } {

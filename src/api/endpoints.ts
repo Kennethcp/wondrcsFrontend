@@ -140,8 +140,9 @@ export async function searchStaff({ page, role, q }: { page: number; role?: ApiS
 export const getStaff = (id: number, signal?: AbortSignal) =>
   api<ApiStaff>('/api/staff/:id', { params: { id }, signal })
 
-type StaffProfileInput = { fullName: string; email: string; employeeCode?: string }
+type StaffProfileInput = { fullName: string; email: string }
 
+/** The server generates an agent's employee code; the response carries it. */
 export const createStaff = (body: StaffProfileInput & { role: ApiStaffRole; password: string }) =>
   api<ApiStaff>('/api/staff', { method: 'POST', body })
 
