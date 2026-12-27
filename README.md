@@ -28,7 +28,7 @@ Satu aplikasi, tiga workspace. Workspace yang terbuka ditentukan oleh peran akun
 - **Performa tim:** tren, distribusi kategori, dan peringkat agent.
 - **Fraud Watchlist:** riwayat laporan fraud dan kegagalan verifikasi ketiga, alert realtime melalui SSE, filter tanggal, jenis dan jumlah tampilan, serta tautan ke detail riwayat dan rekaman bila tersedia. Alert yang tersimpan tetap dapat dimuat ulang setelah refresh.
 - **Riwayat panggilan:** seluruh panggilan Agent, 15 panggilan terbaru secara default, filter bulan dan Agent, jumlah tampilan, detail, penanda terlewat dan gagal tersambung, serta ringkasan tiket tindak lanjut hari ini dari fitur Recovery yang telah digabungkan.
-- **Tiket & SLA:** papan eskalasi untuk menugaskan atau memindahkan tiket ke staf.
+- **Tiket & SLA:** papan eskalasi untuk menugaskan atau memindahkan tiket ke staf. Tiket bisa ditekan untuk melihat detailnya (orang terkait, keterangan, panggilan asal, dan seluruh riwayat), dan alamatnya bisa dibagikan.
 - **QA & Rekaman:** 10 rekaman per halaman, filter tanggal, pemutar audio yang telah disetujui nasabah, event timeline interaktif, diagnostik WebRTC, dan tautan dua arah dengan detail riwayat berdasarkan Call UUID. Pergantian halaman daftar mempertahankan rekaman yang sedang diputar.
 
 ### Admin (`/admin/staf`)

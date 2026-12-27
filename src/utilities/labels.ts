@@ -1,3 +1,4 @@
+import type { ApiStaffTicketEvent, ApiTicketEventType, ApiTicketPriority } from '../api/types'
 import type { CallCategory, CallerMode, FloorStatus, RecoveryKind, TicketCategory, WatchAlertType } from '../types'
 
 // Display names for the backend's enum codes (BLOCK_CARD, WRAP_UP, CALL_ANSWERED…).
@@ -30,6 +31,35 @@ const CATEGORY_LABEL: Record<string, string> = { ...CALL_CATEGORY_LABEL, ...TICK
 
 /** Call reason or ticket category. */
 export const categoryLabel = (code: string) => CATEGORY_LABEL[code] ?? humanize(code)
+
+const TICKET_PRIORITY_LABEL: Record<ApiTicketPriority, string> = {
+  LOW: 'Rendah',
+  MEDIUM: 'Sedang',
+  HIGH: 'Tinggi',
+  URGENT: 'Mendesak',
+}
+
+export const ticketPriorityLabel = (code: ApiTicketPriority) => TICKET_PRIORITY_LABEL[code] ?? humanize(code)
+
+const TICKET_EVENT_LABEL: Record<ApiTicketEventType, string> = {
+  CREATED: 'Tiket dibuat',
+  ASSIGNED: 'Penanggung jawab diubah',
+  STATUS_CHANGED: 'Status diubah',
+  PUBLIC_UPDATE: 'Kabar untuk nasabah',
+  INTERNAL_NOTE: 'Catatan internal',
+  CUSTOMER_REPLY: 'Balasan nasabah',
+}
+
+export const ticketEventLabel = (code: ApiTicketEventType) => TICKET_EVENT_LABEL[code] ?? humanize(code)
+
+/** Who caused a ticket event. */
+export const TICKET_ACTOR_LABEL: Record<ApiStaffTicketEvent['actorType'], string> = {
+  SYSTEM: 'Sistem',
+  CALLER: 'Nasabah',
+  AGENT: 'Agent',
+  SUPERVISOR: 'Supervisor',
+  ADMIN: 'Admin',
+}
 
 export const CALLER_MODE_LABEL: Record<CallerMode, string> = {
   AUTHENTICATED: 'Nasabah login',

@@ -1,4 +1,5 @@
 import type { PillTone } from '../components/atoms'
+import type { ApiTicketEventType, ApiTicketPriority } from '../api/types'
 import type { CallCategory, CallRecord, CallerMode, TicketStatus, TimelineTone } from '../types'
 
 export const CATEGORY_TONE: Record<CallCategory, PillTone> = {
@@ -28,6 +29,23 @@ export const TICKET_STATUS: Record<TicketStatus, { label: string; tone: PillTone
   WAITING_CUSTOMER: { label: 'Butuh konfirmasi', tone: 'orange' },
   COMPLETED: { label: 'Selesai', tone: 'mint' },
   CANCELLED: { label: 'Dibatalkan', tone: 'gray' },
+}
+
+export const TICKET_PRIORITY_TONE: Record<ApiTicketPriority, PillTone> = {
+  LOW: 'gray',
+  MEDIUM: 'soft',
+  HIGH: 'orange',
+  URGENT: 'red',
+}
+
+/** Note colours follow the notes themselves: teal is public, purple internal. */
+export const TICKET_EVENT_TONE: Record<ApiTicketEventType, TimelineTone> = {
+  CREATED: 'blue',
+  ASSIGNED: 'olive',
+  STATUS_CHANGED: 'orange',
+  PUBLIC_UPDATE: 'teal',
+  INTERNAL_NOTE: 'purple',
+  CUSTOMER_REPLY: 'teal',
 }
 
 /** Blue: information. Orange: waiting or interrupted. Teal: connected or verified. Purple: recording and tickets. Red: failed or a security action. Olive: finished. */

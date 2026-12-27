@@ -9,10 +9,12 @@ export function TicketBoard({
   tickets,
   now,
   onAssign,
+  onOpen,
 }: {
   tickets: EscalationTicket[]
   now: number
   onAssign: (ticket: EscalationTicket) => void
+  onOpen?: (ticket: EscalationTicket) => void
 }) {
   return (
     <div className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-4">
@@ -56,6 +58,7 @@ export function TicketBoard({
                     clock={ticketClock(t, now)}
                     assignee={t.assigneeId ? person(t.assigneeId, t.assigneeName ?? `Staf #${t.assigneeId}`) : undefined}
                     onAssign={t.status === 'COMPLETED' ? undefined : () => onAssign(t)}
+                    onOpen={onOpen && (() => onOpen(t))}
                   />
                 ))}
               </ul>

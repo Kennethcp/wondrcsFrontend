@@ -137,7 +137,7 @@ Navigasi: **Wallboard**, **Performa**, **Fraud Watchlist**, **Recovery**, **Tike
 | Performa | Tren tim, distribusi kategori, dan peringkat agent | `/api/dashboard/performance` |
 | Fraud Watchlist | Alert verifikasi gagal 3 kali dan laporan fraud | Stream real-time (SSE) `/api/dashboard/stream` |
 | Recovery | Panggilan tidak terjawab dan gagal tersambung untuk ditelepon balik | `/api/dashboard/callbacks` |
-| Tiket & SLA | Papan tiket terbuka dan tiket yang melewati SLA, serta dialog untuk menugaskan tiket ke staf | `/api/tickets`, diperbarui tiap 30 detik |
+| Tiket & SLA | Papan tiket terbuka dan tiket yang melewati SLA, serta dialog untuk menugaskan tiket ke staf. Menekan tiket membuka detailnya: orang terkait, keterangan, panggilan asal, dan seluruh riwayat | `/api/tickets` dan `/api/tickets/{ticketNo}`, diperbarui tiap 30 detik |
 | QA & Rekaman | Daftar rekaman yang disetujui nasabah, pemutar dengan waveform, dan diagnostik koneksi WebRTC (RTT, jitter, packet loss, direct/relay) | `/api/recordings` |
 
 ## 4. Admin Portal

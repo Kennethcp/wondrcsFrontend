@@ -19,6 +19,9 @@ export const supervisorRoutes = {
   'QA & Rekaman': '/supervisor/qa-rekaman',
 } as const
 
+/** The Riwayat page with this call's detail open. */
+export const supervisorCallPath = (uuid: string) => `${supervisorRoutes.Riwayat}/${encodeURIComponent(uuid)}`
+
 export const legacyRecoveryRoute = '/supervisor/recovery'
 
 export const adminRoute = '/admin/staf'
