@@ -94,6 +94,7 @@ export const RECOVERY_CATEGORY_TONE: Record<CallCategory, PillTone> = {
   BLOCK_CARD: 'red',
   FRAUD_REPORT: 'red',
   LOGIN_ISSUE: 'teal',
+  FAILED_TRANSACTION: 'purple',
   GENERAL: 'muted',
 }
 

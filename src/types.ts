@@ -2,7 +2,7 @@
 
 export type AgentStatus = 'available' | 'away' | 'offline'
 
-export type CallCategory = 'BLOCK_CARD' | 'FRAUD_REPORT' | 'LOGIN_ISSUE' | 'GENERAL' | 'CARD_REPLACEMENT'
+export type CallCategory = 'BLOCK_CARD' | 'FRAUD_REPORT' | 'LOGIN_ISSUE' | 'FAILED_TRANSACTION' | 'GENERAL' | 'CARD_REPLACEMENT'
 export type CallerMode = 'AUTHENTICATED' | 'GUEST'
 
 export type TicketCategory =

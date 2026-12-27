@@ -6,6 +6,7 @@ export const CATEGORY_TONE: Record<CallCategory, PillTone> = {
   BLOCK_CARD: 'dark',
   FRAUD_REPORT: 'red',
   LOGIN_ISSUE: 'teal',
+  FAILED_TRANSACTION: 'purple',
   GENERAL: 'gray',
 }
 

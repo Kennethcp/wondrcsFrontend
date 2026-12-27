@@ -19,7 +19,7 @@ const OUTCOME_OPTIONS = [
   { value: 'CANCELLED', label: CALL_OUTCOME.CANCELLED.label },
 ] as const
 
-const CATEGORIES: CallCategory[] = ['BLOCK_CARD', 'FRAUD_REPORT', 'LOGIN_ISSUE', 'CARD_REPLACEMENT', 'GENERAL']
+const CATEGORIES: CallCategory[] = ['BLOCK_CARD', 'FRAUD_REPORT', 'LOGIN_ISSUE', 'FAILED_TRANSACTION', 'CARD_REPLACEMENT', 'GENERAL']
 
 export function CallHistoryFilters({
   query,

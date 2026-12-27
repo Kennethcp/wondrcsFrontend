@@ -36,7 +36,8 @@ type PillProps = {
  * @param props - Status tone, optional status dot and size, and badge content.
  */
 export function Pill({ tone, dot = false, size = 'sm', children }: PillProps) {
-  const t = TONES[tone]
+  // A code the backend added later has no tone yet: show it in grey instead of crashing the page.
+  const t = TONES[tone] ?? TONES.gray
   return (
     <span
       className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 font-bold whitespace-nowrap ${

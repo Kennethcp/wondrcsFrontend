@@ -13,6 +13,7 @@ export const CALL_CATEGORY_LABEL: Record<CallCategory, string> = {
   BLOCK_CARD: 'Blokir kartu',
   FRAUD_REPORT: 'Laporan fraud',
   LOGIN_ISSUE: 'Masalah login',
+  FAILED_TRANSACTION: 'Transaksi gagal',
   CARD_REPLACEMENT: 'Penggantian kartu',
   GENERAL: 'Umum',
 }
