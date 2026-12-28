@@ -157,6 +157,7 @@ export type Ticket = {
   createdAt: number
   /** Short SLA label, e.g. "SLA 2 jam lagi". */
   sla?: string
+  createdBy?: number | null
   assignedTo?: { id: number; fullName: string } | null
   notes: TicketNote[]
   description?: string

@@ -134,7 +134,12 @@ export function useAgentConsole(session: Session, ticketsNeeded = true, now = Da
   const ticketPageItems = (ticketList?.ids ?? []).flatMap((id) => {
     const ticket = tickets.find((item) => item.id === id)
     // Leaves the list as soon as its detail shows that a Supervisor moved it to someone else.
-    return ticket && (ticketFilter === 'all' || ticket.assignedTo === undefined || ticket.assignedTo?.id === agentId) ? [ticket] : []
+    if (!ticket) return []
+    const ownUnassignedCreated = ticketFilter === 'CREATED' && ticket.status === 'CREATED' &&
+      ticket.assignedTo === null && ticket.createdBy === agentId
+    return ticketFilter === 'all' || ticket.assignedTo === undefined || ticket.assignedTo?.id === agentId || ownUnassignedCreated
+      ? [ticket]
+      : []
   })
   const [pendingActions, setPendingActions] = useState<ReadonlyMap<string, string>>(() => new Map())
   const [error, setError] = useState<string | null>(null)
@@ -154,13 +159,36 @@ export function useAgentConsole(session: Session, ticketsNeeded = true, now = Da
       return { agentId, records }
     })
   }
+  async function loadCreatedTickets(query: URLSearchParams, signal: AbortSignal) {
+    const pageSize = 100
+    const matching = new Map<string, TicketDto>()
+    query.set('pageSize', String(pageSize))
+    // The existing API cannot combine assignee and creator, so filter the CREATED results before paginating.
+    for (let page = 1; !signal.aborted; page++) {
+      query.set('page', String(page))
+      const result = await request<Page<TicketDto>>(`/api/tickets?${query}`, token, 'GET', undefined, signal)
+      for (const item of result.items) {
+        if (item.assignedTo?.id === agentId || (item.assignedTo === null && item.createdBy === agentId)) {
+          matching.set(item.ticketNumber, item)
+        }
+      }
+      if (page * pageSize >= result.total || result.items.length === 0) break
+    }
+    const total = matching.size
+    const page = Math.min(ticketPage, Math.max(1, Math.ceil(total / ticketPageSize)))
+    const offset = (page - 1) * ticketPageSize
+    return { items: [...matching.values()].slice(offset, offset + ticketPageSize), total, page, pageSize: ticketPageSize }
+  }
+
   async function loadTickets(signal: AbortSignal) {
     try {
       const query = new URLSearchParams({ page: String(ticketPage), pageSize: String(ticketPageSize) })
-      if (ticketFilter !== 'all') query.set('assignedTo', 'me')
+      if (ticketFilter !== 'all' && ticketFilter !== 'CREATED') query.set('assignedTo', 'me')
       if (ticketQuery) query.set('q', ticketQuery)
       for (const status of ticketFilterStatuses(ticketFilter) ?? []) query.append('status', status)
-      const data = await request<Page<TicketDto> & { page?: number; pageSize?: number }>(`/api/tickets?${query}`, token, 'GET', undefined, signal)
+      const data = ticketFilter === 'CREATED'
+        ? await loadCreatedTickets(query, signal)
+        : await request<Page<TicketDto> & { page?: number; pageSize?: number }>(`/api/tickets?${query}`, token, 'GET', undefined, signal)
       if (signal.aborted) return
       setTickets((old) => {
         const records = new Map(old.map((ticket) => [ticket.id, ticket]))
@@ -514,6 +542,7 @@ export function useAgentConsole(session: Session, ticketsNeeded = true, now = Da
         description: ticket.internalNote.trim() || ticket.subject, contactPhone: active.caller.mode === 'GUEST' && active.caller.maskedPhone !== '—' ? active.caller.maskedPhone : undefined,
       })
       mergeTicket(created)
+      if (ticketsNeeded) ticketResource.reload()
       patchCall(active.uuid, { ticketIds: [...active.ticketIds, created.ticketNumber] })
       if (ticket.publicNote.trim()) {
         const saved = await run('ticket-note', async () => mergeTicket(await request<TicketDto>(`/api/tickets/${encodeURIComponent(created.ticketNumber)}/notes`, token, 'POST', { message: ticket.publicNote, isPublic: true })))

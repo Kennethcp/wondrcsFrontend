@@ -59,6 +59,7 @@ export type TicketDto = {
   customer: { fullName: string } | null
   callUuid: string | null
   createdAt: string
+  createdBy?: Ticket['createdBy']
   assignedTo?: Ticket['assignedTo']
   resolutionNotes?: string | null
   events?: { message: string | null; isPublic: boolean; occurredAt: string }[]
@@ -73,6 +74,7 @@ export function timeline(event: CallEvent): TimelineEvent {
 export function toAgentTicket(ticket: TicketDto): Ticket {
   return {
     ...ticketFields(ticket),
+    createdBy: ticket.createdBy,
     assignedTo: ticket.assignedTo,
     notes: (ticket.events ?? []).flatMap((event) => event.message ? [{
       at: Date.parse(event.occurredAt), text: event.message, visibility: event.isPublic ? 'public' : 'internal',

@@ -66,6 +66,25 @@ async function renderConsole() {
   return result
 }
 
+it('menampilkan tiket Dibuat milik agent dari beberapa halaman API tanpa mengubah penugasan', async () => {
+  const owned = { ...first, createdBy: 2, assignedTo: { id: 1, fullName: 'Agent Uji' } }
+  const unassignedByOther = { ...second, createdBy: 2, assignedTo: null }
+  const ownUnassigned = { ...first, ticketNumber: 'T-03', createdBy: 1, assignedTo: null }
+  api.mockReset()
+  api
+    .mockResolvedValueOnce({ items: [owned, unassignedByOther], total: 101 })
+    .mockResolvedValueOnce({ items: [ownUnassigned], total: 101 })
+
+  const { result, unmount } = renderHook(() => useAgentConsole(session, true, undefined, 'CREATED'), { container: hookContainer })
+  unmountHook = unmount
+  await waitFor(() => expect(result.current.ticketPageItems.map((ticket) => ticket.id)).toEqual(['T-01', 'T-03']))
+  expect(result.current.ticketList).toMatchObject({ total: 2, page: 1, pageSize: 6 })
+  expect(api.mock.calls.map(([path]) => path)).toEqual([
+    '/api/tickets?page=1&pageSize=100&status=CREATED',
+    '/api/tickets?page=2&pageSize=100&status=CREATED',
+  ])
+})
+
 it('memuat detail tiket kedua tanpa memindahkannya ke urutan pertama', async () => {
   const result = await renderConsole()
   api.mockResolvedValueOnce(updated)
