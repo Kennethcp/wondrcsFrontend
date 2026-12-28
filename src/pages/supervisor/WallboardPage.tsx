@@ -59,7 +59,7 @@ export function WallboardPage({
     if (!cancelTarget || cancelling) return
     setCancelling(true)
     try {
-      await api(`/api/calls/${encodeURIComponent(cancelTarget.id)}/cancel-queued`, { method: 'POST' })
+      await api('/api/calls/:uuid/cancel-queued', { method: 'POST', params: { uuid: cancelTarget.id } })
       setCancelTarget(null)
       live.snapshot.reload()
       notify('Panggilan dibatalkan dari antrean.')

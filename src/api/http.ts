@@ -63,8 +63,8 @@ export type RequestOptions = {
   signal?: AbortSignal
 }
 
-function urlFor(path: string, params?: PathParams, query?: Query) {
-  const resolvedPath = path.replace(/(^|\/):([A-Za-z_]\w*)(?=\/|$)/g, (_, prefix: string, name: string) => {
+export function resolveApiPath(path: string, params?: PathParams) {
+  return path.replace(/(^|\/):([A-Za-z_]\w*)(?=\/|$)/g, (_, prefix: string, name: string) => {
     const value = params?.[name]
     const valid = typeof value === 'string'
       ? value.trim().length > 0 && value !== '.' && value !== '..'
@@ -72,6 +72,10 @@ function urlFor(path: string, params?: PathParams, query?: Query) {
     if (!valid) throw new ApiError(400, 'VALIDATION_ERROR', `Parameter URL ${name} tidak valid.`)
     return `${prefix}${encodeURIComponent(String(value))}`
   })
+}
+
+function urlFor(path: string, params?: PathParams, query?: Query) {
+  const resolvedPath = resolveApiPath(path, params)
   const url = new URL(`${BASE_URL}${resolvedPath}`, window.location.origin)
   for (const [key, value] of Object.entries(query ?? {})) {
     if (value === undefined || value === null || value === '') continue

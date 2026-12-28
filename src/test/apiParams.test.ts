@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, it, vi, type MockInstance } from 'vitest
 import { getCall, getCallEvents, getPlaybackUrl, getRecording, getTicket, updateStaff } from '../api/endpoints'
 import { api, setAuthToken, setTokenRefresher, setUnauthorizedHandler } from '../api/http'
 import { apiFetch } from '../utilities/api/apiFetch'
+import { request } from '../utilities/api/staffApi'
 
 let fetchMock: MockInstance<typeof fetch>
 
@@ -51,6 +52,17 @@ it('keeps query parameters separate and rejects invalid URL parameters before fe
   await expect(getRecording('..')).rejects.toMatchObject({ status: 400, code: 'VALIDATION_ERROR' })
   await expect(getPlaybackUrl('.')).rejects.toMatchObject({ status: 400, code: 'VALIDATION_ERROR' })
   await expect(updateStaff(-1, {})).rejects.toMatchObject({ status: 400, code: 'VALIDATION_ERROR' })
+  expect(fetchMock).toHaveBeenCalledTimes(1)
+})
+
+it('validates and encodes ticket paths for Agent Console requests', async () => {
+  const route = '/api/tickets/:ticketNo/notes'
+  const body = { message: 'Catatan', isPublic: false }
+  await request(route, 'staff-token', 'POST', body, undefined, { params: { ticketNo: 'TKT #1' } })
+  expect(new URL(String(fetchMock.mock.calls[0][0])).pathname).toBe('/api/tickets/TKT%20%231/notes')
+  expect(fetchMock.mock.calls[0][1]).toMatchObject({ method: 'POST', body: JSON.stringify(body) })
+  await expect(request(route, 'staff-token', 'POST', body, undefined, { params: { ticketNo: '..' } }))
+    .rejects.toMatchObject({ status: 400, code: 'VALIDATION_ERROR' })
   expect(fetchMock).toHaveBeenCalledTimes(1)
 })
 

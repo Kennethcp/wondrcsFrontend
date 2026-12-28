@@ -117,10 +117,10 @@ export const getTicket = (ticketNumber: string, signal?: AbortSignal) =>
 export const updateTicket = (
   ticketNumber: string,
   changes: { status?: ApiTicketStatus; assignedTo?: number; resolutionNotes?: string; message?: string },
-) => api<ApiStaffTicketDetail>(`/api/tickets/${encodeURIComponent(ticketNumber)}`, { method: 'PATCH', body: changes })
+) => api<ApiStaffTicketDetail>('/api/tickets/:ticketNo', { method: 'PATCH', params: { ticketNo: ticketNumber }, body: changes })
 
 export const addTicketNote = (ticketNumber: string, message: string, isPublic: boolean) =>
-  api<ApiStaffTicketDetail>(`/api/tickets/${encodeURIComponent(ticketNumber)}/notes`, { method: 'POST', body: { message, isPublic } })
+  api<ApiStaffTicketDetail>('/api/tickets/:ticketNo/notes', { method: 'POST', params: { ticketNo: ticketNumber }, body: { message, isPublic } })
 
 // ── Staff ──────────────────────────────────────────────────────────────────
 
@@ -150,10 +150,10 @@ export const updateStaff = (id: number, body: Partial<StaffProfileInput> & { pas
   api<ApiStaff>('/api/staff/:id', { method: 'PATCH', params: { id }, body })
 
 export const deactivateStaff = (id: number) =>
-  api<ApiStaff>(`/api/staff/${id}`, { method: 'DELETE' })
+  api<ApiStaff>('/api/staff/:id', { method: 'DELETE', params: { id } })
 
 export const forceAgentOffline = (staffId: number, endActiveCall = false) =>
-  api<ApiStaff>(`/api/staff/${staffId}/force-offline`, { method: 'POST', body: { endActiveCall } })
+  api<ApiStaff>('/api/staff/:id/force-offline', { method: 'POST', params: { id: staffId }, body: { endActiveCall } })
 
 // ── Supervisor dashboard ───────────────────────────────────────────────────
 

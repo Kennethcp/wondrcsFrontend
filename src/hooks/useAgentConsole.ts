@@ -4,7 +4,7 @@ import { useStore } from 'zustand'
 import { createAgentWorkspaceStore } from '../stores/agentWorkspaceStore'
 import { useCallLocationsStore } from '../stores/callLocationsStore'
 import { listRecentCalls } from '../api/endpoints'
-import { apiOrigin, currentAuthToken, errorMessage, UserFacingError } from '../api/http'
+import { apiOrigin, currentAuthToken, errorMessage, resolveApiPath, UserFacingError } from '../api/http'
 import { isHistoryCall, toCallRecord } from '../api/mappers'
 import { VoiceEngine, type RealtimeSession } from '../utilities/audio/backend'
 import { humanize } from '../utilities/labels'
@@ -265,7 +265,8 @@ export function useAgentConsole(session: Session, ticketsNeeded = true, now = Da
     })
   }
   async function loadCallDetails(dto: StaffCall, verifiedPhone = dto.guestPhone) {
-    const route = `/api/calls/${encodeURIComponent(dto.uuid)}`
+    const req = { params: { uuid: dto.uuid } }
+    const route = resolveApiPath('/api/calls/:uuid', req.params)
     const active = currentCall()
     const results = await Promise.allSettled([
       loadTimeline(dto.uuid, route),
@@ -405,7 +406,8 @@ export function useAgentConsole(session: Session, ticketsNeeded = true, now = Da
   function callAction(action: string, operation: (active: CallSession, route: string) => Promise<unknown>) {
     const active = currentCall()
     if (!active) return Promise.resolve(false)
-    return run('call-action', () => operation(active, `/api/calls/${encodeURIComponent(active.uuid)}`), action)
+    const req = { params: { uuid: active.uuid } }
+    return run('call-action', () => operation(active, resolveApiPath('/api/calls/:uuid', req.params)), action)
   }
   /**
    * One step of a guest's transaction check. After a 409 the server knows more than this page, e.g. when the
@@ -470,7 +472,8 @@ export function useAgentConsole(session: Session, ticketsNeeded = true, now = Da
       const active = currentCall()
       const engine = voice.current
       if (!active || active.phase !== 'active' || !engine || !audioReady) return
-      const route = `/api/calls/${encodeURIComponent(active.uuid)}`
+      const req = { params: { uuid: active.uuid } }
+      const route = resolveApiPath('/api/calls/:uuid', req.params)
       const onHold = !active.onHold
       // Silence this side before asking the server; open it again only once the server has resumed.
       if (onHold) engine.setHold(true)
@@ -557,16 +560,17 @@ export function useAgentConsole(session: Session, ticketsNeeded = true, now = Da
       if (ticketsNeeded) ticketResource.reload()
       patchCall(active.uuid, { ticketIds: [...active.ticketIds, created.ticketNumber] })
       if (ticket.publicNote.trim()) {
-        const saved = await run('ticket-note', async () => mergeTicket(await request<TicketDto>(`/api/tickets/${encodeURIComponent(created.ticketNumber)}/notes`, token, 'POST', { message: ticket.publicNote, isPublic: true })))
+        const saved = await run('ticket-note', async () => mergeTicket(await request<TicketDto>('/api/tickets/:ticketNo/notes', token, 'POST', { message: ticket.publicNote, isPublic: true }, undefined, { params: { ticketNo: created.ticketNumber } })))
         if (!saved) setError(`Tiket ${created.ticketNumber} sudah dibuat. Catatan publik belum tersimpan.`)
       }
     }),
-    openTicket: (id: string) => run(`ticket:${id}`, async () => mergeTicket(await request<TicketDto>(`/api/tickets/${encodeURIComponent(id)}`, token)), 'detail'),
+    openTicket: (id: string) => run(`ticket:${id}`, async () => mergeTicket(await request<TicketDto>('/api/tickets/:ticketNo', token, 'GET', undefined, undefined, { params: { ticketNo: id } })), 'detail'),
     updateTicket: async (id: string, expectedStatus: TicketStatus, status: TicketStatus, details?: { message?: string; resolutionNotes?: string }) => {
       let saved = false
       await run(`ticket:${id}`, async () => {
-        const route = `/api/tickets/${encodeURIComponent(id)}`
-        const latest = await request<TicketDto>(route, token)
+        const route = '/api/tickets/:ticketNo'
+        const req = { params: { ticketNo: id } }
+        const latest = await request<TicketDto>(route, token, 'GET', undefined, undefined, req)
         if (latest.assignedTo && latest.assignedTo.id !== session.staff.id) {
           mergeTicket(latest)
           setError(`Tiket ${id} ditangani oleh ${latest.assignedTo.fullName}. Anda tidak dapat mengubah statusnya.`)
@@ -577,7 +581,7 @@ export function useAgentConsole(session: Session, ticketsNeeded = true, now = Da
           setError(`Status tiket ${id} sudah berubah. Periksa status terbaru sebelum menyimpan kembali.`)
           return
         }
-        mergeTicket(await request<TicketDto>(route, token, 'PATCH', { status, ...details }))
+        mergeTicket(await request<TicketDto>(route, token, 'PATCH', { status, ...details }, undefined, req))
         const statuses = ticketFilterStatuses(ticketFilter)
         if (statuses && !statuses.includes(status)) {
           setTicketListing((listing) => listing && listing.key === ticketListKey && listing.ids.includes(id)
@@ -588,7 +592,7 @@ export function useAgentConsole(session: Session, ticketsNeeded = true, now = Da
       }, 'status')
       return saved
     },
-    addTicketNote: (id: string, text: string, visibility: 'public' | 'internal') => run(`ticket:${id}`, async () => mergeTicket(await request<TicketDto>(`/api/tickets/${encodeURIComponent(id)}/notes`, token, 'POST', { message: text, isPublic: visibility === 'public' })), 'note'),
+    addTicketNote: (id: string, text: string, visibility: 'public' | 'internal') => run(`ticket:${id}`, async () => mergeTicket(await request<TicketDto>('/api/tickets/:ticketNo/notes', token, 'POST', { message: text, isPublic: visibility === 'public' }, undefined, { params: { ticketNo: id } })), 'note'),
   }
   return { state: { call, history, tickets, status: statusFor(availability), statusSince }, historyResource, historyPartial: source?.complete !== true, historyTotal: source?.total, ticketsLoading: ticketsNeeded && ticketsLoading, ticketResource, ticketPageItems, ticketList, pendingActions, actions, error, clearError: () => setError(null), audioReady }
 }

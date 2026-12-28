@@ -116,7 +116,7 @@ it('memperingatkan Agent dan membatalkan penyimpanan jika status sudah berubah',
   await act(async () => {
     expect(await result.current.actions.updateTicket('T-02', 'CREATED', 'IN_PROGRESS')).toBe(false)
   })
-  expect(api).toHaveBeenCalledExactlyOnceWith('/api/tickets/T-02', session.token)
+  expect(api).toHaveBeenCalledExactlyOnceWith('/api/tickets/:ticketNo', session.token, 'GET', undefined, undefined, { params: { ticketNo: 'T-02' } })
   expect(result.current.error).toContain('Status tiket T-02 sudah berubah')
   expect(result.current.state.tickets[1]).toMatchObject({ id: 'T-02', status: 'IN_PROGRESS' })
 })
@@ -127,7 +127,7 @@ it('menyimpan perubahan ketika status tiket masih sesuai dengan tampilan Agent',
   await act(async () => {
     expect(await result.current.actions.updateTicket('T-02', 'CREATED', 'IN_PROGRESS')).toBe(true)
   })
-  expect(api).toHaveBeenNthCalledWith(2, '/api/tickets/T-02', session.token, 'PATCH', { status: 'IN_PROGRESS' })
+  expect(api).toHaveBeenNthCalledWith(2, '/api/tickets/:ticketNo', session.token, 'PATCH', { status: 'IN_PROGRESS' }, undefined, { params: { ticketNo: 'T-02' } })
   expect(result.current.state.tickets[1]?.status).toBe('IN_PROGRESS')
   expect(result.current.error).toBeNull()
 })
@@ -141,7 +141,7 @@ it('membatalkan perubahan status jika tiket sudah ditugaskan ke Agent lain', asy
     expect(await result.current.actions.updateTicket('T-02', 'CREATED', 'IN_PROGRESS')).toBe(false)
   })
 
-  expect(api).toHaveBeenCalledExactlyOnceWith('/api/tickets/T-02', session.token)
+  expect(api).toHaveBeenCalledExactlyOnceWith('/api/tickets/:ticketNo', session.token, 'GET', undefined, undefined, { params: { ticketNo: 'T-02' } })
   expect(result.current.error).toContain('ditangani oleh Agent Dua')
   expect(result.current.state.tickets[1]).toMatchObject({ id: 'T-02', assignedTo })
 })

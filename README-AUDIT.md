@@ -11,8 +11,8 @@ Dokumen ini merangkum hasil perbaikan enam poin audit mentor pada frontend web s
 | 1 | Pagination pada halaman rekaman | Pagination 10 rekaman per halaman dan filter berdasarkan rentang tanggal. | ✅ Selesai |
 | 2 | Kesesuaian panggilan di halaman Agent dan History | Beranda dan riwayat menggunakan sumber data dasar yang sama, termasuk pembaruan realtime serta pemuatan hasil filter sesuai kebutuhan. | ✅ Selesai |
 | 3 | Indikator loading untuk pengguna | Indikator pengambilan data, proses tindakan, dan penanganan kegagalan request. | ✅ Selesai |
-| 4 | Penggunaan `beforeEach()` dan `afterEach()` | Kedua hook diterapkan pada seluruh 20 file testing. | ✅ Selesai |
-| 5 | Penggunaan `req.params` pada beberapa API | Tujuh endpoint memakai parameter URL melalui HTTP helper frontend dengan validasi. | ✅ Selesai |
+| 4 | Penggunaan `beforeEach()` dan `afterEach()` | Hook global berlaku untuk semua tes. Suite dengan fixture, mock, atau komponen memakai hook lokal sesuai kebutuhan. | ✅ Selesai |
+| 5 | Penggunaan `req.params` pada beberapa API | 12 kombinasi method dan endpoint memakai parameter URL dengan validasi bersama di kedua HTTP helper frontend. | ✅ Selesai |
 | 6 | Folder utilities global | Seluruh modul `lib` dan utilities dikonsolidasikan ke `src/utilities`; function duplikat dan transport REST disatukan. | ✅ Selesai |
 
 ## 2. Detail implementasi
@@ -76,7 +76,7 @@ Komponen `DataNotice` menampilkan skeleton loading yang aksesibel atau pesan keg
 
 ### Poin 4 — Penggunaan beforeEach dan afterEach
 
-Seluruh 20 file testing menggunakan `beforeEach()` dan `afterEach()`.
+Semua tes memakai `beforeEach()` dan `afterEach()` global dari `src/test/setup.ts`. Suite yang perlu menyiapkan fixture atau membersihkan komponen juga memakai hook lokal.
 
 - `beforeEach()` mempersiapkan fixture, container, mock, storage, atau timer sesuai kebutuhan pengujian.
 - `afterEach()` melepas komponen dengan `unmount()`, menghapus container, dan mengembalikan kondisi mock, storage, serta timer sesuai kebutuhan.
@@ -103,9 +103,11 @@ Konfigurasi bersama tersedia pada [setup.ts](src/test/setup.ts) dan [vite.config
 
 ### Poin 5 — Implementasi req.params pada API frontend
 
-Pada frontend, `req` adalah objek `RequestOptions` yang diterima oleh HTTP helper `api()`. Parameter URL diakses secara langsung melalui `req.params` untuk membentuk URL request.
+HTTP helper [api()](src/api/http.ts) dan [request()](src/utilities/api/staffApi.ts) membaca `req.params` untuk membentuk URL request lewat `resolveApiPath()`. Agent Console memakai `request()` untuk detail, pembaruan status, dan catatan tiket.
 
-**Tujuh endpoint yang menggunakan parameter URL**
+Ada lima lokasi yang membaca `req.params` langsung. Dua ada di HTTP helper tersebut. Tiga lainnya ada di [useAgentConsole.ts](src/hooks/useAgentConsole.ts) untuk memuat detail panggilan, menjalankan aksi panggilan, dan menangani hold atau resume. Ketiganya memakai `resolveApiPath()` untuk membentuk URL dasar dari UUID panggilan.
+
+**Endpoint yang menggunakan parameter URL berdasarkan method**
 
 | Method | Endpoint | Function | Parameter |
 |---|---|---|---|
@@ -116,6 +118,11 @@ Pada frontend, `req` adalah objek `RequestOptions` yang diterima oleh HTTP helpe
 | GET | `/api/calls/:uuid/recording-url` | `getPlaybackUrl()` | `uuid` |
 | GET | `/api/staff/:id` | `getStaff()` | `id` |
 | PATCH | `/api/staff/:id` | `updateStaff()` | `id` |
+| PATCH | `/api/tickets/:ticketNo` | `updateTicket()` | `ticketNo` |
+| POST | `/api/tickets/:ticketNo/notes` | `addTicketNote()` | `ticketNo` |
+| DELETE | `/api/staff/:id` | `deactivateStaff()` | `id` |
+| POST | `/api/staff/:id/force-offline` | `forceAgentOffline()` | `id` |
+| POST | `/api/calls/:uuid/cancel-queued` | `cancelQueued()` di Wallboard | `uuid` |
 
 Contoh dari [endpoints.ts](src/api/endpoints.ts) dan [http.ts](src/api/http.ts).
 

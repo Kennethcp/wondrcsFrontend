@@ -1,4 +1,4 @@
-import { apiOrigin } from '../../api/http'
+import { apiOrigin, resolveApiPath, type RequestOptions } from '../../api/http'
 import { apiFetch } from './apiFetch'
 import { ticketFields } from '../tickets'
 import { callEventTone } from '../tones'
@@ -65,8 +65,10 @@ export type TicketDto = {
   events?: { message: string | null; isPublic: boolean; occurredAt: string }[]
 }
 export type Page<T> = { items: T[]; total: number }
-export async function request<T>(path: string, token?: string, method = 'GET', body?: unknown, signal?: AbortSignal): Promise<T> {
-  return (await apiFetch<{ data: T }>(`${apiOrigin()}${path}`, { token, method, body, signal })).data
+export async function request<T>(path: string, token?: string, method = 'GET', body?: unknown, signal?: AbortSignal, req: Pick<RequestOptions, 'params'> = {}): Promise<T> {
+  const params = req.params
+  const resolvedPath = params ? resolveApiPath(path, params) : path
+  return (await apiFetch<{ data: T }>(`${apiOrigin()}${resolvedPath}`, { token, method, body, signal })).data
 }
 export function timeline(event: CallEvent): TimelineEvent {
   return { at: Date.parse(event.occurredAt), code: event.type, detail: event.detail ?? '', tone: callEventTone(event.type) }
