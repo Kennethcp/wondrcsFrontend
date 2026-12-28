@@ -85,7 +85,7 @@ Memakai pola **atomic design**: dari elemen terkecil ke kerangka halaman.
 | `tickets/` | Daftar tiket, detail, form catatan, dan dialog ubah status |
 | `performance/` | KPI, volume per hari, hasil panggilan, tren FCR, kategori, dan peringkat agent |
 | `wallboard/` | Grid status agent, KPI lantai, dialog paksa offline, ringkasan antrean, kartu pelanggaran SLA |
-| `escalation/`, `qa/` | Halaman supervisor: papan tiket SLA dengan dialog penugasan dan detail tiket, daftar rekaman, pemutar, dan diagnostik VoIP. Fraud Watchlist disusun langsung di `pages/supervisor/FraudWatchlistPage.tsx` |
+| `fraud/`, `recovery/`, `escalation/`, `qa/` | Halaman supervisor: alert fraud, antrean telepon balik, papan tiket SLA dengan dialog penugasan, daftar rekaman, pemutar, diagnostik VoIP, dan inbox rating rendah |
 | `shell/`, `supervisor/` | WorkspaceHeader (header bersama semua workspace), SupervisorHeader, LivePill |
 
 ### Templates: kerangka tata letak, tanpa isi
@@ -108,10 +108,13 @@ State dan pemuatan data.
 | useResource | Memuat data per key, membatalkan request lama, mendukung polling. Berisi juga `usePrefetchedResource` untuk memuat di latar belakang |
 | useSupervisorLive | Snapshot wallboard (polling 5 detik), tiket terbuka, dan callback |
 | useDashboardAlerts | Menerima alert fraud real-time lewat SSE dan menyambung ulang otomatis |
+| useTeamCallHistory | Menghitung riwayat panggilan tim per hari atau minggu |
 | useAudioDevices | Membaca mic dan speaker, izin mikrofon, jaringan, tes mic, dan tes speaker |
 | useAudioLevels | Level suara panggilan (0–100) di luar state React agar hanya meter yang ter-render ulang |
 | useIncomingCallAlert | Nada dering, judul tab, dan notifikasi browser selama panggilan berdering |
 | useNow | Waktu sekarang yang diperbarui tiap detik |
+| usePlayback | Jam pemutaran rekaman tiruan. **Tidak dipakai saat ini** |
+| useSupervisorDashboard | Reducer lama untuk supervisor dari data contoh. **Tidak dipakai saat ini** |
 
 ## 4. `utilities/`
 
@@ -145,7 +148,9 @@ Data contoh.
 
 | File | Isi | Status |
 |---|---|---|
-| `supervisorSample.ts` | Tim, lantai, alert, recovery, tiket SLA, dan rekaman contoh | Hanya diimpor `utilities/performance/performance.ts`. Data di halaman aktif sudah dari API |
+| `sample.ts` | Agent, antrean, pengumuman, panggilan, dan tiket contoh dari desain awal | Tidak dipakai lagi |
+| `supervisorSample.ts` | Tim, lantai, alert, recovery, tiket SLA, dan rekaman contoh | Masih dipakai untuk konstanta (nama tim, SLA tiket, batas telepon balik). Datanya sudah diganti API |
+| `agentPerformanceSample.ts` | Definisi periode contoh | Halaman aktif memakai periode dari `utilities/performance/agentPerformance.ts` |
 
 ## 6. Library yang dipakai
 
@@ -235,6 +240,9 @@ Cara kerjanya:
 
 ## 9. Catatan kerapian
 
-Hook, komponen, dan data contoh yang tidak lagi diimpor sudah dihapus (versi lamanya ada di riwayat Git).
+File yang sepertinya tidak terpakai lagi, berdasarkan pencarian impor (belum dikonfirmasi lewat build):
 
+- `data/sample.ts`
+- `hooks/usePlayback.ts`
+- `hooks/useSupervisorDashboard.ts`
 Modul performa pribadi versi contoh telah dihapus karena hanya tipe datanya yang masih diimpor. Halaman Agent dan Supervisor memakai `utilities/performance/agentPerformance.ts`.

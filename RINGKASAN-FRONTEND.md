@@ -178,7 +178,7 @@ React 19 dengan React Compiler, TypeScript, Vite 8, Tailwind CSS v4, React Route
 |---|---|
 | Atoms | Button, Pill, Card, Avatar, ikon, CheckMark |
 | Molecules | Modal, Field, AudioLevelMeter, CountdownRing, Timeline, KpiTile |
-| Organisms (per fitur) | `call/`, `home/`, `wrapup/`, `tickets/`, `history/`, `performance/`, `wallboard/`, `escalation/`, `qa/`, `auth/` |
+| Organisms (per fitur) | `call/`, `home/`, `wrapup/`, `tickets/`, `history/`, `performance/`, `wallboard/`, `fraud/`, `recovery/`, `escalation/`, `qa/`, `auth/` |
 | Templates | AuthTemplate, ConsoleTemplate, CallTemplate, WrapUpTemplate, WallboardTemplate, ListDetailTemplate |
 | Pages | Satu file per halaman di `src/pages/` |
 
