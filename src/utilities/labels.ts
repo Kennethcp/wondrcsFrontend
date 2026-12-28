@@ -23,7 +23,7 @@ export const TICKET_CATEGORY_LABEL: Record<TicketCategory, string> = {
   LOGIN_ISSUE: 'Masalah login',
   CARD_REPLACEMENT: 'Penggantian kartu',
   FRAUD_INVESTIGATION: 'Investigasi fraud',
-  TRANSACTION_DISPUTE: 'Sengketa transaksi',
+  TRANSACTION_DISPUTE: 'Transaksi bermasalah',
   GENERAL: 'Umum',
 }
 

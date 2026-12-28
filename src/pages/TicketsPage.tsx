@@ -113,7 +113,7 @@ export function TicketsPage({
   return (
     <PageTemplate
       title="Tiket follow-up"
-      description={`${filter === 'all' ? 'Tiket dari semua Agent. Status hanya dapat diubah oleh penanggung jawabnya.' : filter === 'CREATED' ? 'Tiket berstatus Dibuat yang ditugaskan kepada Anda atau Anda buat dan belum ditugaskan.' : 'Tiket yang ditugaskan kepada Anda.'} Nasabah dapat melihat status dan catatan publik di detail tiket.`}
+      description={`${filter === 'all' ? 'Tiket dari semua Agent. Status hanya dapat diubah oleh penanggung jawabnya.' : filter === 'CREATED' ? 'Tiket berstatus Dibuat yang ditugaskan kepada Anda atau Anda buat dan belum ditugaskan.' : filter === 'open' ? 'Tiket berstatus Dibuat, Diproses, dan Butuh konfirmasi yang ditugaskan kepada Anda, termasuk yang Anda buat dan belum ditugaskan.' : 'Tiket yang ditugaskan kepada Anda.'} Nasabah dapat melihat status dan catatan publik di detail tiket.`}
     >
       {notice}
       <ChipGroup

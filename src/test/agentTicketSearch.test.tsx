@@ -35,10 +35,10 @@ beforeEach(() => {
     lists.push(searchParams)
     const statuses = searchParams.getAll('status')
     const q = searchParams.get('q')?.toLowerCase() ?? ''
-    const items = tickets.filter((item) => (!statuses.length || statuses.includes(item.status)) && (searchParams.get('assignedTo') !== 'me' || item.assignedTo?.id === 1) && `${item.ticketNumber} ${item.subject} ${item.customer?.fullName ?? ''}`.toLowerCase().includes(q))
+    const items = tickets.filter((item) => (!statuses.length || statuses.includes(item.status)) && (searchParams.get('assignedTo') !== 'me' || item.assignedTo?.id === 1) && (searchParams.get('unassigned') !== 'true' || !item.assignedTo) && `${item.ticketNumber} ${item.subject} ${item.customer?.fullName ?? ''}`.toLowerCase().includes(q))
     const page = Number(searchParams.get('page'))
     const pageSize = Number(searchParams.get('pageSize'))
-    if (page > 1) await held
+    await held
     return ok({ items: items.slice((page - 1) * pageSize, page * pageSize), total: items.length, page, pageSize })
   })
 })
@@ -53,7 +53,26 @@ const list = async () => within(await screen.findByRole('region', { name: 'Dafta
 it.each(['/agent', '/agent/tiket'])('hanya meminta tiket milik Agent di %s', async (url) => {
   open(url)
   await waitFor(() => expect(lists.length).toBeGreaterThan(0))
-  expect(lists.every((params) => params.get('assignedTo') === 'me' && !params.has('q'))).toBe(true)
+  expect(lists.every((params) => (params.get('assignedTo') === 'me' || params.get('unassigned') === 'true') && !params.has('q'))).toBe(true)
+})
+
+it('filter Terbuka memuat semua tiket Dibuat, Diproses, dan Butuh konfirmasi milik Agent', async () => {
+  const other = { id: 2, fullName: 'Agent Dua' }
+  tickets = [
+    ticket('T-01', { createdAt: '2026-12-16T01:00:00Z' }),
+    ticket('T-02', { createdAt: '2026-12-16T02:00:00Z', status: 'IN_PROGRESS' }),
+    ticket('T-03', { createdAt: '2026-12-16T03:00:00Z', status: 'WAITING_CUSTOMER' }),
+    ticket('T-04', { createdAt: '2026-12-16T04:00:00Z', assignedTo: null, createdBy: 1 }),
+    ticket('T-05', { assignedTo: null, createdBy: 2 }),
+    ticket('T-06', { assignedTo: other, createdBy: 1 }),
+    ticket('T-07', { status: 'COMPLETED' }),
+    ticket('T-08', { status: 'CANCELLED' }),
+  ]
+  open('/agent/tiket')
+  await list()
+  const rows = screen.getAllByText(/^Perihal T-/, { selector: 'li span' })
+  expect(rows.map((row) => row.textContent)).toEqual(['Perihal T-04', 'Perihal T-03', 'Perihal T-02', 'Perihal T-01'])
+  expect(screen.getByText('Menampilkan 4 dari 4 tiket · Halaman 1')).toBeVisible()
 })
 
 it('mencari ke server sekali setelah selesai mengetik, dari halaman pertama', async () => {
@@ -64,7 +83,7 @@ it('mencari ke server sekali setelah selesai mengetik, dari halaman pertama', as
   await userEvent.type(screen.getByRole('searchbox', { name: 'Cari tiket' }), ' tertelan ')
   await waitFor(async () => expect((await list()).getAllByRole('listitem')).toHaveLength(1))
   expect((await list()).getByText('Kartu tertelan')).toBeVisible()
-  const searches = lists.slice(before).filter((params) => params.has('q'))
+  const searches = lists.slice(before).filter((params) => params.has('q') && !params.has('unassigned'))
   expect(searches.map((params) => [params.get('q'), params.get('page'), params.get('assignedTo')])).toEqual([['tertelan', '1', 'me']])
 })
 
@@ -82,7 +101,6 @@ it('menawarkan pencarian di semua tiket bila filter ini tidak punya hasil', asyn
 it('memuat 6 tiket per halaman dan mempertahankan daftar saat halaman berikutnya dimuat', async () => {
   tickets = Array.from({ length: 8 }, (_, i) => ticket(`T-${i + 1}`))
   let release!: () => void
-  held = new Promise((resolve) => { release = resolve })
   open('/agent/tiket')
   await list()
   const pager = within(screen.getByRole('navigation', { name: 'Halaman daftar tiket' }))
@@ -90,6 +108,7 @@ it('memuat 6 tiket per halaman dan mempertahankan daftar saat halaman berikutnya
   expect(rows()).toHaveLength(6)
   expect(pager.getByLabelText('Halaman 1 dari 2')).toBeVisible()
 
+  held = new Promise((resolve) => { release = resolve })
   await userEvent.click(pager.getByRole('button', { name: 'Berikutnya' }))
   expect(rows()).toHaveLength(6)
   expect(pager.getByRole('button', { name: 'Berikutnya' })).toBeDisabled()

@@ -153,9 +153,10 @@ it('tidak memuat performa Agent atau tiket di background saat membuka riwayat', 
 
   fireEvent.click(screen.getByRole('link', { name: 'Ticket' }))
   await tick()
-  expect(count('/api/tickets')).toBe(1)
+  // "Terbuka": assigned to the agent, plus their own tickets nobody has taken.
+  expect(count('/api/tickets')).toBe(2)
   await tick(35_000)
-  expect(count('/api/tickets')).toBe(1)
+  expect(count('/api/tickets')).toBe(2)
 })
 
 it('riwayat Supervisor tidak memicu request wallboard, tiket, recovery, atau performa sebelum halaman tersebut dibuka', async () => {
@@ -383,20 +384,21 @@ it('filter status tiket Agent meminta hanya satu halaman yang sesuai dan menggun
   unmount = view.unmount
   await tick()
   const ticketRequests = () => fetchMock.mock.calls.map(([input]) => new URL(String(input), window.location.origin)).filter((url) => url.pathname === '/api/tickets')
-  expect(ticketRequests()).toHaveLength(1)
-  expect(ticketRequests()[0].searchParams.get('pageSize')).toBe('6')
-  expect(ticketRequests()[0].searchParams.getAll('status')).toEqual(['CREATED', 'IN_PROGRESS', 'WAITING_CUSTOMER'])
+  // "Terbuka" joins two lists: assigned to the agent, and their own tickets nobody has taken.
+  expect(ticketRequests().map(({ searchParams }) => [searchParams.get('assignedTo'), searchParams.get('unassigned')])).toEqual([['me', null], [null, 'true']])
+  expect(ticketRequests().every(({ searchParams }) => searchParams.getAll('status').join() === 'CREATED,IN_PROGRESS,WAITING_CUSTOMER')).toBe(true)
 
   fireEvent.click(screen.getByRole('radio', { name: 'Selesai' }))
   await tick()
-  expect(ticketRequests()).toHaveLength(2)
-  expect(ticketRequests()[1].searchParams.getAll('status')).toEqual(['COMPLETED'])
-  expect(ticketRequests()[1].searchParams.get('page')).toBe('1')
+  expect(ticketRequests()).toHaveLength(3)
+  expect(ticketRequests()[2].searchParams.getAll('status')).toEqual(['COMPLETED'])
+  expect(ticketRequests()[2].searchParams.get('page')).toBe('1')
+  expect(ticketRequests()[2].searchParams.get('pageSize')).toBe('6')
   fireEvent.click(within(screen.getByRole('navigation', { name: 'Halaman daftar tiket' })).getByRole('button', { name: 'Berikutnya' }))
   await tick()
-  expect(ticketRequests()).toHaveLength(3)
-  expect(ticketRequests()[2].searchParams.get('page')).toBe('2')
-  expect(ticketRequests()[2].searchParams.getAll('status')).toEqual(['COMPLETED'])
+  expect(ticketRequests()).toHaveLength(4)
+  expect(ticketRequests()[3].searchParams.get('page')).toBe('2')
+  expect(ticketRequests()[3].searchParams.getAll('status')).toEqual(['COMPLETED'])
   await tick(30_000)
-  expect(ticketRequests()).toHaveLength(3)
+  expect(ticketRequests()).toHaveLength(4)
 })

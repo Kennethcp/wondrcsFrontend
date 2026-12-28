@@ -135,9 +135,9 @@ export function useAgentConsole(session: Session, ticketsNeeded = true, now = Da
     const ticket = tickets.find((item) => item.id === id)
     // Leaves the list as soon as its detail shows that a Supervisor moved it to someone else.
     if (!ticket) return []
-    const ownUnassignedCreated = ticketFilter === 'CREATED' && ticket.status === 'CREATED' &&
+    const ownUnassigned = (ticketFilter === 'open' || (ticketFilter === 'CREATED' && ticket.status === 'CREATED')) &&
       ticket.assignedTo === null && ticket.createdBy === agentId
-    return ticketFilter === 'all' || ticket.assignedTo === undefined || ticket.assignedTo?.id === agentId || ownUnassignedCreated
+    return ticketFilter === 'all' || ticket.assignedTo === undefined || ticket.assignedTo?.id === agentId || ownUnassigned
       ? [ticket]
       : []
   })
@@ -159,35 +159,47 @@ export function useAgentConsole(session: Session, ticketsNeeded = true, now = Da
       return { agentId, records }
     })
   }
-  async function loadCreatedTickets(query: URLSearchParams, signal: AbortSignal) {
+  /** Every ticket for this query that is assigned to the agent, or that they created and nobody has taken yet. */
+  async function collectOwnTickets(query: URLSearchParams, signal: AbortSignal) {
     const pageSize = 100
-    const matching = new Map<string, TicketDto>()
+    const own: TicketDto[] = []
     query.set('pageSize', String(pageSize))
-    // The existing API cannot combine assignee and creator, so filter the CREATED results before paginating.
     for (let page = 1; !signal.aborted; page++) {
       query.set('page', String(page))
       const result = await request<Page<TicketDto>>(`/api/tickets?${query}`, token, 'GET', undefined, signal)
-      for (const item of result.items) {
-        if (item.assignedTo?.id === agentId || (item.assignedTo === null && item.createdBy === agentId)) {
-          matching.set(item.ticketNumber, item)
-        }
-      }
+      // With assignedTo=me the server has already picked the agent's tickets.
+      own.push(...result.items.filter((item) => query.has('assignedTo') || item.assignedTo?.id === agentId || (item.assignedTo === null && item.createdBy === agentId)))
       if (page * pageSize >= result.total || result.items.length === 0) break
     }
-    const total = matching.size
+    return own
+  }
+  /** "Dibuat" and "Terbuka": the API cannot combine assignee and creator, so collect both here before paginating. */
+  async function loadOwnTickets(query: URLSearchParams, signal: AbortSignal) {
+    const queries = [query]
+    if (ticketFilter === 'open') {
+      const unassigned = new URLSearchParams(query)
+      query.set('assignedTo', 'me')
+      unassigned.set('unassigned', 'true')
+      queries.push(unassigned)
+    }
+    const found = (await Promise.all(queries.map((item) => collectOwnTickets(item, signal)))).flat()
+    if (ticketFilter === 'open') found.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
+    const matching = [...new Map(found.map((item) => [item.ticketNumber, item])).values()]
+    const total = matching.length
     const page = Math.min(ticketPage, Math.max(1, Math.ceil(total / ticketPageSize)))
     const offset = (page - 1) * ticketPageSize
-    return { items: [...matching.values()].slice(offset, offset + ticketPageSize), total, page, pageSize: ticketPageSize }
+    return { items: matching.slice(offset, offset + ticketPageSize), total, page, pageSize: ticketPageSize }
   }
 
   async function loadTickets(signal: AbortSignal) {
     try {
       const query = new URLSearchParams({ page: String(ticketPage), pageSize: String(ticketPageSize) })
-      if (ticketFilter !== 'all' && ticketFilter !== 'CREATED') query.set('assignedTo', 'me')
+      const ownTickets = ticketFilter === 'open' || ticketFilter === 'CREATED'
+      if (ticketFilter !== 'all' && !ownTickets) query.set('assignedTo', 'me')
       if (ticketQuery) query.set('q', ticketQuery)
       for (const status of ticketFilterStatuses(ticketFilter) ?? []) query.append('status', status)
-      const data = ticketFilter === 'CREATED'
-        ? await loadCreatedTickets(query, signal)
+      const data = ownTickets
+        ? await loadOwnTickets(query, signal)
         : await request<Page<TicketDto> & { page?: number; pageSize?: number }>(`/api/tickets?${query}`, token, 'GET', undefined, signal)
       if (signal.aborted) return
       setTickets((old) => {
