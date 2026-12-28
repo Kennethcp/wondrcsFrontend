@@ -403,7 +403,9 @@ export function useAgentConsole(session: Session, ticketsNeeded = true, now = Da
     answer: () => callAction('answer', async (active, route) => {
       const dto = await request<StaffCall & { session: RealtimeSession }>(`${route}/answer`, token, 'POST')
       updateCall({ ...active, phase: 'active', answeredAt: time(dto.answeredAt), verified: verified(dto), transactionCheckPassed: dto.transactionCheckPassed ?? false })
-      await Promise.all([run('audio', () => attachVoice(active.uuid, dto.session)), run('details', () => loadCallDetails(dto))])
+      // Microphone permission can stay pending while the agent handles the call.
+      void run(`audio:${active.uuid}`, () => attachVoice(active.uuid, dto.session))
+      void run('details', () => loadCallDetails(dto))
     }),
     reject: () => callAction('reject', async (active, route) => {
       await request(`${route}/reject`, token, 'POST')
@@ -413,10 +415,17 @@ export function useAgentConsole(session: Session, ticketsNeeded = true, now = Da
       const active = currentCall()
       if (active && protectiveOpen(active) && active.phase === 'active') await loadCallerCards(active.uuid, `/api/calls/${encodeURIComponent(active.uuid)}`)
     }),
-    reconnectAudio: () => callAction('reconnectAudio', async (active, route) => {
-      const data = await request<{ session: RealtimeSession }>(`${route}/session`, token, 'POST')
-      await attachVoice(active.uuid, data.session)
-    }),
+    reconnectAudio: () => {
+      const active = currentCall()
+      if (active?.phase !== 'active') return Promise.resolve(false)
+      return run(`audio:${active.uuid}`, async () => {
+        const route = `/api/calls/${encodeURIComponent(active.uuid)}`
+        const data = await request<{ session: RealtimeSession }>(`${route}/session`, token, 'POST')
+        if (currentCall()?.uuid === active.uuid && currentCall()?.phase === 'active') {
+          await attachVoice(active.uuid, data.session)
+        }
+      })
+    },
     toggleHold: () => run('hold', async () => {
       const active = currentCall()
       const engine = voice.current

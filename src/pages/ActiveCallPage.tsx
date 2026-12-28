@@ -40,21 +40,22 @@ type ActiveCallPageProps = {
 }
 
 export function ActiveCallPage({ audioReady, call, durationSeconds, tickets, pendingActions = new Map(), actions, notify }: ActiveCallPageProps) {
+  const category = call.caller.category
+  const failedTransaction = category === 'FAILED_TRANSACTION'
   const [identityRequested, setIdentityRequested] = useState(false)
   const [blockTarget, setBlockTarget] = useState<DebitCard | null>(null)
   const [showBlockResult, setShowBlockResult] = useState(false)
   const [reportingFraud, setReportingFraud] = useState(false)
   /** What a guest asked for, waiting for the transaction check. Open at once when that is why they called. */
   const [requestedGoal, setGuestGoal] = useState<GuestGoal | null>(
-    call.caller.category === 'BLOCK_CARD' ? 'block' : call.caller.category === 'FRAUD_REPORT' ? 'fraud' : null,
+    category === 'BLOCK_CARD' ? 'block' : category === 'FRAUD_REPORT' ? 'fraud' : failedTransaction ? 'transfer' : null,
   )
   const cardsRef = useRef<HTMLDivElement>(null)
   const [ticketDefaults, setTicketDefaults] = useState<MiniTicketDefaults | null>(null)
 
   const guest = call.caller.mode === 'GUEST'
-  const category = call.caller.category
   const protectiveCall = category === 'BLOCK_CARD' || category === 'FRAUD_REPORT'
-  const identityNeeded = identityRequested || protectiveCall || call.attempts.length > 0
+  const identityNeeded = identityRequested || protectiveCall || failedTransaction || call.attempts.length > 0
   const guestGoal = call.transactionCheckPassed ? null : requestedGoal
   const pendingCallAction = pendingActions.get('call-action')
   const detailsLoading = pendingActions.has('details') || pendingActions.has('recover') || pendingCallAction === 'answer' || pendingCallAction === 'verify'
@@ -116,11 +117,16 @@ export function ActiveCallPage({ audioReady, call, durationSeconds, tickets, pen
                   </Button>
                 </Card>
               )}
-              {protectiveCall && <AdditionalVerificationLocked />}
+              {(protectiveCall || failedTransaction) && <AdditionalVerificationLocked />}
             </>
           ) : guest ? (
             <>
               <GuestVerifiedCard call={call} />
+              {failedTransaction && !guestGoal && !call.transactionCheckPassed && (
+                <Button variant="outline" onClick={() => setGuestGoal('transfer')} disabled={Boolean(pendingCallAction)}>
+                  Lanjutkan verifikasi transaksi
+                </Button>
+              )}
               {guestGoal ? (
                 <AdditionalVerificationCard
                   call={call}
@@ -130,7 +136,9 @@ export function ActiveCallPage({ audioReady, call, durationSeconds, tickets, pen
                   onDecide={async (confirmed) => {
                     const decision = await actions.decideTransactions(confirmed)
                     if (decision?.transactionCheckPassed) {
-                      notify('Transaksi cocok. Blokir kartu dan laporan fraud sudah terbuka.')
+                      notify(guestGoal === 'transfer'
+                        ? 'Verifikasi transaksi selesai. Lanjutkan pencatatan sengketa transfer.'
+                        : 'Transaksi cocok. Blokir kartu dan laporan fraud sudah terbuka.')
                       if (guestGoal === 'fraud') setReportingFraud(true)
                     }
                     return decision

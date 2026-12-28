@@ -154,10 +154,15 @@ export class VoiceEngine {
       });
       recvT.on("connectionstatechange", (state) => this.cb.onLog("Recv transport", { state }));
 
-      this.localStream = await navigator.mediaDevices.getUserMedia({
+      const stream = await navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
       });
-      const track = this.localStream.getAudioTracks()[0]!;
+      if (this.socket !== s || sendT.closed) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
+      this.localStream = stream;
+      const track = stream.getAudioTracks()[0]!;
       track.enabled = !this.onHold;
       this.producer = await sendT.produce({ track, stopTracks: false });
       this.muted = false;

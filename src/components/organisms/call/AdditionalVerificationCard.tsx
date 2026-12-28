@@ -10,9 +10,13 @@ import { Button, Card, CheckCircleIcon, Heading, LockIcon, PaymentCardIcon, Pill
 // version of "Tamu · 1 Verifikasi identitas".
 
 /** The action a verified guest asked for, which waits for the transaction check. */
-export type GuestGoal = 'block' | 'fraud'
+export type GuestGoal = 'block' | 'fraud' | 'transfer'
 
-const GOAL_LABEL: Record<GuestGoal, string> = { block: 'Nasabah meminta blokir kartu', fraud: 'Nasabah ingin melaporkan fraud' }
+const GOAL_LABEL: Record<GuestGoal, string> = {
+  block: 'Nasabah meminta blokir kartu',
+  fraud: 'Nasabah ingin melaporkan fraud',
+  transfer: 'Nasabah melaporkan transaksi gagal',
+}
 
 /** Transactions the caller must name correctly before the agent can confirm; fewer when the list is shorter. */
 const REQUIRED_MATCHES = 2
@@ -38,7 +42,7 @@ export function AdditionalVerificationLocked() {
       <div className="min-w-0 flex-1 basis-50">
         <Heading id="extra-locked-title">Verifikasi tambahan</Heading>
         <p className="mt-0.5 text-[13px] leading-5 text-ink-soft">
-          Muncul jika nasabah meminta blokir kartu atau lapor fraud: cocokkan nomor rekening atau kartu, lalu transaksi terakhirnya.
+          Setelah identitas terverifikasi, cocokkan nomor rekening atau kartu, lalu transaksi terakhir nasabah.
         </p>
       </div>
       <Pill tone="muted" size="md">Terkunci</Pill>

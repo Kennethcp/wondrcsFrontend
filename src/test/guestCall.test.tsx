@@ -40,6 +40,22 @@ beforeEach(() => {
 })
 afterEach(cleanup)
 
+it('membuka verifikasi transaksi gagal setelah identitas cocok dan dapat melanjutkannya setelah batal', async () => {
+  const caller = { ...call.caller, category: 'FAILED_TRANSACTION' as const }
+  renderPage({ ...call, caller })
+  expect(screen.getByRole('heading', { name: 'Verifikasi identitas tamu' })).toBeVisible()
+  expect(screen.queryByRole('textbox', { name: 'Nomor kartu' })).not.toBeInTheDocument()
+
+  cleanup()
+  renderPage({ ...verified, caller })
+  expect(screen.getByText('Nasabah melaporkan transaksi gagal')).toBeVisible()
+  expect(proof('Nomor kartu')).toBeEnabled()
+
+  await user.click(screen.getByRole('button', { name: 'Batal' }))
+  await user.click(screen.getByRole('button', { name: 'Lanjutkan verifikasi transaksi' }))
+  expect(proof('Nomor kartu')).toBeEnabled()
+})
+
 it.each(['GENERAL', 'LOGIN_ISSUE'] as const)('menawarkan verifikasi sesuai kebutuhan untuk %s', async (category) => {
   renderPage({ ...call, caller: { ...call.caller, category } })
   expect(screen.queryByRole('heading', { name: 'Verifikasi identitas tamu' })).not.toBeInTheDocument()
