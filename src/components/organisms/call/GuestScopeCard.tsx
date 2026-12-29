@@ -1,10 +1,7 @@
 import { MAX_VERIFY_ATTEMPTS } from '../../../hooks/useAgentConsole'
 import type { CallSession } from '../../../types'
-import { CheckMark, Divider, Heading, Pill } from '../../atoms'
-import { ChecklistItem } from '../../molecules'
+import { CheckMark, Heading, Pill } from '../../atoms'
 import type { GuestGoal } from './AdditionalVerificationCard'
-
-const DENIED = ['Buka blokir kartu', 'Transfer dana', 'Ganti nomor HP']
 
 type GuestScopeCardProps = {
   call: CallSession
@@ -80,15 +77,6 @@ export function GuestScopeCard({ call, goal, onBlockCard, onReportFraud, onCreat
               )}
               {action.extra && <Pill tone="orange">+ Verifikasi</Pill>}
             </li>
-          ))}
-        </ul>
-        <Divider />
-        <p className="text-xs leading-4.5 font-bold text-[#b42318]">Tidak tersedia untuk tamu</p>
-        <ul className="-mt-1 flex flex-col gap-4.5">
-          {DENIED.map((item) => (
-            <ChecklistItem key={item} state="denied" size="sm">
-              {item}
-            </ChecklistItem>
           ))}
         </ul>
       </div>
