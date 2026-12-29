@@ -107,13 +107,11 @@ export function AgentConsolePage({ session, onLogout }: { session: Session; onLo
   }
 
   const stats = [
-    { label: 'Routing', value: 'Longest-idle' },
     {
       label: status === 'available' ? 'Idle' : status === 'away' ? 'Away' : 'Offline',
       value: call ? '00:00' : formatClock(statusSeconds),
     },
     { label: 'Panggilan hari ini', value: String(today.total) },
-    { label: 'AHT', value: summary.aht },
   ]
 
   let content

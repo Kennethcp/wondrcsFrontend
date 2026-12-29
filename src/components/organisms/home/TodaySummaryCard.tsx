@@ -13,7 +13,7 @@ export function TodaySummaryCard({ summary, shift, historyLoading = false, histo
       {historyLoading ? <LoadingSkeleton message="Memuat ringkasan panggilan…" layout="cards" /> : <dl className="grid flex-1 grid-cols-2 gap-3">
         <KpiTile label="Total panggilan" value={historyError ? '—' : String(summary.total)} />
         <KpiTile label="Panggilan selesai" value={historyError ? '—' : String(summary.completed)} />
-        <KpiTile label="AHT" value={historyError ? '—' : summary.aht} />
+        <KpiTile label="Rata-rata durasi" value={historyError ? '—' : summary.aht} />
         <KpiTile label="Tiket baru saya" value={summary.ticketsCreated === null ? '…' : `${summary.ticketsPartial ? '≥' : ''}${summary.ticketsCreated}`} />
       </dl>}
     </Card>

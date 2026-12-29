@@ -97,11 +97,11 @@ it('menyamakan riwayat agent di beranda dan riwayat dari semua halaman serta pem
 
   const status = screen.getByRole('region', { name: 'Status ketersediaan' })
   expect(within(status).getByText('Panggilan hari ini').parentElement).toHaveTextContent('6')
-  expect(within(status).getByText('AHT').parentElement).toHaveTextContent('01:01')
+  expect(within(status).queryByText('AHT')).not.toBeInTheDocument()
   const today = screen.getByRole('region', { name: 'Hari ini' })
   expect(within(today).getByText('Total panggilan').parentElement).toHaveTextContent('6')
   expect(within(today).getByText('Panggilan selesai').parentElement).toHaveTextContent('3')
-  expect(within(today).getByText('AHT').parentElement).toHaveTextContent('01:01')
+  expect(within(today).getByText('Rata-rata durasi').parentElement).toHaveTextContent('01:01')
 
   await user.click(screen.getByRole('link', { name: 'Riwayat' }))
   const table = screen.getByRole('table')
