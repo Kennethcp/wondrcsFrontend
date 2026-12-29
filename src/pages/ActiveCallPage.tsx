@@ -69,6 +69,8 @@ export function ActiveCallPage({ audioReady, call, durationSeconds, tickets, pen
   const openTicketDrawer = (defaults?: MiniTicketDefaults) =>
     setTicketDefaults(defaults ?? { category: TICKET_CATEGORY_FOR[call.caller.category], subject: '' })
 
+  const recordFailedTransaction = () => openTicketDrawer({ category: 'TRANSACTION_DISPUTE', subject: '' })
+
   /** The guest's cards are on the page once the check passed: go to them, or start with the only one that can be blocked. */
   const blockGuestCard = () => {
     if (!call.transactionCheckPassed) return setGuestGoal('block')
@@ -137,9 +139,10 @@ export function ActiveCallPage({ audioReady, call, durationSeconds, tickets, pen
                     const decision = await actions.decideTransactions(confirmed)
                     if (decision?.transactionCheckPassed) {
                       notify(guestGoal === 'transfer'
-                        ? 'Verifikasi transaksi selesai. Lanjutkan pencatatan sengketa transfer.'
+                        ? 'Transaksi cocok. Lengkapi tiket untuk transaksi yang gagal.'
                         : 'Transaksi cocok. Blokir kartu dan laporan fraud sudah terbuka.')
                       if (guestGoal === 'fraud') setReportingFraud(true)
+                      if (guestGoal === 'transfer') recordFailedTransaction()
                     }
                     return decision
                   }}
@@ -183,6 +186,8 @@ export function ActiveCallPage({ audioReady, call, durationSeconds, tickets, pen
                 goal={guestGoal}
                 onBlockCard={blockGuestCard}
                 onReportFraud={() => call.transactionCheckPassed ? setReportingFraud(true) : setGuestGoal('fraud')}
+                onFailedTransaction={() => call.transactionCheckPassed ? recordFailedTransaction() : setGuestGoal('transfer')}
+                failedTransactionRecorded={tickets.some((t) => call.ticketIds.includes(t.id) && t.category === 'TRANSACTION_DISPUTE')}
                 onCreateTicket={() => openTicketDrawer()}
                 disabled={Boolean(pendingCallAction)}
               />

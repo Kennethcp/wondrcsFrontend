@@ -9,16 +9,20 @@ type GuestScopeCardProps = {
   goal: GuestGoal | null
   onBlockCard: () => void
   onReportFraud: () => void
+  onFailedTransaction: () => void
+  /** This call already has a ticket for the failed transaction. */
+  failedTransactionRecorded: boolean
   onCreateTicket: () => void
   disabled?: boolean
 }
 
-export function GuestScopeCard({ call, goal, onBlockCard, onReportFraud, onCreateTicket, disabled = false }: GuestScopeCardProps) {
-  // The server opens both card and fraud actions only after the transaction check.
+export function GuestScopeCard({ call, goal, onBlockCard, onReportFraud, onFailedTransaction, failedTransactionRecorded, onCreateTicket, disabled = false }: GuestScopeCardProps) {
+  // The server opens card and fraud actions only after the transaction check; a failed transaction is checked the same way.
   const extra = !call.transactionCheckPassed
   const allowed = [
     { label: 'Blokir kartu instan', onSelect: onBlockCard, selected: goal === 'block', done: Boolean(call.lastBlock), extra },
     { label: 'Laporkan fraud', onSelect: onReportFraud, selected: goal === 'fraud', done: call.fraudReported, extra },
+    { label: 'Transaksi gagal', onSelect: onFailedTransaction, selected: goal === 'transfer', done: failedTransactionRecorded, extra },
     { label: 'Buat Mini-Ticket', onSelect: onCreateTicket, selected: false, done: call.ticketIds.length > 0, extra: false },
   ]
   const locked = !call.verified && call.attempts.length >= MAX_VERIFY_ATTEMPTS

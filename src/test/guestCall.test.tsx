@@ -75,6 +75,7 @@ it.each(['BLOCK_CARD', 'FRAUD_REPORT'] as const)('menyediakan pencatatan awal da
 it.each([
   ['Blokir kartu instan', 'Nasabah meminta blokir kartu'],
   ['Laporkan fraud', 'Nasabah ingin melaporkan fraud'],
+  ['Transaksi gagal', 'Nasabah melaporkan transaksi gagal'],
 ])('%s untuk tamu membuka verifikasi tambahan lebih dulu', async (action, reason) => {
   renderPage(verified)
   expect(screen.getByText(`percobaan 2 dari ${MAX_VERIFY_ATTEMPTS}`, { exact: false })).toBeVisible()
@@ -162,6 +163,22 @@ it('laporan fraud langsung terbuka setelah transaksi cocok', async () => {
   vi.mocked(actions.decideTransactions).mockResolvedValueOnce({ transactionCheckPassed: true, attemptsLeft: 2 })
   await user.click(await screen.findByRole('button', { name: 'Cocok, lanjutkan' }))
   expect(await screen.findByRole('dialog')).toHaveTextContent(/fraud/i)
+})
+
+it('Transaksi gagal membuka tiket Transaksi bermasalah setelah transaksi cocok', async () => {
+  renderPage(verified)
+  expect(screen.getAllByText('+ Verifikasi')).toHaveLength(3)
+  await user.click(screen.getByRole('button', { name: 'Transaksi gagal' }))
+  answerCheck({ match: true, attemptsLeft: 2, transactions: [] })
+  await user.type(proof('Nomor kartu'), '4321{Enter}')
+  vi.mocked(actions.decideTransactions).mockResolvedValueOnce({ transactionCheckPassed: true, attemptsLeft: 2 })
+  await user.click(await screen.findByRole('button', { name: 'Cocok, lanjutkan' }))
+  expect(within(await screen.findByRole('dialog')).getByRole('radio', { name: 'Transaksi bermasalah' })).toBeChecked()
+
+  cleanup()
+  renderPage({ ...verified, transactionCheckPassed: true, cards, cardsLoadStatus: 'ready' })
+  await user.click(screen.getByRole('button', { name: 'Transaksi gagal' }))
+  expect(within(screen.getByRole('dialog')).getByRole('radio', { name: 'Transaksi bermasalah' })).toBeChecked()
 })
 
 it('menamai transaksi, termasuk jenis yang belum dikenal', () => {
