@@ -9,11 +9,9 @@ export type AgentProfile = { name: string; id: string; initials: string }
 /** Agent Console header. */
 export function Header({
   agent,
-  hasNotifications = false,
   onSignOut,
 }: {
   agent: AgentProfile
-  hasNotifications?: boolean
   onSignOut?: () => void
 }) {
   return (
@@ -26,7 +24,6 @@ export function Header({
         subtitle: agent.id ? `Agent · ${agent.id}` : 'Agent',
         initials: agent.initials,
       }}
-      hasNotifications={hasNotifications}
       onSignOut={onSignOut}
     />
   )

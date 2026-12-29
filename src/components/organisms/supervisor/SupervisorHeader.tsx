@@ -8,11 +8,9 @@ export type SupervisorNavItem = (typeof SUPERVISOR_NAV)[number]
 /** Supervisor Dashboard header. */
 export function SupervisorHeader({
   name,
-  hasNotifications = false,
   onSignOut,
 }: {
   name: string
-  hasNotifications?: boolean
   onSignOut?: () => void
 }) {
   return (
@@ -26,7 +24,6 @@ export function SupervisorHeader({
         initials: initialsOf(name),
         tone: 'purple',
       }}
-      hasNotifications={hasNotifications}
       onSignOut={onSignOut}
     />
   )

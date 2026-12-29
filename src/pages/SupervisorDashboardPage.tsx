@@ -14,7 +14,6 @@ import { QaRecordingPage } from './supervisor/QaRecordingPage'
 import { useNow } from '../hooks/useNow'
 import { useSupervisorLive } from '../hooks/useSupervisorLive'
 import { toQueuedCalls } from '../api/mappers'
-import { slaBreaches } from '../utilities/supervisor'
 import { FraudWatchlistPage } from './supervisor/FraudWatchlistPage'
 import { TicketSlaPage } from './supervisor/TicketSlaPage'
 import { WallboardPage } from './supervisor/WallboardPage'
@@ -45,7 +44,6 @@ export function SupervisorDashboardPage({ name, token, onSignOut }: { name: stri
 
   const snap = live.snapshot.data
   const queue = snap ? toQueuedCalls(snap.snapshot, snap.receivedAt) : []
-  const hasAlerts = Boolean(snap?.snapshot.queue.emergencySlaBreached) || slaBreaches(queue, now).length > 0
 
   let content
   if (page === 'Performa') {
@@ -67,7 +65,7 @@ export function SupervisorDashboardPage({ name, token, onSignOut }: { name: stri
   return (
     <ConsoleTemplate
       header={
-        <SupervisorHeader name={name} hasNotifications={hasAlerts} onSignOut={onSignOut} />
+        <SupervisorHeader name={name} onSignOut={onSignOut} />
       }
       overlays={<Toast message={notice} />}
     >

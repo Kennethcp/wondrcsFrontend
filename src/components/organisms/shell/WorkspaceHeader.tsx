@@ -1,15 +1,14 @@
-import { Avatar, BellIcon, Logo, type AvatarTone } from '../../atoms'
+import { Avatar, Logo, type AvatarTone } from '../../atoms'
 import { NavTabs } from '../../molecules'
 
 export type WorkspaceUser = { name: string; subtitle: string; initials: string; tone?: AvatarTone }
 
-/** Top bar shared by the staff workspaces: brand + product, main navigation, notifications and the signed-in user. */
+/** Top bar shared by the staff workspaces: brand + product, main navigation and the signed-in user. */
 export function WorkspaceHeader<T extends string>({
   product,
   items,
   routes,
   user,
-  hasNotifications = false,
   onSignOut,
 }: {
   /** Shown under "CallCS", e.g. "Agent Console". */
@@ -17,7 +16,6 @@ export function WorkspaceHeader<T extends string>({
   items: readonly T[]
   routes: Record<T, string>
   user: WorkspaceUser
-  hasNotifications?: boolean
   onSignOut?: () => void
 }) {
   const wideNav = items.length > 6
@@ -39,15 +37,6 @@ export function WorkspaceHeader<T extends string>({
         </div>
 
         <div className="flex min-w-0 items-center justify-end gap-2 sm:gap-4">
-          <button
-            type="button"
-            aria-label={hasNotifications ? 'Notifikasi (ada yang baru)' : 'Notifikasi'}
-            className="relative grid size-9 place-items-center rounded-full transition hover:bg-black/5"
-          >
-            <BellIcon className="size-5.5" />
-            {hasNotifications && <span className="absolute top-1.5 right-1.5 size-2.25 rounded-full bg-[#e5484d] ring-2 ring-white" />}
-          </button>
-          <span aria-hidden="true" className="h-8 w-px bg-hairline" />
           <div className="hidden min-w-0 md:block">
             <p className="truncate text-sm leading-5 font-bold">{user.name}</p>
             <p className="truncate text-xs leading-4 text-ink-soft">{user.subtitle}</p>
